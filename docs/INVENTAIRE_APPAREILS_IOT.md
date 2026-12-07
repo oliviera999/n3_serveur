@@ -36,6 +36,15 @@
 
 Pas de table outputs ni de heartbeat ; contrat : [`API_ENERGIE.md`](API_ENERGIE.md).
 
+## Raspberry Pi + BME280 (mesure seule)
+
+| Appareil | ENV serveur | Table données | Script | Endpoints |
+|----------|-------------|---------------|--------|-----------|
+| Raspberry Pi + BME280 (mise au point) | `rpi_test` | `rpiDataTest` | `rpi` (Python) | `/rpi-test/post-data`, `/rpi-test/api/realtime/*` |
+| Raspberry Pi + BME280 | `prod` | `rpiData` | `rpi` (Python) | `/rpi/post-data`, `/rpi/api/realtime/*` |
+
+Pas de table outputs ni de heartbeat ; appareil `n3-rpi-01` du catalogue `iotDevices` ; contrat : [`API_RPI.md`](API_RPI.md).
+
 ## Poissonglouton
 
 | Board ID | Route |

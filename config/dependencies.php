@@ -360,6 +360,13 @@ return [
         ->constructorParameter('operationalSettings', \DI\get(\App\Service\OperationalSettingsService::class))
         ->constructorParameter('contactRecorder', \DI\get(\App\Service\ContactRecorder::class)),
 
+    // POST Raspberry Pi + BME280 : même câblage explicite que le banc énergie.
+    \App\Controller\Rpi\RpiPostDataController::class => \DI\autowire()
+        ->constructorParameter('hmacAuditLogger', \DI\get(\App\Service\HmacAuditLogger::class))
+        ->constructorParameter('hmacPolicyService', \DI\get(\App\Service\HmacPolicyService::class))
+        ->constructorParameter('operationalSettings', \DI\get(\App\Service\OperationalSettingsService::class))
+        ->constructorParameter('contactRecorder', \DI\get(\App\Service\ContactRecorder::class)),
+
     // --------------------------------------------------------------------
     // Authentification et rendu — même défaut, conséquences non plus sur la
     // configuration mais sur le contrôle d'accès.

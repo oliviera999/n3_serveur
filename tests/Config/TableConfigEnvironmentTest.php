@@ -48,6 +48,28 @@ class TableConfigEnvironmentTest extends TestCase
         }
     }
 
+    public function testRpiTestEnvironmentUsesTestTableAndIsTest(): void
+    {
+        TableConfig::setEnvironment('rpi_test');
+        $this->assertSame('rpi_test', TableConfig::getEnvironment());
+        $this->assertTrue(TableConfig::isTest());
+        $this->assertSame('rpiDataTest', TableConfig::getRpiDataTable());
+
+        // Les autres familles retombent sur leurs tables prod (pas de fuite de suffixe).
+        $this->assertSame('ffp3Data', TableConfig::getDataTable());
+        $this->assertSame('ffp3Outputs', TableConfig::getOutputsTable());
+        $this->assertSame('energieData', TableConfig::getEnergieDataTable());
+        $this->assertSame('msp1Data', TableConfig::getMspDataTable());
+    }
+
+    public function testRpiProdTableOutsideRpiTest(): void
+    {
+        foreach (['prod', 'test', 'energie_test', 'msp_test', 's3'] as $env) {
+            TableConfig::setEnvironment($env);
+            $this->assertSame('rpiData', TableConfig::getRpiDataTable(), $env);
+        }
+    }
+
     public function testResetAfterSimulatedRequestLeak(): void
     {
         TableConfig::setEnvironment('s3');

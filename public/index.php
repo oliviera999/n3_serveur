@@ -437,6 +437,8 @@ $n3ppDataMethod = $useLocalDataFallback ? 'showN3pp' : 'show';
 require __DIR__ . '/../config/routes_msp1_n3pp.php';
 // Routes ENERGIE (banc INA226, prod + energie_test) — config/routes_energie.php
 require __DIR__ . '/../config/routes_energie.php';
+// Routes RPI (Raspberry Pi + BME280, prod + rpi_test) — config/routes_rpi.php
+require __DIR__ . '/../config/routes_rpi.php';
 
 // ====================================================================
 // Routes Galeries photo — config/routes_gallery.php

@@ -1,0 +1,35 @@
+{
+  "id": "rpi",
+  "label": "Raspberry Pi (BME280)",
+  "firmwareId": "rpi",
+  "sensor": "rpi",
+  "auth": "both",
+  "endpoints": {
+    "postData": "/rpi/post-data"
+  },
+  "pages": {
+    "suivi": "/rpi",
+    "controle": null,
+    "description": null
+  },
+  "tables": {
+    "data": "rpiData"
+  },
+  "fields": [
+    {"name": "sensor", "type": "string", "direction": "tx"},
+    {"name": "version", "type": "string", "direction": "tx"},
+    {"name": "TempAir", "type": "float", "direction": "tx"},
+    {"name": "Humidite", "type": "float", "direction": "tx"},
+    {"name": "Pression", "type": "float", "direction": "tx"},
+    {"name": "TempCpu", "type": "float", "direction": "tx"},
+    {"name": "ChargeCpu", "type": "float", "direction": "tx"},
+    {"name": "Rssi", "type": "int", "direction": "tx"},
+    {"name": "I2cErreurs", "type": "int", "direction": "tx"},
+    {"name": "Uptime", "type": "int", "direction": "tx"}
+  ],
+  "gpio": {},
+  "serverSource": {
+    "postDataController": "src/Controller/Rpi/RpiPostDataController.php",
+    "gpioMapClass": null
+  }
+}

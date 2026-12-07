@@ -26,7 +26,7 @@ class McpReadRepository extends AbstractRepository
 
     private const ALLOWED_TABLES = [
         'ffp3Data', 'ffp3Data2', 'ffp3Data3', 'ffp3DataS3', 'ffp3DataS3Test',
-        'n3ppData', 'n3ppDataTest', 'msp1Data', 'msp1DataTest', 'energieData', 'energieDataTest',
+        'n3ppData', 'n3ppDataTest', 'msp1Data', 'msp1DataTest', 'energieData', 'energieDataTest', 'rpiData', 'rpiDataTest',
         'ffp3Outputs', 'ffp3Outputs2', 'ffp3Outputs3', 'ffp3OutputsS3', 'ffp3OutputsS3Test',
         'n3ppOutputs', 'n3ppOutputsTest', 'msp1Outputs', 'msp1OutputsTest',
         'ffp3Heartbeat', 'ffp3Heartbeat2', 'ffp3Heartbeat3', 'ffp3HeartbeatS3', 'ffp3HeartbeatS3Test',

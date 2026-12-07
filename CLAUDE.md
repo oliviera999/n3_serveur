@@ -74,6 +74,8 @@ Le projet supervise **3 familles d'appareils**, chacune avec ses tables :
 
 S'y ajoute **ENERGIE (banc INA226)** : `energieData` / `energieDataTest` — famille « mesure seule »
 (pas d'outputs ni de heartbeat), env `energie_test`, routes `/energie[-test]/…` (`docs/API_ENERGIE.md`).
+Et **RPI (Raspberry Pi + BME280)** : `rpiData` / `rpiDataTest` — même modèle « mesure seule », env `rpi_test`,
+routes `/rpi[-test]/…`, client = script Python (pas un ESP32) (`docs/API_RPI.md`).
 
 > 🏷️ **Nomenclature `ffp3` vs `ffp5cs`** : la famille aquaponie s'appelle **`ffp3`** ici (tables,
 > routes `/post-data*`, dossier `Ffp3/`) ; **`ffp5cs`** est le nom du *firmware* qui l'alimente
@@ -83,13 +85,13 @@ S'y ajoute **ENERGIE (banc INA226)** : `energieData` / `energieDataTest` — fam
 > dépôt `oliviera999/ffp3`, **prédécesseur abandonné** de ce dépôt (v4.x, plus aucun lien). Détails : **`docs/NOMENCLATURE_FFP3.md`**.
 
 `ENV` (dans `.env`) choisit l'environnement par défaut parmi
-`prod, test, test3, s3, s3test, n3pp_test, msp_test, energie_test` (défaut `prod`).
+`prod, test, test3, s3, s3test, n3pp_test, msp_test, energie_test, rpi_test` (défaut `prod`).
 Les suffixes de table en dépendent (ex. FFP3 : `ffp3Data` en prod, `ffp3Data2` en `test`,
 `ffp3DataS3` en `s3`…). ⚠️ `s3` est de la **production** (`TableConfig::isTest()` → `false`).
 
 **Toujours** passer par `App\Config\TableConfig` — jamais de nom de table en dur :
 `getDataTable()`, `getOutputsTable()`, `getHeartbeatTable()`, variantes
-`getN3pp*` / `getMsp*` / `getEnergieDataTable()`, et `setEnvironment()` / `resetRequestEnvironment()` pour la bascule
+`getN3pp*` / `getMsp*` / `getEnergieDataTable()` / `getRpiDataTable()`, et `setEnvironment()` / `resetRequestEnvironment()` pour la bascule
 par requête (gérée par le middleware, sans muter `$_ENV`).
 
 ## Conventions & règles non négociables

@@ -20,9 +20,6 @@ use App\Service\OfflineThresholdResolver;
  */
 final class OverviewTool extends AbstractTool
 {
-    /** Seuil hors-ligne du banc énergie (mesure toutes les 10 s) — miroir EnergieRealtimeDataProvider. */
-    private const ENERGIE_OFFLINE_SECONDS = 90;
-
     public function __construct(
         McpConfig $config,
         private McpReadRepository $repo,
@@ -106,9 +103,8 @@ final class OverviewTool extends AbstractTool
 
         $lastReading = (string) $latest['reading_time'];
         $dataAge = self::ageSeconds($lastReading);
-        $threshold = $family === 'energie'
-            ? self::ENERGIE_OFFLINE_SECONDS
-            : $this->thresholds->resolveForFamily(strtoupper($family === 'msp1' ? 'MSP1' : $family));
+        $threshold = FieldCatalog::measureOnlyOfflineSeconds($family)
+            ?? $this->thresholds->resolveForFamily(strtoupper($family === 'msp1' ? 'MSP1' : $family));
 
         $heartbeat = null;
         $hbAge = null;
@@ -146,7 +142,7 @@ final class OverviewTool extends AbstractTool
             'firmware_version' => isset($latest['version']) && $latest['version'] !== '' ? (string) $latest['version'] : null,
             'latest' => $summary,
         ];
-        if (!$online && $this->timeline !== null && $family !== 'energie') {
+        if (!$online && $this->timeline !== null && FieldCatalog::measureOnlyOfflineSeconds($family) === null) {
             $result['contact_loss'] = self::contactLossSummary($this->timeline, $family, $env);
         }
 

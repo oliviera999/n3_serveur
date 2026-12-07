@@ -81,6 +81,9 @@ final class ContainerWiringTest extends TestCase
             \App\Controller\Energie\EnergieDataController::class,
             \App\Controller\Energie\EnergiePostDataController::class,
             \App\Controller\Energie\EnergieRealtimeApiController::class,
+            \App\Controller\Rpi\RpiDataController::class,
+            \App\Controller\Rpi\RpiPostDataController::class,
+            \App\Controller\Rpi\RpiRealtimeApiController::class,
             \App\Controller\DisplayPresetController::class,
             \App\Controller\Gallery\GalleryUploadController::class,
             \App\Controller\Gallery\GalleryControlController::class,
@@ -111,6 +114,7 @@ final class ContainerWiringTest extends TestCase
             \App\Repository\N3ppOutputRepository::class,
             \App\Repository\PglRepository::class,
             \App\Repository\EnergieSensorRepository::class,
+            \App\Repository\RpiSensorRepository::class,
             \App\Repository\DisplayPresetRepository::class,
             \App\Repository\GalleryControlRepository::class,
             \App\Repository\UserRepository::class,
@@ -144,6 +148,7 @@ final class ContainerWiringTest extends TestCase
             \App\Service\Realtime\N3ppRealtimeDataProvider::class,
             \App\Service\Realtime\PglRealtimeDataProvider::class,
             \App\Service\Realtime\EnergieRealtimeDataProvider::class,
+            \App\Service\Realtime\RpiRealtimeDataProvider::class,
             // Sécurité
             \App\Security\AuthService::class,
             \App\Security\CsrfService::class,
@@ -314,6 +319,9 @@ final class ContainerWiringTest extends TestCase
             [\App\Controller\Energie\EnergiePostDataController::class, 'hmacAuditLogger'],
             [\App\Controller\Energie\EnergiePostDataController::class, 'hmacPolicyService'],
             [\App\Controller\Energie\EnergiePostDataController::class, 'operationalSettings'],
+            [\App\Controller\Rpi\RpiPostDataController::class, 'hmacAuditLogger'],
+            [\App\Controller\Rpi\RpiPostDataController::class, 'hmacPolicyService'],
+            [\App\Controller\Rpi\RpiPostDataController::class, 'operationalSettings'],
             // Contrôle d'accès : sans ces dépendances, l'authentification BDD est inactive
             // et le filtrage par rôle laisse passer tous les chemins.
             [\App\Security\AuthService::class, 'userRepository'],
@@ -338,6 +346,7 @@ final class ContainerWiringTest extends TestCase
             [\App\Controller\Msp\MspPostDataController::class, 'contactRecorder'],
             [\App\Controller\N3pp\N3ppPostDataController::class, 'contactRecorder'],
             [\App\Controller\Energie\EnergiePostDataController::class, 'contactRecorder'],
+            [\App\Controller\Rpi\RpiPostDataController::class, 'contactRecorder'],
             [\App\Controller\Ffp3\HeartbeatController::class, 'contactRecorder'],
             [\App\Controller\Ffp3\HeartbeatController::class, 'deviceEvents'],
             [\App\Controller\Msp\MspHeartbeatController::class, 'handler.contactRecorder'],

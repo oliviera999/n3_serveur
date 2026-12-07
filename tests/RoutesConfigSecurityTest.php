@@ -123,6 +123,21 @@ class RoutesConfigSecurityTest extends TestCase
         $this->assertTrue($this->isPublic('/msp1/api/realtime/sensors/latest'));
     }
 
+    public function testRpiRoutesArePublicAndNotProtected(): void
+    {
+        foreach ([
+            '/rpi',
+            '/rpi-test',
+            '/rpi/post-data',
+            '/rpi-test/post-data',
+            '/rpi/api/realtime/sensors/latest',
+            '/rpi-test/api/realtime/system/health',
+        ] as $path) {
+            $this->assertTrue($this->isPublic($path), "{$path} doit etre public");
+            $this->assertFalse($this->requiresAuth($path), "{$path} ne doit pas exiger d'auth");
+        }
+    }
+
     public function testEnergieRoutesArePublicAndNotProtected(): void
     {
         foreach ([

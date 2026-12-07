@@ -36,6 +36,9 @@ return [
         // Banc énergie INA226 : page, /post-data (HMAC/api_key) et /api/realtime (lecture seule).
         '/energie',
         '/energie-test',
+        // Raspberry Pi + BME280 : page, /post-data (HMAC/api_key) et /api/realtime (lecture seule).
+        '/rpi',
+        '/rpi-test',
         '/gallery',
         '/post-data',
         '/post-data-test',

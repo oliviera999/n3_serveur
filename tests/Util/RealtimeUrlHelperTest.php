@@ -16,6 +16,13 @@ final class RealtimeUrlHelperTest extends TestCase
         $this->assertSame('/energie-test/api/realtime', RealtimeUrlHelper::getModuleRealtimeApiBase('energie', 'energie_test'));
     }
 
+    public function testRpiRealtimeApiBase(): void
+    {
+        $this->assertSame('/rpi-test/api/realtime', RealtimeUrlHelper::getRpiRealtimeApiBase('rpi_test'));
+        $this->assertSame('/rpi/api/realtime', RealtimeUrlHelper::getRpiRealtimeApiBase('prod'));
+        $this->assertSame('/rpi-test/api/realtime', RealtimeUrlHelper::getModuleRealtimeApiBase('rpi', 'rpi_test'));
+    }
+
     public function testExistingFamiliesAreUnchanged(): void
     {
         $this->assertSame('/msp1-test/api/realtime', RealtimeUrlHelper::getModuleRealtimeApiBase('msp1', 'msp_test'));
