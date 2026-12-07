@@ -85,7 +85,6 @@ composer update --no-dev --optimize-autoloader
 ```bash
 echo "🔍 Verifying installation..."
 ls vendor/php-di/ > /dev/null 2>&1 && echo "✅ PHP-DI installed" || echo "❌ PHP-DI missing"
-ls vendor/minishlink/ > /dev/null 2>&1 && echo "✅ web-push installed" || echo "❌ web-push missing"
 ls vendor/bacon/ > /dev/null 2>&1 && echo "✅ bacon-qr-code installed" || echo "❌ bacon-qr-code missing"
 ```
 
@@ -350,7 +349,6 @@ The following packages will be installed:
 | Package | Version | Size | Usage |
 |---------|---------|------|-------|
 | php-di/php-di | ^7.0 | ~1 MB | Dependency injection container (required) |
-| minishlink/web-push | ^8.0 | ~500 KB | Push notifications |
 | bacon/bacon-qr-code | ^2.0 | ~300 KB | QR code generation |
 | + transitive dependencies | - | ~2 MB | Support |
 
