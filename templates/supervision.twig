@@ -427,6 +427,27 @@
     </div>
 
     <div class="section-header" data-aos="fade-up">
+        <i class="fas fa-temperature-half"></i>
+        <h2>Raspberry Pi (BME280)</h2>
+    </div>
+    <div class="links-grid" data-aos="fade-up">
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/rpi" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Température / humidité / pression (prod)</div></a>
+            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
+                <input type="checkbox" class="page-nav-cb" data-page-key="rpi" data-page-label="Raspberry" data-page-url="{{ base_path|default('') }}/rpi">
+                <span class="page-nav-slider"></span>
+            </label>
+        </div>
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/rpi-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Mise au point du script (rpi_test)</div></a>
+            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
+                <input type="checkbox" class="page-nav-cb" data-page-key="rpi-test" data-page-label="Raspberry (test)" data-page-url="{{ base_path|default('') }}/rpi-test">
+                <span class="page-nav-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="section-header" data-aos="fade-up">
         <i class="fas fa-images"></i>
         <h2>Galeries photo (ESP32-CAM)</h2>
     </div>

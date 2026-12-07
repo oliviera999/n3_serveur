@@ -32,6 +32,7 @@ final class SensorFieldMap
         'n3pp' => ['TempAir', 'Humidite', 'Humid1', 'Humid2', 'Humid3', 'Humid4', 'HumidMoy'],
         'msp1' => ['TempAirInt', 'TempAirExt', 'HumidAirInt', 'HumidAirExt', 'Pression', 'HumidSol', 'TempEau'],
         'energie' => ['BatterieV', 'ConsoV'],
+        'rpi' => ['TempAir', 'Humidite', 'Pression'],
     ];
 
     /** Niveaux d'eau FFP3 : distances capteur → surface, stockées en mm, affichées en cm. */

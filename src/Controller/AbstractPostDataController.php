@@ -22,7 +22,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 /**
  * Flux commun de réception des données POST des firmwares.
- * Chaque module (FFP3, MSP1, N3PP) hérite et fournit :
+ * Chaque module (FFP3, MSP1, N3PP, ENERGIE, RPI) hérite et fournit :
  *   - componentName(), buildSensorData(), insertData()
  */
 abstract class AbstractPostDataController
@@ -52,12 +52,12 @@ abstract class AbstractPostDataController
     }
 
     /**
-     * Famille du journal des contacts (`ffp3`, `n3pp`, `msp1`, `energie`), déduite du composant.
+     * Famille du journal des contacts (`ffp3`, `n3pp`, `msp1`, `energie`, `rpi`), déduite du composant.
      */
     protected function contactFamily(): string
     {
         $name = strtolower($this->componentName());
-        foreach (['n3pp', 'msp', 'energie', 'pgl'] as $prefix) {
+        foreach (['n3pp', 'msp', 'energie', 'pgl', 'rpi'] as $prefix) {
             if (str_starts_with($name, $prefix)) {
                 return $prefix === 'msp' ? 'msp1' : $prefix;
             }

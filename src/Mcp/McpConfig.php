@@ -57,10 +57,10 @@ use App\Config\Env;
 final class McpConfig
 {
     /** Environnements de test (tables suffixées) — miroir de TableConfig::isTest(). */
-    public const TEST_ENVIRONMENTS = ['test', 'test3', 's3test', 'n3pp_test', 'msp_test', 'energie_test'];
+    public const TEST_ENVIRONMENTS = ['test', 'test3', 's3test', 'n3pp_test', 'msp_test', 'energie_test', 'rpi_test'];
 
     /** Tous les environnements connus — miroir de TableConfig::ENVIRONMENTS. */
-    public const ALL_ENVIRONMENTS = ['prod', 'test', 'test3', 's3', 's3test', 'n3pp_test', 'msp_test', 'energie_test'];
+    public const ALL_ENVIRONMENTS = ['prod', 'test', 'test3', 's3', 's3test', 'n3pp_test', 'msp_test', 'energie_test', 'rpi_test'];
 
     /** Redirection unique des applications hébergées Claude (claude.ai, Desktop, mobile, Cowork). */
     public const CLAUDE_CALLBACK = 'https://claude.ai/api/mcp/auth_callback';

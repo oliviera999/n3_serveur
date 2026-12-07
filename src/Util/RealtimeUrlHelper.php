@@ -69,9 +69,20 @@ final class RealtimeUrlHelper
     }
 
     /**
+     * Retourne le préfixe de base pour l'API realtime du Raspberry Pi + BME280 selon l'environnement.
+     */
+    public static function getRpiRealtimeApiBase(string $environment): string
+    {
+        return match ($environment) {
+            'rpi_test' => '/rpi-test/api/realtime',
+            default => '/rpi/api/realtime',
+        };
+    }
+
+    /**
      * Retourne le préfixe de base pour l'API realtime d'un module donné.
      *
-     * @param string $module 'ffp3', 'msp1', 'n3pp' ou 'energie'
+     * @param string $module 'ffp3', 'msp1', 'n3pp', 'energie' ou 'rpi'
      */
     public static function getModuleRealtimeApiBase(string $module, string $environment): string
     {
@@ -79,6 +90,7 @@ final class RealtimeUrlHelper
             'msp1' => self::getMspRealtimeApiBase($environment),
             'n3pp' => self::getN3ppRealtimeApiBase($environment),
             'energie' => self::getEnergieRealtimeApiBase($environment),
+            'rpi' => self::getRpiRealtimeApiBase($environment),
             default => self::getRealtimeApiBase($environment),
         };
     }

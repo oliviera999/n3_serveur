@@ -48,6 +48,13 @@ final class DeviceAdminController
             'live_health_url' => '/energie/api/realtime/system/health',
             'env' => 'prod',
         ],
+        'rpi' => [
+            'page_key' => 'rpi',
+            'page_url' => '/rpi',
+            'live_module_id' => null,
+            'live_health_url' => '/rpi/api/realtime/system/health',
+            'env' => 'prod',
+        ],
         'pgl' => [
             'page_key' => 'pgl',
             'page_url' => '/pgl',

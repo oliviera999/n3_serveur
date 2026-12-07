@@ -11,6 +11,31 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.66.0] - 2026-12-07
+
+### Ajout — Famille « rpi » : Raspberry Pi + BME280 (température / humidité / pression)
+- Nouvelle famille « mesure seule » sur le modèle du banc énergie (ni outputs ni heartbeat) :
+  un script Python sur Raspberry Pi lit un BME280 (I²C) et poste toutes les 60 s.
+- Environnement `rpi_test` (`TableConfig`, `Env`, `EnvironmentMiddleware`, MCP) ;
+  `TableConfig::getRpiDataTable()` → `rpiData` / `rpiDataTest`.
+- Ingestion `POST /rpi[-test]/post-data` (`RpiPostDataController`) : même authentification que les
+  firmwares (`X-Sig-*`, `timestamp`+`signature`, repli `api_key`), dépendances optionnelles câblées
+  explicitement. Champs : `TempAir`, `Humidite`, `Pression` (hPa absolue), `TempCpu`, `ChargeCpu`,
+  `Rssi`, `I2cErreurs`, `Uptime` — tous optionnels (absent → `NULL`).
+- Page publique `/rpi` et `/rpi-test` (`RpiCatalog` : cartes live, alerte capteur figé, graphiques
+  température/humidité, pression, CPU ; période, export CSV, presets) et API `/rpi[-test]/api/realtime/*`
+  (en ligne si mesure < 300 s, uptime sur 1 440 lectures/jour).
+- Migration additive `2026_12_rpi_tables.sql` (appliquée par le CRON) + init Docker `94-rpi.sql` ;
+  contrat `contracts/rpi.json` ; appareil `n3-rpi-01` (catalogue `iotDevices`) ; section
+  « Raspberry Pi (BME280) » de la supervision (bascule du lien de menu).
+- MCP : famille `rpi` dans `FieldCatalog` (`iot_overview`, `iot_latest`, `iot_series`…) ; seuil hors
+  ligne des familles « mesure seule » centralisé (`FieldCatalog::measureOnlyOfflineSeconds()` :
+  énergie 90 s, rpi 300 s) au lieu d'un cas particulier `energie` dans `OverviewTool` et
+  `HealthReportBuilder`.
+- Doc : `docs/API_RPI.md` (contrat complet, exemple Python de signature HMAC), endpoints, inventaire.
+- Tests : `RpiPostDataControllerTest`, `RpiRoutesTest`, `RpiRealtimeDataProviderTest`, environnements,
+  routes publiques, câblage DI, alignement du contrat.
+
 ## [6.65.2] - 2026-11-26
 
 ### Correctif — Journaux toujours servis quand le DocumentRoot est `public/`

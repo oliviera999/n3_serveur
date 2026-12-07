@@ -59,7 +59,7 @@ final class ContractCheckTool extends AbstractTool
         return $this->objectSchema([
             'contract' => [
                 'type' => 'string',
-                'enum' => ['ffp3', 'n3pp', 'msp1', 'energie', 'pgl'],
+                'enum' => ['ffp3', 'n3pp', 'msp1', 'energie', 'rpi', 'pgl'],
                 'description' => 'Contrat à vérifier (défaut : tous).',
             ],
             'env' => $this->envProperty(),

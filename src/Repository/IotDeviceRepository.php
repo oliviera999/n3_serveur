@@ -16,7 +16,7 @@ class IotDeviceRepository extends AbstractRepository
     private const TABLE = 'iotDevices';
 
     /** Familles autorisées pour le wizard Supervision. */
-    public const FAMILIES = ['ffp3', 'msp1', 'n3pp', 'energie', 'pgl', 'gallery'];
+    public const FAMILIES = ['ffp3', 'msp1', 'n3pp', 'energie', 'rpi', 'pgl', 'gallery'];
 
     /**
      * Appareils déployés connus (seed). Format :
@@ -34,6 +34,7 @@ class IotDeviceRepository extends AbstractRepository
         ['n3-n3pp-01', 'n3pp', '3', 'Élevage (N3PP prod)', 'prod', 'elevage', '/serre', 'n3pp-prod', '/n3pp/api/realtime/system/health', 70],
         ['n3-n3pp-test', 'n3pp', '3', 'Élevage (N3PP test)', 'n3pp_test', 'elevage-test', '/n3pp-test/n3ppdatas/n3pp-data.php', 'n3pp-test', '/n3pp-test/api/realtime/system/health', 80],
         ['n3-energie-test', 'energie', null, 'Énergie (banc test)', 'energie_test', 'energie-test', '/energie-test', 'energie-test', '/energie-test/api/realtime/system/health', 90],
+        ['n3-rpi-01', 'rpi', 'raspberry', 'Raspberry Pi (BME280)', 'prod', 'rpi', '/rpi', 'rpi-prod', '/rpi/api/realtime/system/health', 95],
         ['n3-pgl-01', 'pgl', 'poissonglouton', 'Poissonglouton', 'prod', 'pgl', '/pgl', null, null, 100],
     ];
 

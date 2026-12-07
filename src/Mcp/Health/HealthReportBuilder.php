@@ -48,9 +48,6 @@ final class HealthReportBuilder
      */
     private const SENSOR_LOOKBACK_SECONDS = SensorHealthTool::DEFAULT_WINDOW_SECONDS;
 
-    /** Seuil hors ligne du banc énergie (mesure toutes les 10 s) — miroir d'OverviewTool. */
-    private const ENERGIE_OFFLINE_SECONDS = 90;
-
     /** Familles et environnements de production surveillés (le reste est du test). */
     private const PRODUCTION_ENVS = ['prod', 's3'];
 
@@ -272,9 +269,8 @@ final class HealthReportBuilder
         } catch (\Throwable) {
         }
 
-        $threshold = $family === 'energie'
-            ? self::ENERGIE_OFFLINE_SECONDS
-            : $this->safeInt(fn (): int => $this->thresholds->resolveForFamily(strtoupper($family)), 3600);
+        $threshold = FieldCatalog::measureOnlyOfflineSeconds($family)
+            ?? $this->safeInt(fn (): int => $this->thresholds->resolveForFamily(strtoupper($family)), 3600);
         $silence = min($dataAge ?? PHP_INT_MAX, $hbAge ?? PHP_INT_MAX);
         $silence = $silence === PHP_INT_MAX ? null : $silence;
         $online = $silence !== null && $silence <= $threshold;
@@ -291,7 +287,7 @@ final class HealthReportBuilder
             'firmware_version' => isset($latest['version']) && $latest['version'] !== '' ? (string) $latest['version'] : null,
         ] + ($family === 'ffp3' && $online ? $this->sensorBlocks($family, $now) : []);
         // Module hors ligne mais encore actif (< 30 j) : résumé de la perte de contact (6.59.0).
-        if (!$online && $active && $this->timeline !== null && $family !== 'energie') {
+        if (!$online && $active && $this->timeline !== null && FieldCatalog::measureOnlyOfflineSeconds($family) === null) {
             $summary = OverviewTool::contactLossSummary($this->timeline, $family, $env);
             if ($summary !== null) {
                 $result['contact_loss'] = $summary;

@@ -26,7 +26,7 @@ final class ContractAlignmentServiceTest extends TestCase
         $loader = new ContractLoader(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'contracts');
         $ids = array_map(static fn (array $c): string => (string) $c['id'], $loader->loadAll());
         sort($ids);
-        $this->assertSame(['energie', 'ffp3', 'msp1', 'n3pp', 'pgl'], $ids);
+        $this->assertSame(['energie', 'ffp3', 'msp1', 'n3pp', 'pgl', 'rpi'], $ids);
     }
 
     public function testMsp1ContractIsAlignedWithControllerAndGpioMap(): void
@@ -57,6 +57,15 @@ final class ContractAlignmentServiceTest extends TestCase
         $this->assertContains($result['status'], ['ok', 'warn']);
     }
 
+    public function testRpiContractIsAlignedWithController(): void
+    {
+        $result = $this->service->checkById('rpi');
+        $this->assertNotNull($result);
+        $this->assertSame([], $result['fields']['missing_in_code']);
+        $this->assertSame([], $result['fields']['missing_in_contract']);
+        $this->assertSame('ok', $result['status']);
+    }
+
     public function testFfp3ContractIsAlignedWithControllerAndGpioMap(): void
     {
         $result = $this->service->checkById('ffp3');
@@ -66,10 +75,10 @@ final class ContractAlignmentServiceTest extends TestCase
         $this->assertContains($result['status'], ['ok', 'warn']);
     }
 
-    public function testCheckAllReturnsFiveFamilies(): void
+    public function testCheckAllReturnsSixFamilies(): void
     {
         $all = $this->service->checkAll();
-        $this->assertCount(5, $all);
+        $this->assertCount(6, $all);
         foreach ($all as $row) {
             $this->assertArrayHasKey('status', $row);
             $this->assertArrayHasKey('fields', $row);

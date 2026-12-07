@@ -28,7 +28,14 @@ use App\Config\TableConfig;
  */
 final class FieldCatalog
 {
-    public const FAMILIES = ['ffp3', 'n3pp', 'msp1', 'energie'];
+    public const FAMILIES = ['ffp3', 'n3pp', 'msp1', 'energie', 'rpi'];
+
+    /**
+     * Familles « mesure seule » (ni heartbeat ni journal de réveils) : seuil hors ligne fixe,
+     * dérivé de leur cadence d'envoi (énergie : POST toutes les 10 s ; Raspberry : toutes les 60 s).
+     * Miroir des ONLINE_THRESHOLD_SECONDS des fournisseurs temps réel.
+     */
+    private const MEASURE_ONLY_OFFLINE_SECONDS = ['energie' => 90, 'rpi' => 300];
 
     /** Familles disposant d'une table outputs (GPIO). */
     public const OUTPUT_FAMILIES = ['ffp3', 'n3pp', 'msp1'];
@@ -171,6 +178,19 @@ final class FieldCatalog
                 'Uptime' => ['unit' => 's', 'kind' => 'diagnostic', 'meaning' => 'Temps depuis le démarrage.'],
             ],
         ],
+        'rpi' => [
+            'label' => 'Raspberry Pi + BME280 (température / humidité / pression)',
+            'fields' => [
+                'TempAir' => ['unit' => '°C', 'kind' => 'mesure', 'range' => '10–40', 'meaning' => 'Température de l\'air mesurée par le BME280 (peut être surestimée de 1 à 3 °C si le capteur est trop près du Raspberry).'],
+                'Humidite' => ['unit' => '%', 'kind' => 'mesure', 'range' => '20–90', 'meaning' => 'Humidité relative de l\'air (BME280).'],
+                'Pression' => ['unit' => 'hPa', 'kind' => 'mesure', 'range' => '980–1040', 'meaning' => 'Pression atmosphérique ABSOLUE au capteur (BME280), non ramenée au niveau de la mer.'],
+                'TempCpu' => ['unit' => '°C', 'kind' => 'diagnostic', 'range' => '35–80', 'meaning' => 'Température du processeur du Raspberry (bridage thermique vers 80–85 °C).'],
+                'ChargeCpu' => ['unit' => '', 'kind' => 'diagnostic', 'meaning' => 'Charge moyenne du Raspberry sur 1 min (load average ; > nombre de cœurs = saturé).'],
+                'Rssi' => ['unit' => 'dBm', 'kind' => 'diagnostic', 'range' => '−90…−30', 'meaning' => 'Signal WiFi du Raspberry (vide en Ethernet).'],
+                'I2cErreurs' => ['unit' => '', 'kind' => 'diagnostic', 'meaning' => 'Lectures BME280 en échec depuis le démarrage du script (câblage / adresse I²C).'],
+                'Uptime' => ['unit' => 's', 'kind' => 'diagnostic', 'meaning' => 'Temps depuis le démarrage du Raspberry.'],
+            ],
+        ],
     ];
 
     /** Champs résumant une famille dans `iot_overview`. */
@@ -179,7 +199,17 @@ final class FieldCatalog
         'n3pp' => ['TempAir', 'Humidite', 'HumidMoy', 'PontDiv', 'etatPompe'],
         'msp1' => ['TempAirExt', 'HumidAirExt', 'Pression', 'LuminositeMoy', 'Pluie', 'PontDiv'],
         'energie' => ['PanneauP', 'BatterieV', 'BatterieI', 'BatterieSoc', 'ConsoP'],
+        'rpi' => ['TempAir', 'Humidite', 'Pression', 'TempCpu'],
     ];
+
+    /**
+     * Seuil hors ligne (s) d'une famille « mesure seule », ou null pour les familles à
+     * heartbeat (seuil dérivé du temps de veille, cf. OfflineThresholdResolver).
+     */
+    public static function measureOnlyOfflineSeconds(string $family): ?int
+    {
+        return self::MEASURE_ONLY_OFFLINE_SECONDS[$family] ?? null;
+    }
 
     public static function isFamily(string $family): bool
     {
@@ -299,6 +329,7 @@ final class FieldCatalog
             'n3pp' => TableConfig::getN3ppDataTable(),
             'msp1' => TableConfig::getMspDataTable(),
             'energie' => TableConfig::getEnergieDataTable(),
+            'rpi' => TableConfig::getRpiDataTable(),
             default => throw new \InvalidArgumentException('Famille inconnue : ' . $family),
         };
     }
@@ -327,16 +358,17 @@ final class FieldCatalog
      * Vrai si, pour cette famille, l'environnement cible des tables de PRODUCTION.
      *
      * Plus précis que {@see TableConfig::isTest()} : en `test` ou `s3test`, les tables
-     * N3PP / MSP1 / ENERGIE restent celles de production (seuls `n3pp_test`, `msp_test`,
-     * `energie_test` les suffixent). `s3` est de la production.
+     * N3PP / MSP1 / ENERGIE / RPI restent celles de production (seuls `n3pp_test`, `msp_test`,
+     * `energie_test`, `rpi_test` les suffixent). `s3` est de la production.
      */
     public static function isProductionTarget(string $family, string $env): bool
     {
         return match ($family) {
-            'ffp3' => in_array($env, ['prod', 's3', 'n3pp_test', 'msp_test', 'energie_test'], true),
+            'ffp3' => in_array($env, ['prod', 's3', 'n3pp_test', 'msp_test', 'energie_test', 'rpi_test'], true),
             'n3pp' => $env !== 'n3pp_test',
             'msp1' => $env !== 'msp_test',
             'energie' => $env !== 'energie_test',
+            'rpi' => $env !== 'rpi_test',
             default => true,
         };
     }

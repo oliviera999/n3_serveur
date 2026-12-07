@@ -152,6 +152,21 @@ Contrat complet : [`API_ENERGIE.md`](API_ENERGIE.md).
 - **Santé** (`…/system/health`) : en ligne si dernière mesure < 90 s ; uptime sur 24 h (8640 lectures attendues).
 - **Migration** : `migrations/2026_10_energie_tables.sql` (Docker : `docker/mysql/init/92-energie.sql`).
 
+### Raspberry Pi + BME280 — serveur >= 6.66.0
+
+Script Python sur un Raspberry Pi (pas un ESP32) lisant un BME280 en I²C ; POST toutes les 60 s.
+Famille **mesure seule** : pas d'outputs, pas de heartbeat. Contrat complet : [`API_RPI.md`](API_RPI.md).
+
+| Env | POST données | Page | API temps réel | Table |
+|-----|--------------|------|----------------|-------|
+| **Prod** (`prod`) | `POST /rpi/post-data` | `GET /rpi` | `/rpi/api/realtime/*` | `rpiData` |
+| **Test** (`rpi_test`) | `POST /rpi-test/post-data` | `GET /rpi-test` | `/rpi-test/api/realtime/*` | `rpiDataTest` |
+
+- **Auth** : identique aux firmwares — `X-Sig-*`, sinon `timestamp`+`signature`, sinon `api_key`.
+- **Champs** : `sensor`, `version` (requis) + `TempAir`, `Humidite`, `Pression` (hPa absolue), `TempCpu`, `ChargeCpu`, `Rssi`, `I2cErreurs`, `Uptime` (optionnels → `NULL`).
+- **Santé** : en ligne si dernière mesure < 300 s ; uptime sur 24 h (1440 lectures attendues).
+- **Migration** : `migrations/2026_12_rpi_tables.sql` (Docker : `docker/mysql/init/94-rpi.sql`).
+
 ### Environnement Actif: **TEST** (`wroom-test`)
 
 **Configuration**: `platformio.ini` ligne 90
