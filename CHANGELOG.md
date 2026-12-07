@@ -11,6 +11,20 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.66.1] - 2026-12-07
+
+### Sécurité — Dépendance `minishlink/web-push` retirée (`composer audit` vert)
+- `composer audit` signalait 17 avis sur `master` (job CI « Audit sécurité des dépendances » rouge) :
+  `spomky-labs/pki-framework` (12), `symfony/http-client` (3), `web-token/jwt-library` (2), plus des
+  paquets `web-token/jwt-*` abandonnés. Tous arrivaient par `minishlink/web-push` ^8.0.
+- Cette bibliothèque n'est utilisée par **aucun** code serveur (aucun envoi de notification push ; le
+  service worker ne fait que recevoir) : elle est retirée de `composer.json`, ce qui retire du lock
+  20 paquets transitifs (web-token, spomky-labs, Guzzle, `symfony/http-client`, paragonie…), aucun
+  n'étant appelé directement. Une simple montée de version n'était pas possible : les correctifs de
+  `web-token/jwt-library` (≥ 4.2.10) exigent PHP 8.2 alors que le projet cible PHP 8.1.
+- Si l'envoi de notifications push est un jour implémenté : `minishlink/web-push` ≥ 10 (PHP 8.2).
+- `docs/deployment/DEPLOYMENT_GUIDE.md` : plus de vérification de `vendor/minishlink`.
+
 ## [6.66.0] - 2026-12-07
 
 ### Ajout — Famille « rpi » : Raspberry Pi + BME280 (température / humidité / pression)
