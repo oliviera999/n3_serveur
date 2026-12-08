@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Config\TableConfig;
 use App\Config\Version;
 use App\Mcp\Support\EnvironmentScope;
 use App\Repository\IotDeviceRepository;
@@ -80,6 +81,7 @@ class SupervisionController
             'iot_devices' => $devices,
             'iot_live_devices' => $liveDevices,
             'iot_families' => IotDeviceRepository::FAMILIES,
+            'iot_envs' => TableConfig::environments(),
             'rpi_devices' => $this->rpiDeviceRows(),
         ]);
 

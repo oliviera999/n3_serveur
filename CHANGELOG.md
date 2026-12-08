@@ -11,6 +11,29 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.68.0] - 2026-12-08
+
+### Ajout — Modifier / supprimer n'importe quel appareil enregistré depuis la supervision
+- `/supervision`, « Catalogue d'appareils » : colonnes **Lieu / notes** et **Actions** (administrateurs) sur
+  **toutes** les fiches (toutes familles, appareils historiques compris, actives ou non) avec **Modifier**
+  (formulaire en ligne : libellé, Board, environnement, lieu / notes, actif) et **Supprimer** (confirmation ;
+  les mesures déjà reçues sont conservées). Raccourci **Modifier** pour chaque Pi déclaré dans « Raspberry Pi
+  connus ». Routes existantes `POST /admin/api/devices/{id}` et `…/{id}/delete` (CSRF).
+- Raspberry (`rpi`) : Board (Pi renommé) ou environnement modifié → page et carte Live recalculées
+  (`/rpi[-test]?device=`) et entrée de menu propre au Pi déplacée ; fiche désactivée ou supprimée → entrée
+  retirée. Entrées partagées `rpi` / `rpi-test` jamais touchées ; autres familles : URLs inchangées.
+- `update` valide l'environnement (liste `TableConfig::environments()`), la longueur du libellé (128) et des
+  notes (255), comme la création.
+
+### Correctif — un appareil historique supprimé ne réapparaît plus
+- Le seed d'`IotDeviceRepository` réinsérait les 11 appareils historiques (ffp3, msp1, n3pp, energie, rpi,
+  pgl) à la première écriture suivante : leur suppression était sans effet. Une suppression est désormais notée
+  dans la nouvelle table **`iotDevicesDeleted`** (migration additive `2026_12_iot_devices_deleted.sql`, aussi
+  auto-créée par le repository, reflétée dans `docker/mysql/init/93-iot-devices.sql`) ; le seed l'ignore, et
+  redéclarer l'appareil efface la marque.
+- Tests : `DeviceAdminEditTest` (15 cas), `IotDeviceRepositoryTest` (+2). Docs : `docs/API_RPI.md` § 6.3,
+  `docs/CONTRACTS_AND_DEVICES.md`.
+
 ## [6.67.0] - 2026-12-08
 
 ### Ajout — Famille « rpi » multi-appareils (champ `device`) et mesures rejouées horodatées (`measured_at`)

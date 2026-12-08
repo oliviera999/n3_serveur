@@ -90,6 +90,35 @@ final class IotDeviceRepositoryTest extends TestCase
         $this->assertNull($this->repo->findByDeviceId('n3-pgl-99'));
     }
 
+    public function testDeletedDeviceIsRecordedAndNeverReseeded(): void
+    {
+        $this->pdo->exec('CREATE TABLE iotDevicesDeleted (device_id TEXT PRIMARY KEY, deleted_at TEXT DEFAULT CURRENT_TIMESTAMP, deleted_by TEXT)');
+        $this->insertRow('n3-rpi-01', 'rpi', 'Raspberry Pi (BME280)');
+
+        self::assertTrue($this->repo->delete('n3-rpi-01', 'admin'));
+        self::assertNull($this->repo->findByDeviceId('n3-rpi-01'));
+        self::assertSame(['n3-rpi-01'], $this->repo->deletedIds());
+        $by = $this->pdo->query("SELECT deleted_by FROM iotDevicesDeleted WHERE device_id = 'n3-rpi-01'")->fetchColumn();
+        self::assertSame('admin', $by);
+
+        // Supprimer deux fois ne duplique pas la marque.
+        $this->repo->delete('n3-rpi-01', 'admin');
+        self::assertSame(['n3-rpi-01'], $this->repo->deletedIds());
+
+        $seedIds = array_column(IotDeviceRepository::pendingSeeds($this->repo->deletedIds()), 0);
+        self::assertNotContains('n3-rpi-01', $seedIds, 'appareil historique supprimé : jamais réinséré par le seed');
+        self::assertContains('n3-ffp3-wroom-prod', $seedIds);
+        self::assertCount(count(IotDeviceRepository::pendingSeeds([])) - 1, $seedIds);
+    }
+
+    public function testDeleteWorksWithoutTheDeletedTable(): void
+    {
+        $this->insertRow('n3-pgl-98', 'pgl', 'PGL', false);
+
+        self::assertTrue($this->repo->delete('n3-pgl-98'));
+        self::assertSame([], $this->repo->deletedIds(), 'table des suppressions absente (migration en attente) : sans effet');
+    }
+
     public function testFamiliesWhitelist(): void
     {
         $this->assertContains('msp1', IotDeviceRepository::FAMILIES);

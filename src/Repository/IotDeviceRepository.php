@@ -10,10 +10,17 @@ use PDO;
  * Catalogue d'appareils IoT (instances de familles déjà connues).
  * Table globale `iotDevices` — pas liée à TableConfig / ENV.
  * Créée et semée à la volée si absente (même pattern que NavPageRepository).
+ *
+ * Suppression (6.68.0) : un appareil supprimé depuis la supervision est noté dans
+ * `iotDevicesDeleted` ; le seed ne réinsère jamais un appareil ainsi supprimé (sans cela, les
+ * appareils historiques réapparaissaient à la première écriture suivante). Le déclarer à nouveau
+ * (upsert) efface la marque.
  */
 class IotDeviceRepository extends AbstractRepository
 {
     private const TABLE = 'iotDevices';
+
+    private const DELETED_TABLE = 'iotDevicesDeleted';
 
     /** Familles autorisées pour le wizard Supervision. */
     public const FAMILIES = ['ffp3', 'msp1', 'n3pp', 'energie', 'rpi', 'pgl', 'gallery'];
@@ -110,6 +117,10 @@ class IotDeviceRepository extends AbstractRepository
     public function upsert(array $data): void
     {
         $this->ensureSchema();
+        $this->ignoreMissingTable(fn () => $this->execute(
+            'DELETE FROM `' . self::DELETED_TABLE . '` WHERE device_id = :id',
+            [':id' => $data['device_id']]
+        ));
 
         $sql = 'INSERT INTO `' . self::TABLE . '` ('
             . ' device_id, family, board, label, env, page_key, page_url,'
@@ -153,14 +164,69 @@ class IotDeviceRepository extends AbstractRepository
         ]);
     }
 
-    public function delete(string $deviceId): bool
+    /**
+     * Supprime la fiche et la note comme supprimée : le seed ne la recrée plus.
+     */
+    public function delete(string $deviceId, ?string $user = null): bool
     {
         $this->ensureSchema();
 
-        return $this->execute(
+        $deleted = $this->execute(
             'DELETE FROM `' . self::TABLE . '` WHERE device_id = :id',
             [':id' => $deviceId]
         );
+        $this->ignoreMissingTable(function () use ($deviceId, $user): void {
+            $this->execute('DELETE FROM `' . self::DELETED_TABLE . '` WHERE device_id = :id', [':id' => $deviceId]);
+            $this->execute(
+                'INSERT INTO `' . self::DELETED_TABLE . '` (device_id, deleted_by) VALUES (:id, :user)',
+                [':id' => $deviceId, ':user' => $user]
+            );
+        });
+
+        return $deleted;
+    }
+
+    /**
+     * Appareils du seed à (ré)insérer : tous, sauf ceux supprimés depuis la supervision.
+     *
+     * @param list<string> $deletedIds
+     * @return list<array{0:string,1:string,2:string|null,3:string,4:string,5:string|null,6:string|null,7:string|null,8:string|null,9:int}>
+     */
+    public static function pendingSeeds(array $deletedIds): array
+    {
+        $deleted = array_flip($deletedIds);
+
+        return array_values(array_filter(self::SEED, static fn (array $row): bool => !isset($deleted[$row[0]])));
+    }
+
+    /**
+     * Identifiants supprimés depuis la supervision (table absente → aucun).
+     *
+     * @return list<string>
+     */
+    public function deletedIds(): array
+    {
+        $rows = $this->ignoreMissingTable(fn () => $this->fetchAll('SELECT device_id FROM `' . self::DELETED_TABLE . '`')) ?? [];
+
+        return array_values(array_map(static fn (array $row): string => (string) $row['device_id'], $rows));
+    }
+
+    /**
+     * @template T
+     * @param callable(): T $operation
+     * @return T|null
+     */
+    private function ignoreMissingTable(callable $operation): mixed
+    {
+        try {
+            return $operation();
+        } catch (\PDOException $e) {
+            if (!$this->isMissingTable($e)) {
+                throw $e;
+            }
+
+            return null; // table des suppressions absente (migration en attente / tests) : sans effet
+        }
     }
 
     /**
@@ -183,7 +249,8 @@ class IotDeviceRepository extends AbstractRepository
 
     private function isMissingTable(\PDOException $e): bool
     {
-        return (string) $e->getCode() === '42S02' || str_contains($e->getMessage(), '1146');
+        return (string) $e->getCode() === '42S02' || str_contains($e->getMessage(), '1146')
+            || str_contains($e->getMessage(), 'no such table');
     }
 
     private function ensureSchema(): void
@@ -216,12 +283,21 @@ class IotDeviceRepository extends AbstractRepository
             . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
         );
 
+        $this->pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `' . self::DELETED_TABLE . '` ('
+            . ' `device_id` VARCHAR(64) NOT NULL,'
+            . ' `deleted_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+            . ' `deleted_by` VARCHAR(64) DEFAULT NULL,'
+            . ' PRIMARY KEY (`device_id`)'
+            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
+
         $seedSql = 'INSERT INTO `' . self::TABLE . '`'
             . ' (device_id, family, board, label, env, page_key, page_url, live_module_id, live_health_url, active, sort_order)'
             . ' VALUES (:device_id, :family, :board, :label, :env, :page_key, :page_url, :live_module_id, :live_health_url, 1, :sort_order)'
             . ' ON DUPLICATE KEY UPDATE device_id = device_id';
 
-        foreach (self::SEED as $row) {
+        foreach (self::pendingSeeds($this->deletedIds()) as $row) {
             [$deviceId, $family, $board, $label, $env, $pageKey, $pageUrl, $liveId, $liveUrl, $sort] = $row;
             $this->execute($seedSql, [
                 ':device_id' => $deviceId,
