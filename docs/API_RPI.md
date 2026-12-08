@@ -278,6 +278,14 @@ appareils déclarés et observés, dernière réception, état). Un appareil **n
 La page et la carte Live de l'appareil pointent alors sur `/rpi[-test]?device=<device>` et
 `/rpi[-test]/api/realtime/system/health?device=<device>`.
 
+**Modifier / supprimer** (6.68.0) : dans le tableau du « Catalogue d'appareils » (et via le bouton
+**Modifier** du tableau « Raspberry Pi connus »), un administrateur modifie le **libellé**, le **Board**
+(valeur `device`), le **lieu / notes** et l'état **actif** d'une fiche, ou la **supprime** (confirmation ;
+les mesures déjà reçues restent en base). Un Pi **renommé** (Board) emporte sa page, sa carte Live et son
+entrée de menu propre (`rpi[-test]-<device>`) ; une fiche désactivée ou supprimée retire cette entrée.
+Les entrées partagées `rpi` / `rpi-test` ne sont jamais touchées. L'identifiant, la famille et
+l'environnement ne se modifient pas : supprimer la fiche puis déclarer à nouveau l'appareil.
+
 ### 6.4 Schéma
 
 Migration additive [`2026_12_rpi_tables_devices.sql`](../migrations/2026_12_rpi_tables_devices.sql)

@@ -11,6 +11,21 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.68.0] - 2026-12-08
+
+### Ajout — Modifier / supprimer un appareil depuis la supervision
+- `/supervision`, « Catalogue d'appareils » : colonnes **Lieu / notes** et **Actions** (administrateurs) avec
+  les boutons **Modifier** (formulaire en ligne : libellé, Board, lieu / notes, actif) et **Supprimer**
+  (confirmation ; les mesures déjà reçues sont conservées). Le tableau « Raspberry Pi connus » a un raccourci
+  **Modifier** pour chaque Pi déclaré. S'appuie sur les routes existantes `POST /admin/api/devices/{id}` et
+  `…/{id}/delete` (CSRF).
+- Raspberry (`rpi`) : un **Board** modifié (Pi renommé) recalcule la page et la carte Live (`?device=`) et
+  déplace l'entrée de menu propre au Pi ; une fiche désactivée ou supprimée retire cette entrée. Les entrées
+  partagées `rpi` / `rpi-test` et les autres familles ne changent pas.
+- `update` valide aussi la longueur du libellé (128) et des notes (255), comme la création.
+- Tests : `tests/Controller/Admin/DeviceAdminEditTest.php` (11 cas). Docs : `docs/API_RPI.md` § 6.3,
+  `docs/CONTRACTS_AND_DEVICES.md`.
+
 ## [6.67.0] - 2026-12-08
 
 ### Ajout — Famille « rpi » multi-appareils (champ `device`) et mesures rejouées horodatées (`measured_at`)

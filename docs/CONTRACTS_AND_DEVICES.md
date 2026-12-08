@@ -37,10 +37,14 @@ Table globale d'**instances** de familles déjà connues (pas de nouvelle famill
 - API admin :
   - `GET /admin/api/devices`
   - `POST /admin/api/devices` (wizard Supervision, CSRF)
-  - `POST /admin/api/devices/{id}`
-  - `POST /admin/api/devices/{id}/delete`
+  - `POST /admin/api/devices/{id}` (boutons **Modifier** de la Supervision, CSRF) : `label`, `board`,
+    `notes`, `active` ; identifiant, famille et environnement non modifiables
+  - `POST /admin/api/devices/{id}/delete` (bouton **Supprimer**, avec confirmation)
 
 À la création : upsert catalogue, optionnellement `navPages` + ligne `Boards` si board numérique.
+Raspberry (`rpi`) : une modification du Board recalcule page / carte Live (`?device=`) et déplace
+l'entrée de menu propre au Pi ; désactivation ou suppression la retirent (entrées partagées `rpi` /
+`rpi-test` jamais touchées). Voir `docs/API_RPI.md` § 6.3.
 
 Les cartes **Live** de Supervision sont générées depuis les appareils ayant `live_module_id` + `live_health_url`.
 

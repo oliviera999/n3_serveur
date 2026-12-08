@@ -134,21 +134,56 @@
                             <th style="padding:6px;">Libellé</th>
                             <th style="padding:6px;">Env</th>
                             <th style="padding:6px;">Board</th>
+                            <th style="padding:6px;">Lieu / notes</th>
                             <th style="padding:6px;">Actif</th>
+                            {% if can_manage_users|default(false) %}<th style="padding:6px;">Actions</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
                         {% for device in iot_devices|default([]) %}
-                        <tr style="border-bottom:1px solid #eee;">
+                        <tr style="border-bottom:1px solid #eee;" id="iot-device-row-{{ device.device_id }}">
                             <td style="padding:6px;"><code>{{ device.device_id }}</code></td>
                             <td style="padding:6px;">{{ device.family }}</td>
                             <td style="padding:6px;">{{ device.label }}</td>
                             <td style="padding:6px;">{{ device.env }}</td>
                             <td style="padding:6px;">{{ device.board|default('—') }}</td>
+                            <td style="padding:6px;">{{ device.notes|default('—') }}</td>
                             <td style="padding:6px;">{{ device.active ? 'oui' : 'non' }}</td>
+                            {% if can_manage_users|default(false) %}
+                            <td style="padding:6px;white-space:nowrap;">
+                                <button type="button" class="btn-cache iot-edit-btn" style="padding:2px 8px;font-size:12px;" data-device-id="{{ device.device_id }}">Modifier</button>
+                                <button type="button" class="btn-cache iot-delete-btn" style="padding:2px 8px;font-size:12px;" data-device-id="{{ device.device_id }}" data-label="{{ device.label }}">Supprimer</button>
+                            </td>
+                            {% endif %}
                         </tr>
+                        {% if can_manage_users|default(false) %}
+                        <tr class="iot-edit-row" id="iot-edit-row-{{ device.device_id }}" hidden style="background:rgba(0,0,0,0.03);">
+                            <td colspan="8" style="padding:8px;">
+                                <form class="iot-edit-form" data-device-id="{{ device.device_id }}" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end;">
+                                    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Libellé
+                                        <input type="text" name="label" required maxlength="128" value="{{ device.label }}">
+                                    </label>
+                                    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Board{% if device.family == 'rpi' %} (valeur <code>device</code> du Pi){% endif %}
+                                        <input type="text" name="board" maxlength="{{ device.family == 'rpi' ? 30 : 64 }}" value="{{ device.board|default('') }}"{% if device.family == 'rpi' %} pattern="[A-Za-z0-9-]{1,30}"{% endif %}>
+                                    </label>
+                                    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Lieu / notes
+                                        <input type="text" name="notes" maxlength="255" value="{{ device.notes|default('') }}">
+                                    </label>
+                                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;padding-bottom:6px;">
+                                        <input type="checkbox" name="active"{{ device.active ? ' checked' : '' }}> Actif
+                                    </label>
+                                    <div style="display:flex;gap:6px;">
+                                        <button type="submit" class="btn-cache">Enregistrer</button>
+                                        <button type="button" class="btn-cache iot-edit-cancel">Annuler</button>
+                                    </div>
+                                </form>
+                                <div class="hint" style="margin-top:6px;">L'identifiant, la famille et l'environnement ne se modifient pas : supprimez la fiche puis déclarez à nouveau l'appareil (les mesures sont conservées).</div>
+                                <div class="cache-result iot-edit-result" aria-live="polite" style="display:none;margin-top:8px;"></div>
+                            </td>
+                        </tr>
+                        {% endif %}
                         {% else %}
-                        <tr><td colspan="6" style="padding:8px;">Aucun appareil.</td></tr>
+                        <tr><td colspan="8" style="padding:8px;">Aucun appareil.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -477,6 +512,9 @@
                             <td style="padding:6px;">
                                 {% if d.declared %}
                                     <code>{{ d.device_id }}</code>
+                                    {% if can_manage_users|default(false) and d.device_id %}
+                                    <button type="button" class="btn-cache iot-edit-btn" style="margin-left:6px;padding:2px 8px;font-size:12px;" data-device-id="{{ d.device_id }}">Modifier</button>
+                                    {% endif %}
                                 {% else %}
                                     <strong>appareil non déclaré</strong>
                                     {% if can_manage_users|default(false) %}
@@ -1290,6 +1328,77 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
 })();
 
 (function () {
+    // Modification / suppression d'une fiche du catalogue (6.68.0) : POST /admin/api/devices/{id}[/delete].
+    var postDevice = function (url, payload) {
+        return fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+            body: JSON.stringify(payload || {})
+        }).then(function (r) { return r.json().catch(function () { return { success: false, error: 'HTTP ' + r.status }; }); });
+    };
+    var DEVICES_API = '{{ base_path|default('') }}/admin/api/devices/';
+    document.querySelectorAll('.iot-edit-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var row = document.getElementById('iot-edit-row-' + btn.getAttribute('data-device-id'));
+            if (!row) return;
+            row.hidden = false;
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            var first = row.querySelector('input[name="label"]');
+            if (first) first.focus();
+        });
+    });
+    document.querySelectorAll('.iot-edit-cancel').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var row = btn.closest('.iot-edit-row');
+            if (row) row.hidden = true;
+        });
+    });
+    document.querySelectorAll('.iot-edit-form').forEach(function (form) {
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var resultEl = form.parentNode.querySelector('.iot-edit-result');
+            var show = function (ok, text) {
+                if (!resultEl) return;
+                resultEl.style.display = 'block';
+                resultEl.className = 'cache-result iot-edit-result ' + (ok === null ? '' : (ok ? 'success' : 'error'));
+                resultEl.textContent = text;
+            };
+            show(null, 'Enregistrement…');
+            postDevice(DEVICES_API + encodeURIComponent(form.getAttribute('data-device-id')), {
+                label: form.elements.label.value,
+                board: form.elements.board.value,
+                notes: form.elements.notes.value,
+                active: form.elements.active.checked
+            }).then(function (data) {
+                if (data && data.success) {
+                    show(true, 'Fiche mise à jour. Rechargement…');
+                    setTimeout(function () { window.location.reload(); }, 700);
+                } else {
+                    show(false, (data && data.error) || 'Échec');
+                }
+            }).catch(function (e) { show(false, 'Erreur : ' + (e.message || 'réseau')); });
+        });
+    });
+    document.querySelectorAll('.iot-delete-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-device-id');
+            if (!window.confirm('Supprimer la fiche « ' + (btn.getAttribute('data-label') || id) + ' » (' + id + ') ?\n'
+                + 'Les mesures déjà reçues sont conservées ; l\'appareil pourra être déclaré à nouveau.')) {
+                return;
+            }
+            btn.disabled = true;
+            postDevice(DEVICES_API + encodeURIComponent(id) + '/delete').then(function (data) {
+                if (data && data.success) {
+                    window.location.reload();
+                } else {
+                    btn.disabled = false;
+                    window.alert((data && data.error) || 'Suppression impossible.');
+                }
+            }).catch(function (e) { btn.disabled = false; window.alert('Erreur : ' + (e.message || 'réseau')); });
+        });
+    });
+
     // « Déclarer » un Raspberry observé : pré-remplit l'assistant « Ajouter un appareil » (famille rpi,
     // Board = valeur device envoyée par le Pi) ; il reste à compléter le libellé et le lieu.
     document.querySelectorAll('.rpi-declare-btn').forEach(function (btn) {
