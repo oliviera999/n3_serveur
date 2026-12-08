@@ -128,6 +128,7 @@ abstract class AbstractPostDataController
             'trop de requetes' => 'rate_limited',
             'donnees manquantes' => 'empty_body',
             'champs sensor et version' => 'missing_fields',
+            'device invalide' => 'device_invalid',
         ];
         foreach ($map as $needle => $code) {
             if (str_contains($body, $needle)) {

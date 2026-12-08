@@ -112,6 +112,9 @@
                 <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Environnement
                     <input type="text" name="env" id="iotDeviceEnv" maxlength="32" placeholder="prod">
                 </label>
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Lieu / notes (optionnel)
+                    <input type="text" name="notes" id="iotDeviceNotes" maxlength="255" placeholder="Salle n³">
+                </label>
                 <label style="display:flex;align-items:center;gap:8px;font-size:13px;padding-bottom:6px;">
                     <input type="checkbox" name="show_in_nav" id="iotDeviceNav" checked> Afficher dans le menu
                 </label>
@@ -444,6 +447,52 @@
                 <input type="checkbox" class="page-nav-cb" data-page-key="rpi-test" data-page-label="Raspberry (test)" data-page-url="{{ base_path|default('') }}/rpi-test">
                 <span class="page-nav-slider"></span>
             </label>
+        </div>
+        {# Multi-Raspberry (6.67.0) : appareils déclarés (iotDevices, Board = champ « device » du Pi) ou observés. #}
+        <div class="link-card cache-card" style="grid-column:1/-1;" id="rpi-devices-section">
+            <div><i class="fas fa-microchip"></i><span class="label">Raspberry Pi connus</span></div>
+            <div class="hint">Chaque Pi s'identifie par le champ POST <code>device</code> (sans lui : « Raspberry principal »). Un appareil non déclaré est enregistré quand même ; déclarez-le pour lui donner un libellé et un lieu.</div>
+            <div style="margin-top:10px;overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                    <thead>
+                        <tr style="text-align:left;border-bottom:1px solid #ddd;">
+                            <th style="padding:6px;">Env</th>
+                            <th style="padding:6px;"><code>device</code></th>
+                            <th style="padding:6px;">Libellé</th>
+                            <th style="padding:6px;">Lieu</th>
+                            <th style="padding:6px;">Dernière réception</th>
+                            <th style="padding:6px;">État</th>
+                            <th style="padding:6px;">Catalogue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in rpi_devices|default([]) %}
+                        <tr style="border-bottom:1px solid #eee;">
+                            <td style="padding:6px;">{{ d.env }}</td>
+                            <td style="padding:6px;"><a href="{{ base_path|default('') }}{{ d.page_url }}"><code>{{ d.device ?? '—' }}</code></a></td>
+                            <td style="padding:6px;">{{ d.label }}</td>
+                            <td style="padding:6px;">{{ d.location|default('—') }}</td>
+                            <td style="padding:6px;">{{ d.last_received|default('jamais') }}</td>
+                            <td style="padding:6px;">{{ d.online ? '🟢 en ligne' : (d.last_reading ? '⚪ hors ligne' : '— aucune mesure') }}</td>
+                            <td style="padding:6px;">
+                                {% if d.declared %}
+                                    <code>{{ d.device_id }}</code>
+                                {% else %}
+                                    <strong>appareil non déclaré</strong>
+                                    {% if can_manage_users|default(false) %}
+                                    <button type="button" class="btn-cache rpi-declare-btn" style="margin-left:6px;padding:2px 8px;font-size:12px;"
+                                            data-device-id="{{ d.suggested_device_id }}" data-board="{{ d.device ?? '' }}"
+                                            data-label="{{ d.device ? 'Raspberry ' ~ d.device : 'Raspberry principal' }}" data-env="{{ d.env }}">Déclarer</button>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" style="padding:8px;">Aucun Raspberry déclaré ni observé.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -1241,6 +1290,29 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
 })();
 
 (function () {
+    // « Déclarer » un Raspberry observé : pré-remplit l'assistant « Ajouter un appareil » (famille rpi,
+    // Board = valeur device envoyée par le Pi) ; il reste à compléter le libellé et le lieu.
+    document.querySelectorAll('.rpi-declare-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var set = function (id, value) { var el = document.getElementById(id); if (el) el.value = value; };
+            set('iotDeviceFamily', 'rpi');
+            set('iotDeviceId', btn.getAttribute('data-device-id') || '');
+            set('iotDeviceBoard', btn.getAttribute('data-board') || '');
+            set('iotDeviceLabel', btn.getAttribute('data-label') || '');
+            set('iotDeviceEnv', btn.getAttribute('data-env') || 'prod');
+            var nav = document.getElementById('iotDeviceNav');
+            if (nav) nav.checked = false;
+            var form = document.getElementById('iotDeviceCreateForm');
+            if (form) {
+                form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                var label = document.getElementById('iotDeviceLabel');
+                if (label) label.focus();
+            }
+        });
+    });
+})();
+
+(function () {
     var form = document.getElementById('iotDeviceCreateForm');
     if (!form) return;
     var resultEl = document.getElementById('iotDeviceCreateResult');
@@ -1254,6 +1326,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
             label: (document.getElementById('iotDeviceLabel') || {}).value || '',
             board: (document.getElementById('iotDeviceBoard') || {}).value || '',
             env: (document.getElementById('iotDeviceEnv') || {}).value || '',
+            notes: (document.getElementById('iotDeviceNotes') || {}).value || '',
             show_in_nav: !!(document.getElementById('iotDeviceNav') || {}).checked
         };
         if (btn) btn.disabled = true;

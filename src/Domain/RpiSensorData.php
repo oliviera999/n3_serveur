@@ -13,6 +13,10 @@ namespace App\Domain;
  * `i2cErreurs` (lectures BME280 en échec depuis le démarrage du script), `uptime` (s).
  *
  * Tous les champs numériques sont optionnels : absent ou non numérique → null (NULL en BDD).
+ *
+ * Multi-appareils (6.67.0) : `device` = identifiant envoyé par le Pi (null = client sans
+ * identifiant → « Raspberry principal ») ; `readingTime` = heure de MESURE déjà validée
+ * (champ `measured_at` dans la fenêtre admise), null = heure de réception.
  * Voir docs/API_RPI.md.
  */
 class RpiSensorData
@@ -28,6 +32,8 @@ class RpiSensorData
         public readonly ?int $rssi = null,
         public readonly ?int $i2cErreurs = null,
         public readonly ?int $uptime = null,
+        public readonly ?string $device = null,
+        public readonly ?string $readingTime = null,
     ) {
     }
 }

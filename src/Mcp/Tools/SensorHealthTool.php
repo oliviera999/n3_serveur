@@ -8,6 +8,7 @@ use App\Config\SensorFieldMap;
 use App\Mcp\McpConfig;
 use App\Mcp\McpContext;
 use App\Mcp\Support\FieldCatalog;
+use App\Mcp\Support\RpiDevices;
 use App\Mcp\Support\TimeWindow;
 use App\Mcp\ToolResult;
 use App\Repository\McpReadRepository;
@@ -40,7 +41,7 @@ final class SensorHealthTool extends AbstractTool
     /** Capteur mis hors service par le firmware (diagnostic d'écho) : information, jamais une alerte. */
     public const STATUS_DISABLED = SensorFieldMap::STATUS_DISABLED;
 
-    public function __construct(McpConfig $config, private McpReadRepository $repo)
+    public function __construct(McpConfig $config, private McpReadRepository $repo, private ?RpiDevices $rpiDevices = null)
     {
         parent::__construct($config);
     }
@@ -69,7 +70,7 @@ final class SensorHealthTool extends AbstractTool
             . '(part de mesures non vides). Par défaut, porte sur les capteurs physiques de la famille (sans luminosité '
             . 'ni réglages, légitimement constants). « frozen » est un INDICE : une grandeur réellement stable peut le déclencher. '
             . 'Un capteur muet n\'est pas une mesure à 0, et les contrôles serveur (marées, niveau bas, trop-plein) '
-            . 'sont aveugles sur lui.';
+            . 'sont aveugles sur lui. Famille rpi : diagnostic par Raspberry (« per_device ») sauf si « device » en désigne un.';
     }
 
     public function inputSchema(): array
@@ -91,7 +92,7 @@ final class SensorHealthTool extends AbstractTool
                 'default' => self::DEFAULT_FROZEN_MINUTES,
                 'description' => 'Durée minimale (minutes) d\'une même valeur répétée pour la déclarer figée.',
             ],
-        ], $this->windowProperties('-' . intdiv(self::DEFAULT_WINDOW_SECONDS, 3600) . 'h'), ['env' => $this->envProperty()]), ['family']);
+        ], $this->windowProperties('-' . intdiv(self::DEFAULT_WINDOW_SECONDS, 3600) . 'h'), ['env' => $this->envProperty(), 'device' => RpiDevices::inputProperty()]), ['family']);
     }
 
     public function call(array $arguments, McpContext $context): ToolResult
@@ -109,7 +110,7 @@ final class SensorHealthTool extends AbstractTool
             self::MAX_SPAN_DAYS
         );
 
-        return $this->inEnv($arguments, function () use ($family, $fields, $frozenMinutes, $window): array {
+        return $this->inEnv($arguments, fn (): array => $this->perRpiDevice($this->rpiDevices, $family, $arguments, function () use ($family, $fields, $frozenMinutes, $window): array {
             // Statut d'écho et activité (pompe de réserve) lus avec les capteurs : analyse() en dépend.
             $columns = array_merge($fields, SensorFieldMap::auxiliaryColumns($family, $fields));
             $rows = $fields === [] ? [] : $this->repo->recentRows($family, $columns, $window->fromSql(), $window->toSql());
@@ -138,7 +139,7 @@ final class SensorHealthTool extends AbstractTool
                         . 'période (since_is_lower_bound) signifie « au moins depuis » : élargir « from » pour la dater.')
                     . ($disabled === [] ? '' : ' Désactivé(s) par le firmware (information, pas une panne serveur) : ' . implode(', ', $disabled) . '.'),
             ];
-        }, $family);
+        }), $family);
     }
 
     /**

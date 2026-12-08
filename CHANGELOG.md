@@ -11,6 +11,50 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.67.0] - 2026-12-08
+
+### Ajout — Famille « rpi » multi-appareils (champ `device`) et mesures rejouées horodatées (`measured_at`)
+- **Plusieurs Raspberry Pi** dans les tables `rpiData` / `rpiDataTest`, distingués par le champ POST
+  optionnel **`device`** (1-30 caractères `[A-Za-z0-9-]`, sinon **400 « device invalide »** sans
+  insertion ; contact journalisé `device_invalid`). Sans `device` (client 1.0.0) : colonne NULL,
+  « Raspberry principal (sans identifiant) » — comportement inchangé, en test comme en prod.
+- **`measured_at`** (epoch, s) : heure de mesure d'une mesure rejouée depuis la file locale du Pi,
+  retenue comme `reading_time` si elle tombe dans [maintenant − 24 h ; maintenant + 5 min] (fuseau
+  `APP_TIMEZONE`), sinon ignorée et journalisée (mesure enregistrée à l'heure de réception). Nouvelle
+  colonne **`received_at`** (heure de réception) : la **santé** (en ligne < 300 s, uptime sur 1 440
+  lectures/jour, `readings_today`) se calcule désormais sur la réception, **par appareil**.
+  `measured_at` n'est couvert par le HMAC qu'en mode body-signing `X-Sig-*` (pas en legacy ni clé API).
+- Migration **additive** `migrations/2026_12_rpi_tables_devices.sql` (colonnes `device`,
+  `received_at`, index `(device, reading_time)` et `(device, received_at)`) — appliquée seule par le
+  CRON AutoMigrate / `iot_migrate` ; reflétée dans `docker/mysql/init/94-rpi.sql`. Tant qu'elle manque,
+  l'ingestion reste celle de 6.66 (le `device` reçu est journalisé, la mesure n'est pas perdue).
+- **API** `/rpi[-test]/api/realtime/*` : paramètre **`?device=`** (identifiant ou `_principal`) sur
+  `sensors/latest`, `sensors/since/{ts}`, `system/health` ; sans paramètre, **appareil par défaut**
+  (premier Pi déclaré qui a des mesures, sinon le plus récemment reçu) ; chaque réponse indique
+  `device` / `device_label` / `device_declared`. Nouvelle route **`…/devices`** : chaque Pi avec sa santé.
+- **Page `/rpi[-test]`** : sélecteur de Raspberry (`?device=`) ; cartes, graphiques, alerte « capteur
+  figé », export CSV (`rpi_data_<device>_….csv`), polling live et navigation de période limités à
+  l'appareil choisi ; presets conservés. Crochet générique `AbstractDataController::decorateContext()`
+  (sans effet pour les autres familles) ; `realtime-updater.js` accepte une chaîne de requête
+  (`apiQuery`) ; `period-nav.js` conserve `device`.
+- **Annuaire** `App\Service\Rpi\RpiDeviceDirectory` : appareils déclarés dans `iotDevices` (famille
+  `rpi`, `board` = valeur `device` du Pi, `notes` = lieu) + appareils observés dans la table. Un Pi non
+  déclaré reste enregistré et s'affiche « appareil non déclaré » ; la **supervision** liste les Pi
+  (prod / test, dernière réception, état) avec un bouton **Déclarer** qui pré-remplit l'assistant
+  (nouveau champ « Lieu / notes ») ; l'assistant vérifie le format de `board` pour `rpi` et crée page
+  et carte Live propres à l'appareil (`?device=`). Graine `n3-rpi-01` : `board` NULL (principal).
+- **MCP** : `iot_overview` et `iot_health_report` présentent un module / une entrée par Raspberry
+  (`rpi:<env>:<device>`, statut sur la réception) ; `iot_latest`, `iot_series`, `iot_sensor_health`
+  acceptent `device` et, sans lui, répondent `per_device` (un bloc par Pi). Portée par
+  `McpReadRepository::withRpiDevice()` ; annuaire `Mcp\Support\RpiDevices` sur la connexion lecture
+  seule, câblé explicitement (dépendance optionnelle, `ContainerWiringTest`).
+- Contrat `contracts/rpi.json` (champs `device`, `measured_at`), `docs/API_RPI.md` § 6,
+  `docs/ENDPOINTS_ESP32_SERVEUR.md`, `CLAUDE.md` / `.cursorrules`.
+- Tests : POST avec / sans `device`, `device` invalide, `measured_at` dans / hors fenêtre, intégrité
+  `X-Sig-*`, base non migrée ; portée appareil du repository et santé sur la réception ; annuaire ;
+  migration additive et idempotente ; API `?device=` / `…/devices` / page ; outils MCP par appareil ;
+  déclaration d'un Pi depuis la supervision.
+
 ## [6.66.1] - 2026-12-07
 
 ### Sécurité — Dépendance `minishlink/web-push` retirée (`composer audit` vert)

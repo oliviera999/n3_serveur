@@ -7,6 +7,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\McpConfig;
 use App\Mcp\McpContext;
 use App\Mcp\Support\FieldCatalog;
+use App\Mcp\Support\RpiDevices;
 use App\Mcp\ToolResult;
 use App\Repository\McpReadRepository;
 
@@ -23,7 +24,7 @@ final class LatestTool extends AbstractTool
     /** Profondeur de recherche de la dernière valeur non nulle (bornée : index reading_time). */
     public const MISSING_LOOKBACK_DAYS = 30;
 
-    public function __construct(McpConfig $config, private McpReadRepository $repo)
+    public function __construct(McpConfig $config, private McpReadRepository $repo, private ?RpiDevices $rpiDevices = null)
     {
         parent::__construct($config);
     }
@@ -45,7 +46,8 @@ final class LatestTool extends AbstractTool
             . '« values » ; un capteur physique vide est listé dans « missing_fields » avec sa dernière valeur non nulle '
             . '(recherche sur ' . self::MISSING_LOOKBACK_DAYS . ' j), depuis quand il est vide et sur combien de mesures. '
             . 'Diagnostic détaillé (valeur figée, intermittence) : iot_sensor_health. '
-            . 'Voir iot_describe pour la signification des champs.';
+            . 'Voir iot_describe pour la signification des champs. Famille rpi : chaque Raspberry est présenté '
+            . 'séparément (« per_device ») sauf si « device » désigne un seul appareil.';
     }
 
     public function inputSchema(): array
@@ -53,6 +55,7 @@ final class LatestTool extends AbstractTool
         return $this->objectSchema([
             'family' => $this->familyProperty(),
             'env' => $this->envProperty(),
+            'device' => RpiDevices::inputProperty(),
         ], ['family']);
     }
 
@@ -60,33 +63,43 @@ final class LatestTool extends AbstractTool
     {
         $family = (string) $arguments['family'];
 
-        return $this->inEnv($arguments, function () use ($family): array {
-            $row = $this->repo->latest($family);
-            if ($row === null) {
-                return ['family' => $family, 'reading' => null, 'note' => 'Aucune mesure enregistrée.'];
-            }
-            $values = [];
-            foreach (FieldCatalog::fields($family) as $field => $def) {
-                $value = FieldCatalog::present($family, $field, $row[$field] ?? null);
-                if ($value !== null) {
-                    $values[$field] = $def['unit'] !== '' ? ['value' => $value, 'unit' => $def['unit']] : ['value' => $value];
-                }
-            }
+        return $this->inEnv(
+            $arguments,
+            fn (): array => $this->perRpiDevice($this->rpiDevices, $family, $arguments, fn (): array => $this->latestOf($family)),
+            $family
+        );
+    }
 
-            $missing = $this->missingSensors($family, $row, (string) $row['reading_time']);
+    /**
+     * @return array<string, mixed>
+     */
+    private function latestOf(string $family): array
+    {
+        $row = $this->repo->latest($family);
+        if ($row === null) {
+            return ['family' => $family, 'reading' => null, 'note' => 'Aucune mesure enregistrée.'];
+        }
+        $values = [];
+        foreach (FieldCatalog::fields($family) as $field => $def) {
+            $value = FieldCatalog::present($family, $field, $row[$field] ?? null);
+            if ($value !== null) {
+                $values[$field] = $def['unit'] !== '' ? ['value' => $value, 'unit' => $def['unit']] : ['value' => $value];
+            }
+        }
 
-            return array_merge([
-                'family' => $family,
-                'reading_time' => $row['reading_time'],
-                'age_seconds' => self::ageSeconds((string) $row['reading_time']),
-                'firmware_version' => $row['version'] ?? null,
-                'values' => $values,
-            ], $missing === [] ? [] : [
-                'missing_fields' => $missing,
-                'note' => 'Capteur(s) physique(s) sans valeur dans la dernière mesure : voir missing_fields '
-                    . '(un capteur muet n\'est pas une mesure à 0). Détail : iot_sensor_health.',
-            ]);
-        }, $family);
+        $missing = $this->missingSensors($family, $row, (string) $row['reading_time']);
+
+        return array_merge([
+            'family' => $family,
+            'reading_time' => $row['reading_time'],
+            'age_seconds' => self::ageSeconds((string) $row['reading_time']),
+            'firmware_version' => $row['version'] ?? null,
+            'values' => $values,
+        ], $missing === [] ? [] : [
+            'missing_fields' => $missing,
+            'note' => 'Capteur(s) physique(s) sans valeur dans la dernière mesure : voir missing_fields '
+                . '(un capteur muet n\'est pas une mesure à 0). Détail : iot_sensor_health.',
+        ]);
     }
 
     /**

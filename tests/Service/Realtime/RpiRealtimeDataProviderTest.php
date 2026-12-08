@@ -10,7 +10,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Fournisseur temps réel du Raspberry Pi + BME280 : format des lectures, santé
- * (en ligne < 300 s, uptime sur 1 440 lectures/jour) et absence de sorties/alertes.
+ * (en ligne < 300 s, uptime sur 1 440 lectures/jour, calculés sur l'heure de RÉCEPTION
+ * depuis 6.67.0), portée par appareil et absence de sorties/alertes.
  */
 final class RpiRealtimeDataProviderTest extends TestCase
 {
@@ -84,7 +85,7 @@ final class RpiRealtimeDataProviderTest extends TestCase
     public function testHealthWithoutDataIsOffline(): void
     {
         $repo = $this->repo();
-        $repo->method('getLastReadingDate')->willReturn(null);
+        $repo->method('getLastReceivedDate')->willReturn(null);
 
         $health = (new RpiRealtimeDataProvider($repo))->getSystemHealth();
 
@@ -97,12 +98,12 @@ final class RpiRealtimeDataProviderTest extends TestCase
     public function testHealthOnlineWhenLastReadingIsRecentAndUptimeOverOneDay(): void
     {
         $repo = $this->repo();
-        $repo->method('getLastReadingDate')->willReturn(date('Y-m-d H:i:s', time() - 120));
+        $repo->method('getLastReceivedDate')->willReturn(date('Y-m-d H:i:s', time() - 120));
         $repo->method('getFirstReadingDate')->willReturn(date('Y-m-d H:i:s', time() - 3600));
         $repo->method('countReadingsToday')->willReturn(60);
         // 720 lectures reçues sur 1440 attendues (86400 s / 60 s) → 50 %.
         $repo->expects($this->once())
-            ->method('countReadingsBetween')
+            ->method('countReceivedBetween')
             ->willReturnCallback(function (string $start, string $end): int {
                 $span = strtotime($end) - strtotime($start);
                 $this->assertEqualsWithDelta(86400, $span, 2, 'fenêtre d\'uptime = 1 jour');
@@ -123,15 +124,40 @@ final class RpiRealtimeDataProviderTest extends TestCase
     public function testHealthOfflineAfterFiveMinutesAndUptimeCapped(): void
     {
         $repo = $this->repo();
-        $repo->method('getLastReadingDate')->willReturn(date('Y-m-d H:i:s', time() - 301));
+        $repo->method('getLastReceivedDate')->willReturn(date('Y-m-d H:i:s', time() - 301));
         $repo->method('getFirstReadingDate')->willReturn(date('Y-m-d H:i:s', time() - 86400 * 3));
         $repo->method('countReadingsToday')->willReturn(1);
-        $repo->method('countReadingsBetween')->willReturn(2000);
+        $repo->method('countReceivedBetween')->willReturn(2000);
 
         $health = (new RpiRealtimeDataProvider($repo))->getSystemHealth();
 
         $this->assertFalse($health['online']);
         $this->assertSame(100.0, $health['uptime_percentage']);
+    }
+
+    public function testHealthIgnoresMeasurementTimeOfReplayedReadings(): void
+    {
+        // Mesure rejouée : heure de mesure récente, mais dernière RÉCEPTION il y a 10 min → hors ligne.
+        $repo = $this->repo();
+        $repo->method('getLastReadingDate')->willReturn(date('Y-m-d H:i:s', time() - 30));
+        $repo->method('getLastReceivedDate')->willReturn(date('Y-m-d H:i:s', time() - 600));
+
+        $health = (new RpiRealtimeDataProvider($repo))->getSystemHealth();
+
+        $this->assertFalse($health['online']);
+        $this->assertGreaterThanOrEqual(600, $health['last_reading_ago_seconds']);
+    }
+
+    public function testForDeviceScopesTheRepository(): void
+    {
+        $scoped = $this->repo();
+        $scoped->method('getDeviceKey')->willReturn('raspN3-f873');
+        $repo = $this->repo();
+        $repo->expects($this->once())->method('forDevice')->with('raspN3-f873')->willReturn($scoped);
+
+        $provider = (new RpiRealtimeDataProvider($repo))->forDevice('raspN3-f873');
+
+        $this->assertSame('raspN3-f873', $provider->getDeviceKey());
     }
 
     public function testMeasurementOnlyFamilyHasNoOutputsNorAlerts(): void

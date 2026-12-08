@@ -12,6 +12,7 @@ use App\Config\Version;
 use App\Mcp\McpConfig;
 use App\Mcp\Support\EnvironmentScope;
 use App\Mcp\Support\FieldCatalog;
+use App\Mcp\Support\RpiDevices;
 use App\Mcp\Timeline\ContactTimelineBuilder;
 use App\Mcp\Tools\OverviewTool;
 use App\Mcp\Tools\SensorHealthTool;
@@ -68,6 +69,7 @@ final class HealthReportBuilder
         ?string $cacheDir = null,
         ?DiskQuotaProbe $quota = null,
         ?LogLocator $logs = null,
+        private ?RpiDevices $rpiDevices = null,
     ) {
         // Défauts construits ici (pas d'autowiring des paramètres optionnels) : sonde de quota
         // système / DISK_QUOTA_BYTES, et journaux de l'APPLICATION (pas de la racine des galeries).
@@ -232,12 +234,59 @@ final class HealthReportBuilder
         foreach ($this->productionEnvs() as $env) {
             $families = $env === 'prod' ? FieldCatalog::FAMILIES : ['ffp3'];
             foreach ($families as $family) {
+                if ($family === 'rpi' && $this->rpiDevices !== null) {
+                    // Multi-Raspberry (6.67.0) : une entrée par Pi, santé sur l'heure de réception.
+                    foreach (EnvironmentScope::run($env, fn (): array => $this->rpiDeviceEntries($env, $now)) as $entry) {
+                        $devices[] = $entry;
+                    }
+                    continue;
+                }
                 $devices[] = EnvironmentScope::run($env, fn (): array => $this->device($family, $env, $now));
             }
         }
         $devices[] = $this->pglDevice($now);
 
         return $devices;
+    }
+
+    /**
+     * Une entrée de santé par Raspberry Pi (famille `rpi`) : mêmes clés que {@see device()},
+     * identifiant `rpi:<env>:<device>`, et statut calculé sur la dernière RÉCEPTION (une mesure
+     * rejouée via `measured_at` ne rajeunit pas un Pi muet). Aucun Pi connu : entrée unique historique.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rpiDeviceEntries(string $env, int $now): array
+    {
+        try {
+            $entries = $this->rpiDevices?->entries() ?? [];
+        } catch (\Throwable $e) {
+            return [$this->device('rpi', $env, $now)];
+        }
+        if ($entries === []) {
+            return [$this->device('rpi', $env, $now)];
+        }
+
+        $out = [];
+        foreach ($entries as $entry) {
+            $base = $this->read->withRpiDevice($entry['key'], fn (): array => $this->device('rpi', $env, $now));
+            $silence = self::age($entry['last_received'], $now);
+            $threshold = FieldCatalog::measureOnlyOfflineSeconds('rpi') ?? 300;
+            $online = $silence !== null && $silence <= $threshold;
+            $active = $silence !== null && $silence <= HealthRules::DEVICE_INACTIVE_SECONDS;
+            $out[] = array_merge($base, [
+                'id' => 'rpi:' . $env . ':' . $entry['key'],
+                'label' => FieldCatalog::label('rpi') . ' — ' . $entry['label'],
+            ], RpiDevices::deviceFields($entry), $entry['last_reading'] !== null ? [
+                'online' => $online,
+                'active' => $active,
+                'status' => $online ? 'en_ligne' : ($active ? 'hors_ligne' : 'inactif'),
+                'last_received' => $entry['last_received'],
+                'silent_seconds' => $silence,
+            ] : []);
+        }
+
+        return $out;
     }
 
     /**

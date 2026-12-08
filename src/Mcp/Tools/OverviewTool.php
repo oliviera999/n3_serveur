@@ -9,6 +9,7 @@ use App\Mcp\McpConfig;
 use App\Mcp\McpContext;
 use App\Mcp\Support\ActiveAlertsReader;
 use App\Mcp\Support\FieldCatalog;
+use App\Mcp\Support\RpiDevices;
 use App\Mcp\Timeline\ContactTimelineBuilder;
 use App\Mcp\ToolResult;
 use App\Repository\McpReadRepository;
@@ -26,6 +27,7 @@ final class OverviewTool extends AbstractTool
         private OfflineThresholdResolver $thresholds,
         private ActiveAlertsReader $alerts,
         private ?ContactTimelineBuilder $timeline = null,
+        private ?RpiDevices $rpiDevices = null,
     ) {
         parent::__construct($config);
     }
@@ -62,6 +64,10 @@ final class OverviewTool extends AbstractTool
             $modules = [];
             $activeAlerts = $this->alerts->active();
             foreach (FieldCatalog::FAMILIES as $family) {
+                if ($family === 'rpi' && $this->rpiDevices !== null) {
+                    array_push($modules, ...$this->rpiModules($env, $activeAlerts));
+                    continue;
+                }
                 $modules[] = $this->family($family, $env, $activeAlerts);
             }
             $modules[] = $this->pgl();
@@ -147,6 +153,46 @@ final class OverviewTool extends AbstractTool
         }
 
         return $result;
+    }
+
+    /**
+     * Un module par Raspberry Pi (multi-appareils, 6.67.0) : dernière mesure de CET appareil,
+     * en ligne / hors ligne d'après sa dernière RÉCEPTION (seuil 300 s), libellé et lieu déclarés
+     * (ou « appareil non déclaré »). Aucun Pi connu : module unique historique.
+     *
+     * @param list<array<string, mixed>> $activeAlerts
+     * @return list<array<string, mixed>>
+     */
+    private function rpiModules(string $env, array $activeAlerts): array
+    {
+        try {
+            $entries = $this->rpiDevices?->entries() ?? [];
+        } catch (\Throwable) {
+            $entries = [];
+        }
+        if ($entries === []) {
+            return [$this->family('rpi', $env, $activeAlerts)];
+        }
+
+        $modules = [];
+        foreach ($entries as $entry) {
+            $module = $this->repo->withRpiDevice($entry['key'], fn (): array => $this->family('rpi', $env, $activeAlerts));
+            $module = array_merge($module, RpiDevices::deviceFields($entry));
+            if ($entry['last_reading'] !== null) {
+                $age = self::ageSeconds($entry['last_received']);
+                $threshold = FieldCatalog::measureOnlyOfflineSeconds('rpi') ?? 300;
+                $online = $age !== null && $age <= $threshold;
+                $module = array_merge($module, [
+                    'status' => $online ? 'en_ligne' : 'hors_ligne',
+                    'online' => $online,
+                    'last_received' => $entry['last_received'],
+                    'last_received_age_seconds' => $age,
+                ]);
+            }
+            $modules[] = $module;
+        }
+
+        return $modules;
     }
 
     /**

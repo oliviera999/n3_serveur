@@ -161,11 +161,23 @@ abstract class AbstractDataController
             'chart_payload' => self::chartPayload($display['layout']['charts'], $series),
         ];
 
-        $context = array_merge($context, $display, $stats);
+        $context = $this->decorateContext(array_merge($context, $display, $stats), $request);
 
         $html = $this->renderer->render($this->getTemplateName(), $context);
         $response->getBody()->write($html);
         return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
+    }
+
+    /**
+     * Crochet : derniers ajustements du contexte Twig avant le rendu de la page (défaut :
+     * contexte inchangé). Utilisé par la page Raspberry (sélecteur d'appareil, 6.67.0).
+     *
+     * @param array<string, mixed> $context
+     * @return array<string, mixed>
+     */
+    protected function decorateContext(array $context, Request $request): array
+    {
+        return $context;
     }
 
     /**

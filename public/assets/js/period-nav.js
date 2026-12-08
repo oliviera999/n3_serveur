@@ -16,8 +16,8 @@
 (function () {
     'use strict';
 
-    /** Paramètres d'URL conservés d'une période à l'autre (preset d'affichage). */
-    var KEPT_PARAMS = ['preset'];
+    /** Paramètres d'URL conservés d'une période à l'autre (preset d'affichage, appareil Raspberry). */
+    var KEPT_PARAMS = ['preset', 'device'];
 
     function buildUrl(params) {
         var qs = new URLSearchParams();

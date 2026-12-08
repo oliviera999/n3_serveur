@@ -6,6 +6,8 @@ class RealtimeUpdater {
     constructor(options = {}) {
         this.pollInterval = options.pollInterval || 15000; // 15 secondes par défaut
         this.apiBasePath = options.apiBasePath || '/ffp3/api/realtime';
+        // Chaîne de requête ajoutée à chaque appel (ex. « ?device=raspN3-f873 ») ; '' par défaut.
+        this.apiQuery = options.apiQuery || '';
         this.enabled = options.enabled !== false;
         // Premier poll : 0 pour appeler sensors/latest et afficher la dernière lecture (cartes + graphique)
         this.lastTimestamp = 0;
@@ -88,10 +90,10 @@ class RealtimeUpdater {
     async poll() {
         if (this.isPaused) return;
 
-        const sensorsUrl = this.lastTimestamp > 0
+        const sensorsUrl = (this.lastTimestamp > 0
             ? `${this.apiBasePath}/sensors/since/${this.lastTimestamp}`
-            : `${this.apiBasePath}/sensors/latest`;
-        const healthUrl = `${this.apiBasePath}/system/health`;
+            : `${this.apiBasePath}/sensors/latest`) + this.apiQuery;
+        const healthUrl = `${this.apiBasePath}/system/health${this.apiQuery}`;
 
         try {
             // Requêtes en parallèle : santé toujours récupérée pour mettre à jour le bloc "Temps réel"

@@ -22,6 +22,10 @@ class IotDeviceRepository extends AbstractRepository
      * Appareils déployés connus (seed). Format :
      * [device_id, family, board, label, env, page_key, page_url, live_module_id, live_health_url, sort_order]
      *
+     * Famille `rpi` : `board` = valeur du champ POST `device` envoyée par le Raspberry
+     * (null = Raspberry principal, client sans identifiant), `notes` = salle / lieu
+     * ({@see \App\Service\Rpi\RpiDeviceDirectory}).
+     *
      * @var list<array{0:string,1:string,2:string|null,3:string,4:string,5:string|null,6:string|null,7:string|null,8:string|null,9:int}>
      */
     private const SEED = [
@@ -34,7 +38,7 @@ class IotDeviceRepository extends AbstractRepository
         ['n3-n3pp-01', 'n3pp', '3', 'Élevage (N3PP prod)', 'prod', 'elevage', '/serre', 'n3pp-prod', '/n3pp/api/realtime/system/health', 70],
         ['n3-n3pp-test', 'n3pp', '3', 'Élevage (N3PP test)', 'n3pp_test', 'elevage-test', '/n3pp-test/n3ppdatas/n3pp-data.php', 'n3pp-test', '/n3pp-test/api/realtime/system/health', 80],
         ['n3-energie-test', 'energie', null, 'Énergie (banc test)', 'energie_test', 'energie-test', '/energie-test', 'energie-test', '/energie-test/api/realtime/system/health', 90],
-        ['n3-rpi-01', 'rpi', 'raspberry', 'Raspberry Pi (BME280)', 'prod', 'rpi', '/rpi', 'rpi-prod', '/rpi/api/realtime/system/health', 95],
+        ['n3-rpi-01', 'rpi', null, 'Raspberry Pi (BME280)', 'prod', 'rpi', '/rpi', 'rpi-prod', '/rpi/api/realtime/system/health', 95],
         ['n3-pgl-01', 'pgl', 'poissonglouton', 'Poissonglouton', 'prod', 'pgl', '/pgl', null, null, 100],
     ];
 
