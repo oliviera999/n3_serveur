@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Config\TableConfig;
 use App\Repository\BoardRepository;
 use App\Repository\IotDeviceRepository;
 use App\Repository\NavPageRepository;
@@ -285,7 +286,17 @@ final class DeviceAdminController
             ], 400);
         }
 
-        $env = (string) ($existing['env'] ?? 'prod');
+        $currentEnv = (string) ($existing['env'] ?? 'prod');
+        $env = array_key_exists('env', $params) ? trim((string) $params['env']) : $currentEnv;
+        if ($env === '') {
+            $env = $currentEnv;
+        }
+        if (!in_array($env, TableConfig::environments(), true)) {
+            return $this->json($response, [
+                'success' => false,
+                'error' => 'Environnement inconnu. Autorisés : ' . implode(', ', TableConfig::environments()),
+            ], 400);
+        }
         $active = array_key_exists('active', $params)
             ? $this->toBool($params['active'])
             : ((int) ($existing['active'] ?? 1) === 1);
@@ -293,8 +304,9 @@ final class DeviceAdminController
         $pageUrl = isset($existing['page_url']) ? (string) $existing['page_url'] : null;
         $liveUrl = isset($existing['live_health_url']) ? (string) $existing['live_health_url'] : null;
         $oldPageKey = $pageKey;
-        if ($family === 'rpi' && $board !== (string) ($existing['board'] ?? '')) {
-            // Pi renommé : page, carte Live et entrée de menu suivent la nouvelle valeur `device`.
+        if ($family === 'rpi' && ($board !== (string) ($existing['board'] ?? '') || $env !== $currentEnv)) {
+            // Pi renommé ou changé d'environnement : page, carte Live et entrée de menu suivent
+            // la valeur `device` et le préfixe (/rpi ou /rpi-test).
             $defaults = self::rpiDefaults($env, $board);
             $pageKey = $defaults['page_key'];
             $pageUrl = $defaults['page_url'];
@@ -353,7 +365,7 @@ final class DeviceAdminController
             ], 404);
         }
 
-        $this->deviceRepository->delete($deviceId);
+        $this->deviceRepository->delete($deviceId, $this->authService->getCurrentUser());
         $pageKey = isset($existing['page_key']) ? (string) $existing['page_key'] : null;
         if ((string) $existing['family'] === 'rpi' && self::isRpiDevicePageKey($pageKey)) {
             // Entrée de menu propre à ce Pi : retirée avec la fiche (les mesures restent en base).

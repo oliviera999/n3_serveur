@@ -31,6 +31,9 @@ final class DeviceAdminEditTest extends TestCase
     /** @var list<string> */
     private array $deleted = [];
 
+    /** @var list<string|null> */
+    private array $deletedBy = [];
+
     private const RPI = [
         'device_id' => 'n3-rpi-raspn3-f873', 'family' => 'rpi', 'board' => 'raspN3-f873',
         'label' => 'Salle n³', 'env' => 'prod', 'page_key' => 'rpi-raspn3-f873',
@@ -52,8 +55,9 @@ final class DeviceAdminEditTest extends TestCase
         $devices->method('upsert')->willReturnCallback(function (array $data): void {
             $this->upserts[] = $data;
         });
-        $devices->method('delete')->willReturnCallback(function (string $id): bool {
+        $devices->method('delete')->willReturnCallback(function (string $id, ?string $user = null): bool {
             $this->deleted[] = $id;
+            $this->deletedBy[] = $user;
 
             return true;
         });
@@ -150,6 +154,52 @@ final class DeviceAdminEditTest extends TestCase
         self::assertSame([], $this->navCalls);
     }
 
+    public function testRaspberryMovedToTestEnvironmentGetsTestUrlsAndMenuKey(): void
+    {
+        $response = $this->update(['env' => 'rpi_test'], ['rpi-raspn3-f873' => true]);
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        self::assertSame('rpi_test', $this->upserts[0]['env']);
+        self::assertSame('rpi-test-raspn3-f873', $this->upserts[0]['page_key']);
+        self::assertSame('/rpi-test?device=raspN3-f873', $this->upserts[0]['page_url']);
+        self::assertSame('/rpi-test/api/realtime/system/health?device=raspN3-f873', $this->upserts[0]['live_health_url']);
+        self::assertSame([
+            ['rpi-raspn3-f873', 'Salle n³', '/rpi-test?device=raspN3-f873', false],
+            ['rpi-test-raspn3-f873', 'Salle n³', '/rpi-test?device=raspN3-f873', true],
+        ], $this->navCalls);
+    }
+
+    public function testDeclaredPrincipalCanReceiveItsDeviceValue(): void
+    {
+        // Cas réel : fiche déclarée Board vide (→ Raspberry principal) à corriger en raspN3-f873.
+        $principal = ['board' => null, 'page_key' => 'rpi', 'page_url' => '/rpi',
+            'live_health_url' => '/rpi/api/realtime/system/health'] + self::RPI;
+
+        $this->update(['board' => 'raspN3-f873'], ['rpi' => true], $principal);
+
+        self::assertSame('raspN3-f873', $this->upserts[0]['board']);
+        self::assertSame('/rpi?device=raspN3-f873', $this->upserts[0]['page_url']);
+        self::assertSame('rpi-raspn3-f873', $this->upserts[0]['page_key']);
+        self::assertSame([], $this->navCalls, 'entrée partagée « rpi » non touchée, aucune entrée créée');
+    }
+
+    public function testUnknownEnvironmentIsRefused(): void
+    {
+        self::assertSame(400, $this->update(['env' => 'staging'])->getStatusCode());
+        self::assertSame([], $this->upserts);
+    }
+
+    public function testOtherFamiliesCanChangeEnvironmentWithoutTouchingUrls(): void
+    {
+        $ffp3 = ['device_id' => 'n3-ffp3-01', 'family' => 'ffp3', 'board' => '1', 'env' => 'prod', 'page_key' => 'aquaponie',
+            'page_url' => '/aquaponie', 'live_health_url' => '/api/realtime/system/health'] + self::RPI;
+
+        $this->update(['env' => 'test'], [], $ffp3, 'n3-ffp3-01');
+
+        self::assertSame('test', $this->upserts[0]['env']);
+        self::assertSame('/aquaponie', $this->upserts[0]['page_url']);
+    }
+
     public function testInvalidRaspberryBoardIsRefused(): void
     {
         $response = $this->update(['board' => 'rasp 01']);
@@ -201,6 +251,7 @@ final class DeviceAdminEditTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
         self::assertSame(['n3-rpi-raspn3-f873'], $this->deleted);
+        self::assertSame(['admin'], $this->deletedBy, 'auteur de la suppression transmis au catalogue');
         self::assertSame([['rpi-raspn3-f873', 'Salle n³', '/rpi?device=raspN3-f873', false]], $this->navCalls);
     }
 

@@ -199,6 +199,16 @@ class TableConfig
     }
 
     /**
+     * Environnements connus (valeurs acceptées par {@see self::setEnvironment()}).
+     *
+     * @return list<string>
+     */
+    public static function environments(): array
+    {
+        return self::ENVIRONMENTS;
+    }
+
+    /**
      * Force un environnement pour la requête en cours (routes multi-env).
      * Ne modifie plus $_ENV pour éviter les fuites entre requêtes PHP-FPM.
      */

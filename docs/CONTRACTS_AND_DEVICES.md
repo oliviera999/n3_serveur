@@ -38,11 +38,13 @@ Table globale d'**instances** de familles déjà connues (pas de nouvelle famill
   - `GET /admin/api/devices`
   - `POST /admin/api/devices` (wizard Supervision, CSRF)
   - `POST /admin/api/devices/{id}` (boutons **Modifier** de la Supervision, CSRF) : `label`, `board`,
-    `notes`, `active` ; identifiant, famille et environnement non modifiables
-  - `POST /admin/api/devices/{id}/delete` (bouton **Supprimer**, avec confirmation)
+    `env` (liste `TableConfig::environments()`), `notes`, `active` ; identifiant et famille non modifiables
+  - `POST /admin/api/devices/{id}/delete` (bouton **Supprimer**, avec confirmation) : la suppression est
+    notée dans `iotDevicesDeleted` (migration `2026_12_iot_devices_deleted.sql`) pour que le seed ne
+    réinsère pas un appareil historique ; redéclarer l'appareil efface la marque
 
 À la création : upsert catalogue, optionnellement `navPages` + ligne `Boards` si board numérique.
-Raspberry (`rpi`) : une modification du Board recalcule page / carte Live (`?device=`) et déplace
+Raspberry (`rpi`) : une modification du Board ou de l'environnement recalcule page / carte Live (`?device=`) et déplace
 l'entrée de menu propre au Pi ; désactivation ou suppression la retirent (entrées partagées `rpi` /
 `rpi-test` jamais touchées). Voir `docs/API_RPI.md` § 6.3.
 

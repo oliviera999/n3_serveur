@@ -166,6 +166,13 @@
                                     <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Board{% if device.family == 'rpi' %} (valeur <code>device</code> du Pi){% endif %}
                                         <input type="text" name="board" maxlength="{{ device.family == 'rpi' ? 30 : 64 }}" value="{{ device.board|default('') }}"{% if device.family == 'rpi' %} pattern="[A-Za-z0-9-]{1,30}"{% endif %}>
                                     </label>
+                                    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Environnement
+                                        <select name="env">
+                                            {% for e in iot_envs|default([device.env]) %}
+                                            <option value="{{ e }}"{{ e == device.env ? ' selected' : '' }}>{{ e }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </label>
                                     <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Lieu / notes
                                         <input type="text" name="notes" maxlength="255" value="{{ device.notes|default('') }}">
                                     </label>
@@ -177,7 +184,7 @@
                                         <button type="button" class="btn-cache iot-edit-cancel">Annuler</button>
                                     </div>
                                 </form>
-                                <div class="hint" style="margin-top:6px;">L'identifiant, la famille et l'environnement ne se modifient pas : supprimez la fiche puis déclarez à nouveau l'appareil (les mesures sont conservées).</div>
+                                <div class="hint" style="margin-top:6px;">L'identifiant et la famille ne se modifient pas : supprimez la fiche puis déclarez à nouveau l'appareil (les mesures sont conservées).{% if device.family == 'rpi' %} Raspberry : Board et environnement recalculent la page, la carte Live et l'entrée de menu du Pi.{% else %} Changer l'environnement ne modifie pas la page ni la carte Live de l'appareil.{% endif %}</div>
                                 <div class="cache-result iot-edit-result" aria-live="polite" style="display:none;margin-top:8px;"></div>
                             </td>
                         </tr>
@@ -1369,6 +1376,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
                 label: form.elements.label.value,
                 board: form.elements.board.value,
                 notes: form.elements.notes.value,
+                env: form.elements.env.value,
                 active: form.elements.active.checked
             }).then(function (data) {
                 if (data && data.success) {

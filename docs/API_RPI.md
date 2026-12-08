@@ -280,11 +280,13 @@ La page et la carte Live de l'appareil pointent alors sur `/rpi[-test]?device=<d
 
 **Modifier / supprimer** (6.68.0) : dans le tableau du « Catalogue d'appareils » (et via le bouton
 **Modifier** du tableau « Raspberry Pi connus »), un administrateur modifie le **libellé**, le **Board**
-(valeur `device`), le **lieu / notes** et l'état **actif** d'une fiche, ou la **supprime** (confirmation ;
-les mesures déjà reçues restent en base). Un Pi **renommé** (Board) emporte sa page, sa carte Live et son
-entrée de menu propre (`rpi[-test]-<device>`) ; une fiche désactivée ou supprimée retire cette entrée.
-Les entrées partagées `rpi` / `rpi-test` ne sont jamais touchées. L'identifiant, la famille et
-l'environnement ne se modifient pas : supprimer la fiche puis déclarer à nouveau l'appareil.
+(valeur `device`), l'**environnement**, le **lieu / notes** et l'état **actif** d'une fiche, ou la
+**supprime** (confirmation ; les mesures déjà reçues restent en base). Un Pi **renommé** ou changé
+d'environnement emporte sa page, sa carte Live et son entrée de menu propre (`rpi[-test]-<device>`) ; une
+fiche désactivée ou supprimée retire cette entrée. Les entrées partagées `rpi` / `rpi-test` ne sont jamais
+touchées. L'identifiant et la famille ne se modifient pas : supprimer la fiche puis déclarer à nouveau.
+Une fiche déclarée avec un Board **vide** désigne le « Raspberry principal » (mesures sans `device`) :
+pour un Pi qui envoie `device`, renseigner le Board avec cette valeur exacte.
 
 ### 6.4 Schéma
 

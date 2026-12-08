@@ -19,3 +19,11 @@ CREATE TABLE IF NOT EXISTS `iotDevices` (
     KEY `idx_family` (`family`),
     KEY `idx_active_sort` (`active`, `sort_order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Appareils supprimés depuis la supervision (aligné migrations/2026_12_iot_devices_deleted.sql)
+CREATE TABLE IF NOT EXISTS `iotDevicesDeleted` (
+    `device_id` VARCHAR(64) NOT NULL,
+    `deleted_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `deleted_by` VARCHAR(64) DEFAULT NULL,
+    PRIMARY KEY (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
