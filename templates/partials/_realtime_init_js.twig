@@ -2,6 +2,8 @@
 <script>
 (function() {
     var apiBase = {{ realtime_api_base|json_encode|raw }};
+    {# Paramètres ajoutés à chaque appel temps réel (ex. ?device= de la page Raspberry) : '' sinon. #}
+    var apiQuery = {{ realtime_api_query|default('')|json_encode|raw }};
     var defaultPollInterval = {{ poll_interval|default(15000) }};
     var newReadingsCount = 0;
 
@@ -69,6 +71,7 @@
     if (typeof initRealtimeUpdater === 'function' && apiBase) {
         initRealtimeUpdater({
             apiBasePath: apiBase,
+            apiQuery: apiQuery,
             pollInterval: prefs.interval,
             enabled: prefs.enabled,
             onNewData: function(readings) {

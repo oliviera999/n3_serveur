@@ -203,4 +203,106 @@ final class RpiRoutesTest extends TestCase
         $this->assertSame(200, $prod->getStatusCode());
         $this->assertStringContainsString('Aucune donnée enregistrée', (string) $prod->getBody());
     }
+
+    // ── Multi-appareils (6.67.0) ─────────────────────────────────────────────────────────────
+
+    private function postDevice(App $app, ?string $device, string $temp): void
+    {
+        $body = ['api_key' => $this->apiKey, 'sensor' => 'rpi', 'version' => '1.1.0', 'TempAir' => $temp];
+        if ($device !== null) {
+            $body['device'] = $device;
+        }
+        $response = $this->request($app, 'POST', '/rpi-test/post-data', $body);
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+    }
+
+    public function testRealtimeApiIsScopedByDeviceParameter(): void
+    {
+        $app = $this->app();
+        $this->postDevice($app, null, '10.5');            // client 1.0.0
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+        $this->postDevice($app, 'salle-12', '18.0');
+
+        $a = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest?device=raspN3-f873'));
+        $this->assertEqualsWithDelta(21.5, (float) $a['sensors']['TempAir'], 1e-9);
+        $this->assertSame('raspN3-f873', $a['device']);
+        $this->assertFalse($a['device_declared']);
+        $this->assertSame('raspN3-f873 (appareil non déclaré)', $a['device_label']);
+
+        $principal = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest?device=_principal'));
+        $this->assertEqualsWithDelta(10.5, (float) $principal['sensors']['TempAir'], 1e-9);
+
+        $since = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/sensors/since/' . (time() - 60) . '?device=salle-12'));
+        $this->assertSame(1, $since['count']);
+        $this->assertEqualsWithDelta(18.0, (float) $since['readings'][0]['sensors']['TempAir'], 1e-9);
+
+        $health = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/system/health?device=raspN3-f873'));
+        $this->assertTrue($health['online']);
+        $this->assertSame(1, $health['readings_today'], 'santé PAR appareil');
+        $this->assertSame('raspN3-f873', $health['device']);
+
+        $unknown = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/system/health?device=inconnu'));
+        $this->assertFalse($unknown['online']);
+        $this->assertSame(0, $unknown['readings_today']);
+
+        $bad = $this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest?device=a%20b');
+        $this->assertSame(400, $bad->getStatusCode());
+        $this->assertSame('device invalide', $this->json($bad)['error']);
+    }
+
+    public function testWithoutDeviceParameterTheDefaultDeviceIsServed(): void
+    {
+        $app = $this->app();
+        // Client 1.0.0 seul : comportement historique, l'appareil principal.
+        $this->postDevice($app, null, '10.5');
+        $legacy = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest'));
+        $this->assertSame('_principal', $legacy['device']);
+        $this->assertEqualsWithDelta(10.5, (float) $legacy['sensors']['TempAir'], 1e-9);
+
+        // Un Pi nommé poste ensuite : aucun Pi déclaré → le plus récemment reçu.
+        $this->pdo->exec("UPDATE rpiDataTest SET received_at = '" . date('Y-m-d H:i:s', time() - 120) . "'");
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+        // Nouveau container, comme une nouvelle requête HTTP en production (annuaire relu).
+        $latest = $this->json($this->request($this->app(), 'GET', '/rpi-test/api/realtime/sensors/latest'));
+        $this->assertSame('raspN3-f873', $latest['device']);
+    }
+
+    public function testDevicesEndpointListsEachRaspberryWithItsHealth(): void
+    {
+        $app = $this->app();
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+        $this->postDevice($app, 'raspN3-f873', '21.6');
+        $this->postDevice($app, 'salle-12', '18.0');
+
+        $list = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/devices'));
+
+        $this->assertSame(2, $list['count']);
+        $byKey = array_column($list['devices'], null, 'device');
+        $this->assertSame(2, $byKey['raspN3-f873']['readings_24h']);
+        $this->assertSame(2, $byKey['raspN3-f873']['health']['readings_today']);
+        $this->assertSame(1, $byKey['salle-12']['health']['readings_today']);
+        $this->assertTrue($byKey['salle-12']['health']['online']);
+        $this->assertFalse($byKey['salle-12']['declared']);
+        $this->assertContains($list['default_device'], ['raspN3-f873', 'salle-12']);
+
+        // Le préfixe prod ne voit pas les Pi de test.
+        $this->assertSame(0, $this->json($this->request($app, 'GET', '/rpi/api/realtime/devices'))['count']);
+    }
+
+    public function testDataPageShowsDeviceSelectorAndKeepsDeviceInFormAndPolling(): void
+    {
+        $app = $this->app();
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+        $this->postDevice($app, 'salle-12', '18.25');
+
+        $page = $this->request($app, 'GET', '/rpi-test?device=salle-12');
+        $this->assertSame(200, $page->getStatusCode());
+        $html = (string) $page->getBody();
+        $this->assertStringContainsString('rpi-device-selector', $html);
+        $this->assertStringContainsString('data-device="raspN3-f873"', $html);
+        $this->assertMatchesRegularExpression('/data-device="salle-12"[^>]*aria-current="page"/s', $html);
+        $this->assertStringContainsString('device=salle-12', $html, 'formulaire de période / export CSV limité à l\'appareil');
+        $this->assertStringContainsString('"?device=salle-12"', $html, 'polling temps réel avec ?device=');
+        $this->assertStringContainsString('data-sensor="TempAir" data-decimals="1">18,3<', $html, 'cartes de l\'appareil choisi');
+    }
 }

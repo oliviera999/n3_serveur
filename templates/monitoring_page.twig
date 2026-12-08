@@ -41,6 +41,7 @@
         hero_synthesis: '📊 Synthèse du ' ~ start_date|localdt('d/m/Y H:i') ~ ' au ' ~ end_date|localdt('d/m/Y H:i') ~ ' — ' ~ measure_count ~ ' mesures — ' ~ duration_str
     } %}
 
+    {% block before_presets %}{% endblock %}
     {% include 'partials/_preset_selector.twig' %}
 
     {% set has_data = latest or measure_count > 0 %}

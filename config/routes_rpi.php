@@ -11,6 +11,8 @@
  *
  * Auth : /…/post-data = HMAC (X-Sig-* ou timestamp+signature) avec repli api_key
  * (RpiPostDataController) ; page et API realtime publiques (lecture seule).
+ * Multi-appareils (6.67.0) : `?device=` sur la page et l'API (sans paramètre : appareil par
+ * défaut) ; `…/api/realtime/devices` liste chaque Raspberry avec sa santé.
  * Contrat : docs/API_RPI.md.
  */
 
@@ -36,5 +38,6 @@ foreach (['prod' => 'rpi', 'rpi_test' => 'rpi-test'] as $rpiEnv => $rpiPrefix) {
         $group->get("/{$rpiPrefix}/api/realtime/outputs/state", [RpiRealtimeApiController::class, 'getOutputsState']);
         $group->get("/{$rpiPrefix}/api/realtime/system/health", [RpiRealtimeApiController::class, 'getSystemHealth']);
         $group->get("/{$rpiPrefix}/api/realtime/alerts/active", [RpiRealtimeApiController::class, 'getActiveAlerts']);
+        $group->get("/{$rpiPrefix}/api/realtime/devices", [RpiRealtimeApiController::class, 'getDevices']);
     })->add(new EnvironmentMiddleware($rpiEnv));
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Mcp\Support\FieldCatalog;
+use App\Service\Rpi\RpiDeviceDirectory;
 use PDO;
 
 /**
@@ -44,14 +45,53 @@ class McpReadRepository extends AbstractRepository
         $columns = $this->columnList($family, array_keys(FieldCatalog::fields($family)));
 
         return $this->fetchOne(
-            "SELECT {$columns}, `version`, `reading_time` FROM `{$table}` ORDER BY reading_time DESC LIMIT 1"
+            "SELECT {$columns}, `version`, `reading_time` FROM `{$table}`{$this->whereDevice($family)} ORDER BY reading_time DESC LIMIT 1"
         );
+    }
+
+    /**
+     * Appareil Raspberry ciblé par les lectures de la famille `rpi` (multi-appareils, 6.67.0) :
+     * clé {@see RpiDeviceDirectory} ; null = toute la table (comportement historique).
+     */
+    private ?string $rpiDevice = null;
+
+    /**
+     * Exécute `$callback` avec les lectures `rpi` limitées à un appareil, portée restaurée ensuite.
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    public function withRpiDevice(?string $deviceKey, callable $callback): mixed
+    {
+        if ($deviceKey !== null && !RpiDeviceDirectory::isValidKey($deviceKey)) {
+            throw new \InvalidArgumentException('device invalide');
+        }
+        $previous = $this->rpiDevice;
+        $this->rpiDevice = $deviceKey;
+        try {
+            return $callback();
+        } finally {
+            $this->rpiDevice = $previous;
+        }
+    }
+
+    /**
+     * Raspberry présents dans la table `rpi` de l'environnement courant — délégué à
+     * {@see RpiSensorRepository::observedDevices()} sur la connexion de CE dépôt (lecture seule
+     * côté MCP) : une seule implémentation des requêtes.
+     *
+     * @return list<array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
+     */
+    public function rpiObservedDevices(): array
+    {
+        return (new RpiSensorRepository($this->pdo))->observedDevices();
     }
 
     public function lastReadingTime(string $family): ?string
     {
         $table = $this->table(FieldCatalog::dataTable($family));
-        $value = $this->fetchScalar("SELECT MAX(reading_time) FROM `{$table}`");
+        $value = $this->fetchScalar("SELECT MAX(reading_time) FROM `{$table}`{$this->whereDevice($family)}");
 
         return $value !== null ? (string) $value : null;
     }
@@ -80,7 +120,7 @@ class McpReadRepository extends AbstractRepository
         }
         $bucket = $this->bucketExpression($bucketSeconds);
         $sql = "SELECT {$bucket} AS bucket_ts, COUNT(*) AS n, " . implode(', ', $selects)
-            . " FROM `{$table}` WHERE reading_time BETWEEN :from AND :to"
+            . " FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family)
             . ' GROUP BY bucket_ts ORDER BY bucket_ts ASC LIMIT 1000';
 
         return $this->fetchAll($sql, [':from' => $from, ':to' => $to]);
@@ -104,7 +144,7 @@ class McpReadRepository extends AbstractRepository
             $selects[] = $this->stddevExpression($field) . " AS `{$field}__std`";
         }
         $row = $this->fetchOne(
-            'SELECT ' . implode(', ', $selects) . " FROM `{$table}` WHERE reading_time BETWEEN :from AND :to",
+            'SELECT ' . implode(', ', $selects) . " FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family),
             [':from' => $from, ':to' => $to]
         );
 
@@ -124,7 +164,7 @@ class McpReadRepository extends AbstractRepository
         $limit = max(1, min(self::MAX_RAW_ROWS, $limit));
 
         return $this->fetchAll(
-            "SELECT {$columns}, `reading_time` FROM `{$table}` WHERE reading_time BETWEEN :from AND :to"
+            "SELECT {$columns}, `reading_time` FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family)
             . " ORDER BY reading_time ASC LIMIT {$limit}",
             [':from' => $from, ':to' => $to]
         );
@@ -145,7 +185,7 @@ class McpReadRepository extends AbstractRepository
         }
         $selects = array_map(static fn (string $f): string => "SUM(`{$f}`) AS `{$f}`", $valid);
         $row = $this->fetchOne(
-            'SELECT ' . implode(', ', $selects) . " FROM `{$table}` WHERE reading_time BETWEEN :from AND :to",
+            'SELECT ' . implode(', ', $selects) . " FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family),
             [':from' => $from, ':to' => $to]
         ) ?? [];
         $out = [];
@@ -167,7 +207,7 @@ class McpReadRepository extends AbstractRepository
         if (!in_array($field, FieldCatalog::numericFields($family), true)) {
             return ['first' => null, 'last' => null];
         }
-        $base = "SELECT `{$field}` AS v FROM `{$table}` WHERE reading_time BETWEEN :from AND :to AND `{$field}` IS NOT NULL";
+        $base = "SELECT `{$field}` AS v FROM `{$table}` WHERE reading_time BETWEEN :from AND :to AND `{$field}` IS NOT NULL" . $this->andDevice($family);
         $first = $this->fetchScalar($base . ' ORDER BY reading_time ASC LIMIT 1', [':from' => $from, ':to' => $to]);
         $last = $this->fetchScalar($base . ' ORDER BY reading_time DESC LIMIT 1', [':from' => $from, ':to' => $to]);
 
@@ -191,7 +231,7 @@ class McpReadRepository extends AbstractRepository
         }
         $row = $this->fetchOne(
             "SELECT `{$field}` AS v, `reading_time` FROM `{$table}` WHERE reading_time >= :since AND `{$field}` IS NOT NULL"
-            . ' ORDER BY reading_time DESC LIMIT 1',
+            . $this->andDevice($family) . ' ORDER BY reading_time DESC LIMIT 1',
             [':since' => $since]
         );
 
@@ -207,7 +247,7 @@ class McpReadRepository extends AbstractRepository
     {
         $table = $this->table(FieldCatalog::dataTable($family));
         $row = $this->fetchOne(
-            "SELECT COUNT(*) AS n, MIN(reading_time) AS first FROM `{$table}` WHERE reading_time > :after",
+            "SELECT COUNT(*) AS n, MIN(reading_time) AS first FROM `{$table}` WHERE reading_time > :after" . $this->andDevice($family),
             [':after' => $after]
         ) ?? [];
 
@@ -231,7 +271,7 @@ class McpReadRepository extends AbstractRepository
         $limit = max(1, min(self::MAX_RAW_ROWS, $limit));
 
         return $this->fetchAll(
-            "SELECT {$columns}, `reading_time` FROM `{$table}` WHERE reading_time BETWEEN :from AND :to"
+            "SELECT {$columns}, `reading_time` FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family)
             . " ORDER BY reading_time DESC LIMIT {$limit}",
             [':from' => $from, ':to' => $to]
         );
@@ -242,7 +282,7 @@ class McpReadRepository extends AbstractRepository
         $table = $this->table(FieldCatalog::dataTable($family));
 
         return (int) $this->fetchScalar(
-            "SELECT COUNT(*) FROM `{$table}` WHERE reading_time BETWEEN :from AND :to",
+            "SELECT COUNT(*) FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family),
             [':from' => $from, ':to' => $to]
         );
     }
@@ -276,7 +316,8 @@ class McpReadRepository extends AbstractRepository
         $table = $this->table(FieldCatalog::dataTable($family));
         $limit = max(1, min(self::MAX_RAW_ROWS, $limit));
         $rows = $this->fetchAll(
-            "SELECT `reading_time`, `version` FROM `{$table}` WHERE reading_time BETWEEN :from AND :to ORDER BY reading_time ASC, id ASC LIMIT {$limit}",
+            "SELECT `reading_time`, `version` FROM `{$table}` WHERE reading_time BETWEEN :from AND :to" . $this->andDevice($family)
+            . " ORDER BY reading_time ASC, id ASC LIMIT {$limit}",
             [':from' => $from, ':to' => $to]
         );
 
@@ -596,6 +637,40 @@ class McpReadRepository extends AbstractRepository
         }
 
         return implode(', ', array_map(static fn (string $f): string => '`' . $f . '`', $valid));
+    }
+
+    /**
+     * Condition « appareil » des lectures `rpi` (vide pour les autres familles ou sans portée).
+     * La clé est validée ({@see withRpiDevice()}) et de toute façon échappée par PDO::quote().
+     */
+    private function deviceCondition(string $family): string
+    {
+        if ($family !== 'rpi' || $this->rpiDevice === null) {
+            return '';
+        }
+        $columns = $this->tableColumns($this->table(FieldCatalog::dataTable('rpi')));
+        if (!isset($columns['device'])) {
+            // Migration non appliquée : toutes les lignes appartiennent à l'appareil principal.
+            return $this->rpiDevice === RpiDeviceDirectory::PRINCIPAL ? '' : '1 = 0';
+        }
+
+        return $this->rpiDevice === RpiDeviceDirectory::PRINCIPAL
+            ? '`device` IS NULL'
+            : '`device` = ' . $this->pdo->quote($this->rpiDevice);
+    }
+
+    private function andDevice(string $family): string
+    {
+        $condition = $this->deviceCondition($family);
+
+        return $condition !== '' ? " AND {$condition}" : '';
+    }
+
+    private function whereDevice(string $family): string
+    {
+        $condition = $this->deviceCondition($family);
+
+        return $condition !== '' ? " WHERE {$condition}" : '';
     }
 
     private function table(string $name): string

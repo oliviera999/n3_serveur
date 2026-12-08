@@ -554,11 +554,27 @@ return [
     // Galeries : même racine que les pages galerie et iot_server_health (UPLOADS_BASE_DIR).
     \App\Mcp\Health\HealthReportBuilder::class => \DI\autowire()
         ->constructorParameter('projectRoot', \DI\factory(static fn (): string => \App\Config\Paths::getProjectRoot()))
-        ->constructorParameter('timeline', \DI\get(\App\Mcp\Timeline\ContactTimelineBuilder::class)),
+        ->constructorParameter('timeline', \DI\get(\App\Mcp\Timeline\ContactTimelineBuilder::class))
+        ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
 
     // Vue d'ensemble : résumé « perte de contact » des modules hors ligne (paramètre optionnel).
     \App\Mcp\Tools\OverviewTool::class => \DI\autowire()
-        ->constructorParameter('timeline', \DI\get(\App\Mcp\Timeline\ContactTimelineBuilder::class)),
+        ->constructorParameter('timeline', \DI\get(\App\Mcp\Timeline\ContactTimelineBuilder::class))
+        ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
+
+    // Multi-Raspberry (6.67.0) : annuaire des Pi sur la connexion LECTURE SEULE du MCP (catalogue
+    // iotDevices compris) ; paramètre optionnel des outils → câblage explicite obligatoire.
+    \App\Mcp\Support\RpiDevices::class => static fn (ContainerInterface $c): \App\Mcp\Support\RpiDevices
+        => new \App\Mcp\Support\RpiDevices(
+            $c->get(\App\Repository\McpReadRepository::class),
+            new \App\Repository\IotDeviceRepository($c->get('mcp.read_pdo')),
+        ),
+    \App\Mcp\Tools\LatestTool::class => \DI\autowire()
+        ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
+    \App\Mcp\Tools\SeriesTool::class => \DI\autowire()
+        ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
+    \App\Mcp\Tools\SensorHealthTool::class => \DI\autowire()
+        ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
 
     // Frise des contacts : lectures via la connexion lecture seule MCP ; les dépôts de diagnostic
     // (device_contacts, ota_events, ota_releases, device_events) y sont construits sur `mcp.read_pdo`.

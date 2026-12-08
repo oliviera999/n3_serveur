@@ -23,6 +23,8 @@ use Tests\Support\RpiSqliteSchema;
  * (même schéma que les firmwares ESP32), validation sensor/version, champs numériques
  * optionnels (NULL si absents ou non numériques) et routage prod / rpi_test
  * vers la bonne table — sur SQLite en mémoire avec le VRAI repository.
+ * Multi-appareils (6.67.0) : champ `device` (validé, NULL si absent), `measured_at`
+ * (fenêtre [−24 h ; +5 min]) et `received_at`, y compris sans la migration appliquée.
  */
 final class RpiPostDataControllerTest extends TestCase
 {
@@ -68,14 +70,14 @@ final class RpiPostDataControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function controller(): RpiPostDataController
+    private function controller(?PDO $pdo = null, ?LogService $logger = null): RpiPostDataController
     {
         return new RpiPostDataController(
-            $this->createMock(LogService::class),
+            $logger ?? $this->createMock(LogService::class),
             null,
             null,
             null,
-            new RpiSensorRepository($this->pdo),
+            new RpiSensorRepository($pdo ?? $this->pdo),
         );
     }
 
@@ -354,5 +356,172 @@ final class RpiPostDataControllerTest extends TestCase
         $this->assertNull($row['Rssi'], 'champ absent (Raspberry en Ethernet) → NULL');
         $this->assertNull($row['Uptime'], 'champ absent → NULL');
         $this->assertEqualsWithDelta(51.2, (float) $row['TempCpu'], 1e-9);
+    }
+
+    // ── Multi-appareils (6.67.0) ─────────────────────────────────────────────────────────────
+
+    public function testClient100WithoutDeviceStoresNullDeviceAndReceptionTimes(): void
+    {
+        $before = time();
+        $this->assertSame(200, $this->handle($this->post($this->validPayload()))->getStatusCode());
+
+        $row = $this->lastRow('rpiDataTest');
+        $this->assertNull($row['device'], 'client 1.0.0 : appareil principal (NULL)');
+        $this->assertNotNull($row['received_at']);
+        $this->assertSame($row['received_at'], $row['reading_time'], 'sans measured_at, mesure = réception');
+        $this->assertGreaterThanOrEqual($before, (int) strtotime((string) $row['received_at']));
+    }
+
+    public function testDeviceIsStored(): void
+    {
+        $payload = $this->validPayload() + ['device' => 'raspN3-f873'];
+
+        $this->assertSame(200, $this->handle($this->post($payload))->getStatusCode());
+        $this->assertSame('raspN3-f873', $this->lastRow('rpiDataTest')['device']);
+    }
+
+    public function testEmptyDeviceIsTreatedAsAbsent(): void
+    {
+        $payload = $this->validPayload() + ['device' => '  '];
+
+        $this->assertSame(200, $this->handle($this->post($payload))->getStatusCode());
+        $this->assertNull($this->lastRow('rpiDataTest')['device']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidDeviceProvider(): iterable
+    {
+        yield 'trop long (31)' => [str_repeat('a', 31)];
+        yield 'souligné' => ['rasp_n3'];
+        yield 'espace interne' => ['rasp n3'];
+        yield 'accent' => ['raspé'];
+        yield 'injection' => ["x' OR '1'='1"];
+        yield 'clé réservée' => ['_principal'];
+    }
+
+    /**
+     * @dataProvider invalidDeviceProvider
+     */
+    public function testInvalidDeviceIsRejectedWithoutInsert(string $device): void
+    {
+        $payload = $this->validPayload() + ['device' => $device];
+
+        $response = $this->handle($this->post($payload));
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame('device invalide', (string) $response->getBody());
+        $this->assertSame(0, $this->countRows('rpiDataTest'));
+    }
+
+    public function testDeviceOfThirtyCharactersIsAccepted(): void
+    {
+        $payload = $this->validPayload() + ['device' => str_repeat('A', 29) . '9'];
+
+        $this->assertSame(200, $this->handle($this->post($payload))->getStatusCode());
+        $this->assertSame(30, strlen((string) $this->lastRow('rpiDataTest')['device']));
+    }
+
+    public function testMeasuredAtInsideWindowBecomesReadingTime(): void
+    {
+        $measuredAt = time() - 3600;
+        $payload = $this->validPayload() + ['device' => 'raspN3-f873', 'measured_at' => (string) $measuredAt];
+
+        $this->assertSame(200, $this->handle($this->post($payload))->getStatusCode());
+
+        $row = $this->lastRow('rpiDataTest');
+        $this->assertSame(date('Y-m-d H:i:s', $measuredAt), $row['reading_time'], 'heure de mesure, fuseau APP_TIMEZONE');
+        $this->assertGreaterThanOrEqual(time() - 5, (int) strtotime((string) $row['received_at']), 'réception = maintenant');
+    }
+
+    public function testMeasuredAtSlightlyInTheFutureIsAccepted(): void
+    {
+        $measuredAt = time() + 200;
+        $payload = $this->validPayload() + ['measured_at' => (string) $measuredAt];
+
+        $this->assertSame(200, $this->handle($this->post($payload))->getStatusCode());
+        $this->assertSame(date('Y-m-d H:i:s', $measuredAt), $this->lastRow('rpiDataTest')['reading_time']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function rejectedMeasuredAtProvider(): iterable
+    {
+        yield 'plus de 24 h' => [(string) (time() - 86400 - 120)];
+        yield 'plus de 5 min dans le futur' => [(string) (time() + 600)];
+        yield 'illisible' => ['hier'];
+        yield 'décimal' => ['1765000000.5'];
+        yield 'négatif' => ['-5'];
+    }
+
+    /**
+     * @dataProvider rejectedMeasuredAtProvider
+     */
+    public function testMeasuredAtOutsideWindowIsIgnoredAndLogged(string $measuredAt): void
+    {
+        $logger = $this->createMock(LogService::class);
+        $logger->expects($this->atLeastOnce())
+            ->method('warning')
+            ->with($this->stringContains('measured_at'));
+        $payload = $this->validPayload() + ['measured_at' => $measuredAt];
+
+        $response = $this->controller(null, $logger)->handle($this->post($payload), (new ResponseFactory())->createResponse());
+
+        $this->assertSame(200, $response->getStatusCode(), 'la mesure est enregistrée quand même');
+        $row = $this->lastRow('rpiDataTest');
+        $this->assertSame($row['received_at'], $row['reading_time'], 'heure de réception retenue');
+    }
+
+    public function testMeasuredAtIsCoveredByXSigBodySigning(): void
+    {
+        $_ENV['API_SIG_SECRET'] = self::SIG_SECRET;
+        $measuredAt = time() - 600;
+        $body = 'api_key=wrong&sensor=rpi&version=1.1.0&device=raspN3-f873&measured_at=' . $measuredAt;
+        $ts = (string) time();
+        $nonce = 'n0nce-rpi';
+        $hmac = hash_hmac('sha256', $ts . "\n" . $nonce . "\n" . $body, self::SIG_SECRET);
+        parse_str($body, $parsed);
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/rpi-test/post-data')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withHeader('X-Sig-Timestamp', $ts)
+            ->withHeader('X-Sig-Nonce', $nonce)
+            ->withHeader('X-Sig-Hmac', $hmac)
+            ->withAttribute(RawPostBodyMiddleware::ATTRIBUTE, $body)
+            ->withParsedBody($parsed);
+
+        $this->assertSame(200, $this->handle($request)->getStatusCode());
+        $row = $this->lastRow('rpiDataTest');
+        $this->assertSame('raspN3-f873', $row['device']);
+        $this->assertSame(date('Y-m-d H:i:s', $measuredAt), $row['reading_time']);
+
+        // Corps altéré (measured_at modifié après signature) : la signature ne vaut plus,
+        // repli sur api_key (fausse) → 401.
+        $tampered = str_replace((string) $measuredAt, (string) ($measuredAt - 3000), $body);
+        parse_str($tampered, $parsedTampered);
+        $this->assertSame(401, $this->handle($request
+            ->withAttribute(RawPostBodyMiddleware::ATTRIBUTE, $tampered)
+            ->withParsedBody($parsedTampered))->getStatusCode());
+    }
+
+    public function testWithoutMigrationColumnsTheMeasureIsStillStored(): void
+    {
+        $legacy = new PDO('sqlite::memory:');
+        $legacy->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        RpiSqliteSchema::create($legacy, false);
+        $logger = $this->createMock(LogService::class);
+        $logger->expects($this->once())->method('warning')->with($this->stringContains('migration en attente'));
+        $payload = $this->validPayload() + ['device' => 'raspN3-f873'];
+
+        $response = $this->controller($legacy, $logger)->handle($this->post($payload), (new ResponseFactory())->createResponse());
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(1, (int) $legacy->query('SELECT COUNT(*) FROM rpiDataTest')->fetchColumn());
+
+        // Client 1.0.0 sur base non migrée : strictement l'ancien comportement.
+        $this->assertSame(200, $this->controller($legacy)->handle($this->post($this->validPayload()), (new ResponseFactory())->createResponse())->getStatusCode());
+        $this->assertSame(2, (int) $legacy->query('SELECT COUNT(*) FROM rpiDataTest')->fetchColumn());
     }
 }

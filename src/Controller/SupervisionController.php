@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Config\Version;
+use App\Mcp\Support\EnvironmentScope;
 use App\Repository\IotDeviceRepository;
 use App\Repository\NavPageRepository;
 use App\Service\Contract\ContractAlignmentService;
 use App\Service\HmacAuditLogger;
 use App\Service\HmacPolicyService;
+use App\Service\Realtime\RpiRealtimeDataProvider;
+use App\Service\Rpi\RpiDeviceDirectory;
 use App\Service\TemplateRenderer;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -23,6 +26,7 @@ class SupervisionController
         private HmacPolicyService $hmacPolicyService,
         private ContractAlignmentService $contractAlignment,
         private IotDeviceRepository $deviceRepository,
+        private RpiDeviceDirectory $rpiDevices,
     ) {
     }
 
@@ -76,10 +80,43 @@ class SupervisionController
             'iot_devices' => $devices,
             'iot_live_devices' => $liveDevices,
             'iot_families' => IotDeviceRepository::FAMILIES,
+            'rpi_devices' => $this->rpiDeviceRows(),
         ]);
 
         $response->getBody()->write($html);
 
         return $response;
+    }
+
+    /**
+     * Raspberry Pi connus par environnement (prod puis test) : déclarés dans iotDevices ou
+     * observés dans la table de mesures. Un appareil observé non déclaré est signalé et propose
+     * un identifiant pour le déclarer en un clic (assistant « Ajouter un appareil »).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rpiDeviceRows(): array
+    {
+        $rows = [];
+        $now = time();
+        foreach (['prod' => '/rpi', 'rpi_test' => '/rpi-test'] as $env => $prefix) {
+            try {
+                // Bascule par TableConfig::setEnvironment() avec restauration garantie.
+                $entries = EnvironmentScope::run($env, fn (): array => $this->rpiDevices->all());
+            } catch (\Throwable) {
+                $entries = [];
+            }
+            foreach ($entries as $entry) {
+                $ts = $entry['last_received'] !== null ? strtotime($entry['last_received']) : false;
+                $rows[] = $entry + [
+                    'env' => $env,
+                    'page_url' => $prefix . '?device=' . rawurlencode($entry['key']),
+                    'online' => $ts !== false && ($now - $ts) < RpiRealtimeDataProvider::ONLINE_THRESHOLD_SECONDS,
+                    'suggested_device_id' => RpiDeviceDirectory::suggestedDeviceId($entry['key']),
+                ];
+            }
+        }
+
+        return $rows;
     }
 }

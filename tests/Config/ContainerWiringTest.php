@@ -375,6 +375,13 @@ final class ContainerWiringTest extends TestCase
             [\App\Command\AutoMigrateCommand::class, 'notifier'],
             [\App\Mcp\Tools\OverviewTool::class, 'timeline'],
             [\App\Mcp\Health\HealthReportBuilder::class, 'timeline'],
+            // 6.67.0 : multi-Raspberry — chaque Pi présenté séparément par le MCP.
+            [\App\Mcp\Tools\OverviewTool::class, 'rpiDevices'],
+            [\App\Mcp\Health\HealthReportBuilder::class, 'rpiDevices'],
+            [\App\Mcp\Tools\LatestTool::class, 'rpiDevices'],
+            [\App\Mcp\Tools\SeriesTool::class, 'rpiDevices'],
+            [\App\Mcp\Tools\SensorHealthTool::class, 'rpiDevices'],
+            [\App\Mcp\Support\RpiDevices::class, 'catalog'],
         ];
 
         foreach ($cases as [$class, $path]) {

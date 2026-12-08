@@ -25,7 +25,9 @@
     {"name": "ChargeCpu", "type": "float", "direction": "tx"},
     {"name": "Rssi", "type": "int", "direction": "tx"},
     {"name": "I2cErreurs", "type": "int", "direction": "tx"},
-    {"name": "Uptime", "type": "int", "direction": "tx"}
+    {"name": "Uptime", "type": "int", "direction": "tx"},
+    {"name": "device", "type": "string", "direction": "tx", "required": false, "note": "depuis serveur 6.67.0 : identifiant du Raspberry, 1-30 caractères [A-Za-z0-9-] (sinon 400 « device invalide ») ; absent = Raspberry principal (client 1.0.0). Côté Pi : DEVICE_FIELD=device"},
+    {"name": "measured_at", "type": "int", "direction": "tx", "required": false, "note": "depuis serveur 6.67.0 : heure de mesure (epoch s) d'une mesure rejouée, retenue comme reading_time si dans [maintenant − 24 h ; maintenant + 5 min], sinon ignorée. Couvert par le HMAC en mode X-Sig (corps signé) uniquement. Côté Pi : MEASURE_TIME_FIELD=measured_at"}
   ],
   "gpio": {},
   "serverSource": {

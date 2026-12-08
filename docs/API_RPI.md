@@ -1,7 +1,8 @@
 # API serveur — Raspberry Pi + BME280 (famille `rpi`)
 
 Contrat HTTP entre le **script Python d'un Raspberry Pi** qui lit un capteur **BME280** (I²C)
-et le serveur Slim 4. Disponible depuis le serveur **6.66.0**.
+et le serveur Slim 4. Disponible depuis le serveur **6.66.0** ; **plusieurs Raspberry** (champ
+`device`) et **mesures rejouées horodatées** (champ `measured_at`) depuis **6.67.0** (§ 6).
 
 | Mesure | Source | Unité |
 |--------|--------|-------|
@@ -33,6 +34,8 @@ Code : [`RpiPostDataController`](../src/Controller/Rpi/RpiPostDataController.php
 affichage [`RpiCatalog`](../src/Display/Catalog/RpiCatalog.php),
 routes [`config/routes_rpi.php`](../config/routes_rpi.php),
 migration [`migrations/2026_12_rpi_tables.sql`](../migrations/2026_12_rpi_tables.sql),
+multi-appareils [`migrations/2026_12_rpi_tables_devices.sql`](../migrations/2026_12_rpi_tables_devices.sql)
+et [`RpiDeviceDirectory`](../src/Service/Rpi/RpiDeviceDirectory.php),
 contrat [`contracts/rpi.json`](../contracts/rpi.json).
 
 ---
@@ -92,22 +95,31 @@ valeur par défaut), et incrémenter `I2cErreurs`.
 | `I2cErreurs` | INT | — | Lectures BME280 en échec depuis le démarrage du script |
 | `Uptime` | BIGINT | s | Temps depuis le démarrage du Raspberry (`/proc/uptime`) |
 
-`reading_time` est fixé par le serveur à la réception (heure `APP_TIMEZONE`).
+Optionnels, multi-appareils (6.67.0, détail § 6) :
+
+| Champ | Type | Description |
+|-------|------|-------------|
+| `device` | string 1-30, `[A-Za-z0-9-]` | Identifiant du Raspberry (ex. `raspN3-f873`). Absent ou vide → « Raspberry principal (sans identifiant) ». Autre format → **400** `device invalide`, rien n'est enregistré |
+| `measured_at` | entier (epoch, s) | Heure de **mesure** d'une mesure rejouée depuis la file locale. Retenue si elle tombe dans [maintenant − 24 h ; maintenant + 5 min], sinon ignorée (journalisée) |
+
+`reading_time` = heure de **mesure** : heure de réception par le serveur (`APP_TIMEZONE`), ou
+`measured_at` s'il est accepté. `received_at` = heure de **réception**, toujours fixée par le serveur.
 
 ### 2.3 Réponses
 
 | Code | Corps (text/plain) | Cas |
 |------|--------------------|-----|
 | **200** | `Donnees enregistrees avec succes` | Mesure insérée |
-| **400** | `Donnees manquantes` / `Champs sensor et version requis` | Corps vide, `sensor` ou `version` absent/vide |
+| **400** | `Donnees manquantes` / `Champs sensor et version requis` / `device invalide` | Corps vide, `sensor` ou `version` absent/vide, `device` mal formé |
 | **401** | `Cle API invalide` / `Signature incorrecte` / `Signature incomplete` / `post_id requis (nonce HMAC)` | Auth refusée (horloge décalée, mauvais secret, mode nonce…) |
 | **405** | `POST requis` | Autre méthode |
 | **429** | `Trop de requetes` | Rate-limit (si `FIRMWARE_RATE_LIMIT_MAX` > 0) |
 | **500** | `Configuration serveur manquante` / `Erreur serveur` | Secret absent, table non créée, erreur SQL… |
 
 Côté script : sur erreur réseau / 5xx / 429, **garder la mesure en file locale** et réessayer
-(sans dépasser la fenêtre de 300 s pour une mesure déjà signée : re-signer au renvoi) ; sur 400/401,
-journaliser sans boucler.
+(sans dépasser la fenêtre de 300 s pour une mesure déjà signée : re-signer au renvoi, avec
+`timestamp` = heure du renvoi et `measured_at` = heure de la mesure) ; sur 400/401, journaliser
+sans boucler.
 
 ### 2.4 Exemples
 
@@ -156,15 +168,26 @@ Préfixe `/rpi/api/realtime` (prod) ou `/rpi-test/api/realtime` (test) —
 
 | Route | Réponse |
 |-------|---------|
-| `GET …/sensors/latest` | `{timestamp, reading_time, sensors: {TempAir: …, …, Uptime: …}}` |
-| `GET …/sensors/since/{timestamp}` | `{count, readings: [{timestamp, reading_time, sensors}, …]}` (ordre chronologique) |
-| `GET …/system/health` | `{online, last_reading, last_reading_ts, last_reading_ago_seconds, uptime_percentage, readings_today, …}` |
+| `GET …/sensors/latest[?device=]` | `{timestamp, reading_time, sensors: {TempAir: …, …, Uptime: …}, device, device_label, device_declared}` |
+| `GET …/sensors/since/{timestamp}[?device=]` | `{count, readings: [{timestamp, reading_time, sensors}, …], device, device_label, device_declared}` (ordre chronologique de mesure) |
+| `GET …/system/health[?device=]` | `{online, last_reading, last_reading_ts, last_reading_ago_seconds, uptime_percentage, readings_today, …, device, device_label, device_declared}` |
+| `GET …/devices` | `{timestamp, default_device, count, devices: [{device, label, location, declared, device_id, last_reading, last_received, readings_24h, health: {…}}]}` (6.67.0) |
 | `GET …/outputs/state` | `{timestamp, outputs: []}` (aucune sortie) |
 | `GET …/alerts/active` | `{timestamp, count: 0, alerts: []}` |
 
-Santé : **en ligne** si la dernière mesure date de **moins de 300 s** ; `uptime_percentage` =
-lectures reçues sur **24 h** / 1440 attendues (86400 s ÷ 60 s), plafonné à 100 %. Le connecteur
-MCP (`iot_overview`, `iot_health_report`) applique le même seuil.
+**`?device=`** (6.67.0) : identifiant envoyé par le Pi (`raspN3-f873`) ou `_principal` (mesures sans
+identifiant). Format invalide → **400** `{"error": "device invalide"}` ; identifiant valide mais
+inconnu → réponse vide (aucune mesure, hors ligne). **Sans `?device=`** : l'**appareil par défaut** =
+le premier Raspberry **déclaré** (catalogue `iotDevices`, ordre du catalogue) qui a des mesures ;
+sinon le Raspberry **reçu le plus récemment** ; sinon le premier déclaré ; sinon `_principal`. Tant
+qu'un seul client 1.0.0 poste (aucun `device`), c'est donc exactement l'ancien comportement. Le champ
+`device` de chaque réponse dit quel appareil a été servi ; `…/devices` les liste tous.
+
+Santé (**par appareil**) : **en ligne** si la dernière **réception** date de **moins de 300 s** ;
+`uptime_percentage` = lectures **reçues** sur **24 h** / 1440 attendues (86400 s ÷ 60 s), plafonné à
+100 % ; `readings_today` = lectures reçues aujourd'hui. Une mesure rejouée compte au moment où elle
+arrive (elle ne fait pas passer un Pi muet pour « en ligne »). Le connecteur MCP (`iot_overview`,
+`iot_health_report`) applique le même seuil, Pi par Pi.
 
 ---
 
@@ -179,6 +202,14 @@ CSRF), export CSV et presets d'affichage (Simple, Étendu…) comme sur `/energi
 Le lien de menu s'active depuis `/supervision` (section « Raspberry Pi (BME280) », clés `rpi` /
 `rpi-test`).
 
+**Multi-appareils (6.67.0)** : sélecteur « Raspberry : » (un lien `?device=<clé>` par Pi, point vert
+s'il est en ligne) ; sans `?device=`, l'appareil par défaut (§ 3). **Toute** la page est limitée à
+l'appareil choisi : cartes, graphiques, alerte « capteur figé », export CSV (fichier
+`rpi_data_<device>_….csv`, le formulaire garde `?device=`), polling temps réel (`?device=` ajouté aux
+appels) et navigation de période. Les graphiques sont tracés à l'heure de **mesure** : une mesure
+rejouée apparaît à sa place réelle au rechargement de la page (le polling live ne suit que les
+mesures plus récentes que la dernière affichée).
+
 ---
 
 ## 5. Déploiement
@@ -190,5 +221,74 @@ Le lien de menu s'active depuis `/supervision` (section « Raspberry Pi (BME280)
 2. Vérifier `API_KEY` / `API_SIG_SECRET` dans le `.env` du serveur (mêmes valeurs que les autres firmwares).
 3. Raspberry : mettre au point sur `https://iot.olution.info/rpi-test/post-data`, puis basculer sur
    `/rpi/post-data`. Horloge NTP obligatoire pour le HMAC.
-4. Supervision : appareil `n3-rpi-01` (catalogue `iotDevices`, semé à la création de la table ;
-   sur une base existante, l'ajouter via l'assistant « Ajouter un appareil », famille `rpi`).
+4. Supervision : déclarer chaque Raspberry dans le catalogue `iotDevices` (§ 6.3).
+
+---
+
+## 6. Plusieurs Raspberry et mesures rejouées (6.67.0)
+
+### 6.1 Identifier chaque Pi — champ `device`
+
+- Valeur : 1 à 30 caractères `[A-Za-z0-9-]` (ex. `raspN3-f873`, `salle-12`). Les espaces autour sont
+  retirés ; une valeur vide équivaut à l'absence du champ.
+- Absent → colonne `device` NULL → appareil **principal** (clé `_principal`, libellé « Raspberry
+  principal (sans identifiant) ») : c'est le comportement du client 1.0.0, inchangé.
+- Mal formé → **400** `device invalide` (contact journalisé `device_invalid`), aucune insertion.
+- Un `device` inconnu du catalogue est **enregistré quand même** et apparaît partout comme
+  « appareil non déclaré » (§ 6.3).
+- Côté Raspberry (`/etc/n3-rpi/config.env`) : `DEVICE_FIELD=device`.
+
+### 6.2 Horodater une mesure rejouée — champ `measured_at`
+
+- Valeur : entier, secondes depuis l'epoch Unix (UTC), heure à laquelle la mesure a été **prise**.
+- Acceptée si elle tombe dans **[maintenant − 86 400 s ; maintenant + 300 s]** (horloge du serveur) :
+  `reading_time` = cette heure, convertie dans le fuseau du serveur (`APP_TIMEZONE`).
+- Hors fenêtre, non entière ou illisible : **ignorée** — la mesure est enregistrée à l'heure de
+  réception et un avertissement `measured_at hors fenetre ignore` / `measured_at illisible ignore`
+  est journalisé (pas de rejet : la donnée n'est pas perdue).
+- `received_at` (heure de réception) est toujours enregistré : la **santé** (en ligne, uptime,
+  `readings_today`) se calcule dessus.
+- Côté Raspberry : `MEASURE_TIME_FIELD=measured_at`.
+
+> ⚠️ **Intégrité de `measured_at`** : seul le mode **body-signing** (en-têtes `X-Sig-*`, HMAC sur le
+> corps brut) le protège — toute modification du corps invalide la signature. En **HMAC legacy**
+> (`signature` = HMAC de `timestamp` ou `timestamp|post_id`) et en **clé API**, `measured_at` (comme
+> `device` et toutes les mesures) **n'est pas couvert** par la signature. Sur l'hébergement de prod,
+> le corps brut peut être illisible (§ 2.1) : le mode legacy prend alors le relais, sans protéger
+> `measured_at`. Garder HTTPS.
+
+> ℹ️ Pas de déduplication côté serveur : si une réponse 200 se perd et que le Pi renvoie la même
+> mesure, elle est enregistrée deux fois (même `reading_time`).
+
+### 6.3 Déclarer un Pi (catalogue `iotDevices`)
+
+`/supervision`, section « Raspberry Pi (BME280) » → tableau « Raspberry Pi connus » (prod et test :
+appareils déclarés et observés, dernière réception, état). Un appareil **non déclaré** a un bouton
+**Déclarer** qui pré-remplit l'assistant « Ajouter un appareil » :
+
+| Champ assistant | Valeur |
+|-----------------|--------|
+| Famille | `rpi` |
+| Identifiant | `n3-rpi-<device en minuscules>` (ex. `n3-rpi-raspn3-f873`) |
+| Libellé | nom lisible (ex. « Salle n³ ») |
+| Board | **valeur `device` envoyée par le Pi** (vide = Raspberry principal) — format vérifié |
+| Environnement | `prod` ou `rpi_test` (la déclaration vaut pour les deux ; celle de l'env courant l'emporte) |
+| Lieu / notes | salle, emplacement |
+
+La page et la carte Live de l'appareil pointent alors sur `/rpi[-test]?device=<device>` et
+`/rpi[-test]/api/realtime/system/health?device=<device>`.
+
+### 6.4 Schéma
+
+Migration additive [`2026_12_rpi_tables_devices.sql`](../migrations/2026_12_rpi_tables_devices.sql)
+(appliquée seule par le CRON `AutoMigrateCommand` ou par `iot_migrate`) sur `rpiData` et `rpiDataTest` :
+`device VARCHAR(30) NULL`, `received_at DATETIME NULL`, index `(device, reading_time)` et
+`(device, received_at)`. Tant qu'elle n'est pas appliquée, le serveur reste compatible : insertion
+sans ces colonnes (le `device` reçu est journalisé puis perdu), tout est rattaché au Raspberry principal.
+
+### 6.5 Connecteur MCP
+
+`iot_overview` et `iot_health_report` : un module / une entrée **par Raspberry** (`rpi:<env>:<device>`),
+avec `device`, `device_label`, `device_location`, `device_declared`, statut sur l'heure de réception.
+`iot_latest`, `iot_series`, `iot_sensor_health` : paramètre `device` ; sans lui, résultat
+`per_device` (un bloc par Raspberry) dès qu'il y en a plusieurs.

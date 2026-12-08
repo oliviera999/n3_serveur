@@ -7,6 +7,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\McpConfig;
 use App\Mcp\McpContext;
 use App\Mcp\Support\FieldCatalog;
+use App\Mcp\Support\RpiDevices;
 use App\Mcp\Support\TimeWindow;
 use App\Mcp\ToolException;
 use App\Mcp\ToolResult;
@@ -17,7 +18,7 @@ use App\Repository\McpReadRepository;
  */
 final class SeriesTool extends AbstractTool
 {
-    public function __construct(McpConfig $config, private McpReadRepository $repo)
+    public function __construct(McpConfig $config, private McpReadRepository $repo, private ?RpiDevices $rpiDevices = null)
     {
         parent::__construct($config);
     }
@@ -38,7 +39,8 @@ final class SeriesTool extends AbstractTool
             . 'par bucket de 5 min, 15 min, 1 h, 6 h ou 1 jour ; « auto » choisit le plus fin qui reste ≤ 500 points). '
             . 'Fenêtre maximale 180 jours (défaut : dernières 24 h). Renvoie pour chaque bucket {t, n (nb de mesures), valeurs} '
             . 'et, par champ : min, max, moyenne, écart-type, nombre de valeurs, première et dernière moyenne de bucket. '
-            . 'Les buckets sans mesure sont absents (trou = module hors ligne ou en veille). Niveaux d\'eau FFP3 en cm.';
+            . 'Les buckets sans mesure sont absents (trou = module hors ligne ou en veille). Niveaux d\'eau FFP3 en cm. '
+            . 'Famille rpi : une série par Raspberry (« per_device ») sauf si « device » en désigne un.';
     }
 
     public function inputSchema(): array
@@ -67,6 +69,7 @@ final class SeriesTool extends AbstractTool
                 'description' => 'Agrégat par bucket.',
             ],
             'env' => $this->envProperty(),
+            'device' => RpiDevices::inputProperty(),
         ]), ['family', 'fields']);
     }
 
@@ -91,7 +94,7 @@ final class SeriesTool extends AbstractTool
         $interval = $window->resolveInterval((string) ($arguments['interval'] ?? 'auto'));
         $agg = (string) ($arguments['agg'] ?? 'avg');
 
-        return $this->inEnv($arguments, function () use ($family, $fields, $window, $interval, $agg): array {
+        return $this->inEnv($arguments, fn (): array => $this->perRpiDevice($this->rpiDevices, $family, $arguments, function () use ($family, $fields, $window, $interval, $agg): array {
             $rows = $this->repo->aggregate($family, $fields, $window->fromSql(), $window->toSql(), $interval['seconds'], $agg);
             $points = [];
             $perField = array_fill_keys($fields, []);
@@ -120,7 +123,7 @@ final class SeriesTool extends AbstractTool
                 'stats' => $stats,
                 'points' => $points,
             ];
-        }, $family);
+        }), $family);
     }
 
     /**

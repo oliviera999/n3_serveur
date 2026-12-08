@@ -8,6 +8,7 @@ use App\Mcp\McpConfig;
 use App\Mcp\McpContext;
 use App\Mcp\Support\EnvironmentScope;
 use App\Mcp\Support\FieldCatalog;
+use App\Mcp\Support\RpiDevices;
 use App\Mcp\Tool;
 use App\Mcp\ToolException;
 use App\Mcp\ToolResult;
@@ -145,6 +146,28 @@ abstract class AbstractTool implements Tool
         }
 
         return $env;
+    }
+
+    /**
+     * Lecture « par Raspberry » de la famille `rpi` (multi-appareils, 6.67.0) : argument `device`
+     * fourni → cet appareil seul ; sinon chaque Pi séparément ({@see RpiDevices::perDevice()}).
+     * Autres familles, ou annuaire non câblé : `$read` tel quel.
+     *
+     * @param array<string, mixed> $arguments
+     * @param callable(): array<string, mixed> $read
+     * @return array<string, mixed>
+     */
+    protected function perRpiDevice(?RpiDevices $devices, string $family, array $arguments, callable $read): array
+    {
+        if ($family !== 'rpi' || $devices === null) {
+            return $read();
+        }
+        $device = is_string($arguments['device'] ?? null) && trim($arguments['device']) !== '' ? trim($arguments['device']) : null;
+        try {
+            return $devices->perDevice($device, $read);
+        } catch (\InvalidArgumentException $e) {
+            throw new ToolException($e->getMessage(), 'invalid_arguments');
+        }
     }
 
     protected static function ageSeconds(?string $sqlDate, ?int $now = null): ?int

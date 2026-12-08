@@ -164,8 +164,9 @@ Famille **mesure seule** : pas d'outputs, pas de heartbeat. Contrat complet : [`
 
 - **Auth** : identique aux firmwares — `X-Sig-*`, sinon `timestamp`+`signature`, sinon `api_key`.
 - **Champs** : `sensor`, `version` (requis) + `TempAir`, `Humidite`, `Pression` (hPa absolue), `TempCpu`, `ChargeCpu`, `Rssi`, `I2cErreurs`, `Uptime` (optionnels → `NULL`).
-- **Santé** : en ligne si dernière mesure < 300 s ; uptime sur 24 h (1440 lectures attendues).
-- **Migration** : `migrations/2026_12_rpi_tables.sql` (Docker : `docker/mysql/init/94-rpi.sql`).
+- **Santé** (par appareil depuis 6.67.0) : en ligne si dernière **réception** < 300 s ; uptime sur 24 h (1440 lectures attendues).
+- **Migration** : `migrations/2026_12_rpi_tables.sql` + `migrations/2026_12_rpi_tables_devices.sql` (6.67.0 : colonnes `device` / `received_at`) (Docker : `docker/mysql/init/94-rpi.sql`).
+- **Multi-appareils (6.67.0)** : champs POST optionnels `device` (identifiant du Pi) et `measured_at` (epoch de mesure d'une mesure rejouée) ; `?device=` sur l'API temps réel, `…/api/realtime/devices` (voir `docs/API_RPI.md` § 6).
 
 ### Environnement Actif: **TEST** (`wroom-test`)
 

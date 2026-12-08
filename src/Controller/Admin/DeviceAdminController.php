@@ -9,6 +9,7 @@ use App\Repository\IotDeviceRepository;
 use App\Repository\NavPageRepository;
 use App\Security\AuthService;
 use App\Service\LogService;
+use App\Service\Rpi\RpiDeviceDirectory;
 use App\Util\RequestHelper;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -125,6 +126,13 @@ final class DeviceAdminController
                 'error' => 'Libellé requis (max 128 caractères).',
             ], 400);
         }
+        if ($family === 'rpi' && $board !== '' && !RpiDeviceDirectory::isValidDevice($board)) {
+            return $this->json($response, [
+                'success' => false,
+                'error' => 'Raspberry : le champ Board doit reprendre la valeur « device » envoyée par le Pi '
+                    . '(1 à 30 caractères : lettres, chiffres, tirets) ; vide = Raspberry principal sans identifiant.',
+            ], 400);
+        }
         if ($this->deviceRepository->findByDeviceId($deviceId) !== null) {
             return $this->json($response, [
                 'success' => false,
@@ -135,6 +143,9 @@ final class DeviceAdminController
         $defaults = self::FAMILY_DEFAULTS[$family];
         if ($env === '') {
             $env = $defaults['env'];
+        }
+        if ($family === 'rpi') {
+            $defaults = self::rpiDefaults($env, $board);
         }
         // FAMILY_DEFAULTS fournit toujours page_key / page_url (non vides) ; live_health_url
         // peut être null (familles sans API live) : `?:` ne laisse donc jamais de chaîne vide.
@@ -194,6 +205,31 @@ final class DeviceAdminController
         ], 201);
     }
 
+    /**
+     * Valeurs par défaut d'un Raspberry (multi-appareils, 6.67.0) : page, entrée de menu et carte
+     * Live propres à l'appareil (`?device=<board>`), sur le préfixe de son environnement.
+     *
+     * @return array{page_key: string, page_url: string, live_module_id: null, live_health_url: string, env: string}
+     */
+    private static function rpiDefaults(string $env, string $board): array
+    {
+        $prefix = $env === 'rpi_test' ? '/rpi-test' : '/rpi';
+        $key = $env === 'rpi_test' ? 'rpi-test' : 'rpi';
+        $query = '';
+        if ($board !== '') {
+            $query = '?device=' . rawurlencode($board);
+            $key .= '-' . strtolower($board);
+        }
+
+        return [
+            'page_key' => $key,
+            'page_url' => $prefix . $query,
+            'live_module_id' => null,
+            'live_health_url' => $prefix . '/api/realtime/system/health' . $query,
+            'env' => $env,
+        ];
+    }
+
     public function update(Request $request, Response $response, array $args): Response
     {
         if (!$this->authService->isAdmin()) {
@@ -233,6 +269,12 @@ final class DeviceAdminController
             return $this->json($response, [
                 'success' => false,
                 'error' => 'Libellé requis.',
+            ], 400);
+        }
+        if ((string) $existing['family'] === 'rpi' && $board !== '' && !RpiDeviceDirectory::isValidDevice($board)) {
+            return $this->json($response, [
+                'success' => false,
+                'error' => 'Raspberry : Board = valeur « device » envoyée par le Pi (1 à 30 caractères : lettres, chiffres, tirets).',
             ], 400);
         }
 

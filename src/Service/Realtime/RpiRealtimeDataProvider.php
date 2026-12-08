@@ -16,6 +16,12 @@ use App\Repository\RpiSensorRepository;
  * Santé : le script du Raspberry poste toutes les 60 s ; le module est « en ligne »
  * si la dernière mesure date de moins de 300 s (4 envois manqués tolérés). L'uptime
  * est calculé sur 1 jour avec 86400 / 60 = 1440 lectures attendues.
+ *
+ * Multi-appareils (6.67.0) : {@see self::forDevice()} renvoie un fournisseur limité à un Pi
+ * (clé {@see \App\Service\Rpi\RpiDeviceDirectory}) — lectures, santé et uptime PAR appareil.
+ * La santé se calcule sur l'heure de RÉCEPTION (`received_at`) : une mesure rejouée
+ * (`measured_at` ancien) ne fait pas passer un Pi muet pour « en ligne » à tort, et une file
+ * vidée d'un coup compte au moment où elle arrive.
  */
 class RpiRealtimeDataProvider implements RealtimeDataProviderInterface
 {
@@ -31,6 +37,19 @@ class RpiRealtimeDataProvider implements RealtimeDataProviderInterface
     public function __construct(
         private RpiSensorRepository $sensorRepo,
     ) {
+    }
+
+    /**
+     * Copie limitée à un appareil (null = toute la table, comportement historique).
+     */
+    public function forDevice(?string $deviceKey): self
+    {
+        return new self($this->sensorRepo->forDevice($deviceKey));
+    }
+
+    public function getDeviceKey(): ?string
+    {
+        return $this->sensorRepo->getDeviceKey();
     }
 
     public function getLatestReadings(): array
@@ -74,7 +93,8 @@ class RpiRealtimeDataProvider implements RealtimeDataProviderInterface
 
     public function getSystemHealth(): array
     {
-        $lastReadingDate = $this->sensorRepo->getLastReadingDate();
+        // Dernière RÉCEPTION (et non dernière heure de mesure) : voir l'en-tête de classe.
+        $lastReadingDate = $this->sensorRepo->getLastReceivedDate();
         if ($lastReadingDate === null) {
             return $this->emptySystemHealth(null);
         }
@@ -120,7 +140,7 @@ class RpiRealtimeDataProvider implements RealtimeDataProviderInterface
     }
 
     /**
-     * Uptime (%) sur {@see self::UPTIME_DAYS} jour(s) : lectures reçues / lectures attendues
+     * Uptime (%) sur {@see self::UPTIME_DAYS} jour(s) : lectures REÇUES / lectures attendues
      * (une toutes les {@see self::POST_INTERVAL_SECONDS} s), plafonné à 100 %.
      */
     private function calculateUptime(): float
@@ -128,7 +148,7 @@ class RpiRealtimeDataProvider implements RealtimeDataProviderInterface
         $windowSeconds = self::UPTIME_DAYS * 86400;
         $start = date('Y-m-d H:i:s', time() - $windowSeconds);
         $end = date('Y-m-d H:i:s');
-        $actual = $this->sensorRepo->countReadingsBetween($start, $end);
+        $actual = $this->sensorRepo->countReceivedBetween($start, $end);
         $expected = $windowSeconds / self::POST_INTERVAL_SECONDS;
 
         return $this->uptimePercentage((float) $actual, (float) $expected);
