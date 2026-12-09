@@ -17,6 +17,10 @@ use App\Repository\RpiSensorRepository;
  *   - {@see self::PRINCIPAL} pour les mesures sans `device` (client 1.0.0, colonne NULL) —
  *     « Raspberry principal (sans identifiant) ».
  *
+ * La casse n'est pas distinctive : `raspN3-6d1d` et `raspn3-6d1d` sont le même Pi. La
+ * fusion (catalogue + mesures) et {@see self::entry()} comparent les clés sans casse.
+ * Quand le Pi est déclaré, la graphie du Board du catalogue est conservée.
+ *
  * L'annuaire fusionne :
  *   - les appareils DÉCLARÉS dans `iotDevices` (famille `rpi`, actifs) : colonne `board` = valeur
  *     `device` envoyée par le Pi (vide → appareil principal), `label` = libellé lisible,
@@ -68,6 +72,21 @@ class RpiDeviceDirectory
         return $device === null || $device === '' ? self::PRINCIPAL : $device;
     }
 
+    /**
+     * Forme de comparaison : `_principal` inchangé, identifiant de Pi en minuscules ASCII.
+     * Le motif {@see self::DEVICE_PATTERN} n'autorise que `[A-Za-z0-9-]`.
+     */
+    public static function foldKey(string $key): string
+    {
+        return $key === self::PRINCIPAL ? $key : strtolower($key);
+    }
+
+    /** Vrai si les deux clés désignent le même appareil (casse ignorée). */
+    public static function sameKey(string $a, string $b): bool
+    {
+        return self::foldKey($a) === self::foldKey($b);
+    }
+
     /** Valeur de colonne `device` d'une clé (appareil principal → NULL). */
     public static function deviceOf(string $key): ?string
     {
@@ -105,7 +124,7 @@ class RpiDeviceDirectory
     public function entry(string $key): array
     {
         foreach ($this->all() as $entry) {
-            if ($entry['key'] === $key) {
+            if (self::sameKey($entry['key'], $key)) {
                 return $entry;
             }
         }
@@ -132,10 +151,12 @@ class RpiDeviceDirectory
                 continue; // board non conforme (ne peut correspondre à aucun envoi) : ignoré
             }
             $key = self::keyOf($board);
-            if (isset($declared[$key]) && $declared[$key]['env'] === $env) {
+            $fold = self::foldKey($key);
+            if (isset($declared[$fold]) && $declared[$fold]['env'] === $env) {
                 continue; // déjà déclaré pour l'environnement courant : prioritaire
             }
-            $declared[$key] = [
+            $declared[$fold] = [
+                'key' => $key,
                 'env' => (string) ($row['env'] ?? ''),
                 'device_id' => isset($row['device_id']) ? (string) $row['device_id'] : null,
                 'label' => trim((string) ($row['label'] ?? '')),
@@ -145,12 +166,14 @@ class RpiDeviceDirectory
 
         $seen = [];
         foreach ($observed as $row) {
-            $seen[self::keyOf($row['device'])] = $row;
+            $fold = self::foldKey(self::keyOf($row['device']));
+            $seen[$fold] = isset($seen[$fold]) ? self::combineObserved($seen[$fold], $row) : $row;
         }
 
         $entries = [];
-        foreach ($declared as $key => $d) {
-            $obs = $seen[$key] ?? null;
+        foreach ($declared as $fold => $d) {
+            $key = $d['key'];
+            $obs = $seen[$fold] ?? null;
             $entries[] = [
                 'key' => $key,
                 'device' => self::deviceOf($key),
@@ -162,7 +185,7 @@ class RpiDeviceDirectory
                 'last_received' => $obs['last_received'] ?? null,
                 'readings_24h' => (int) ($obs['readings_24h'] ?? 0),
             ];
-            unset($seen[$key]);
+            unset($seen[$fold]);
         }
 
         $undeclared = array_values($seen);
@@ -210,6 +233,42 @@ class RpiDeviceDirectory
         }
 
         return $entries[0]['key'] ?? self::PRINCIPAL;
+    }
+
+    /**
+     * Réunit deux lignes observées du même Pi (graphies différentes).
+     * Même graphie : on garde le décompte le plus élevé (doublon, pas deux groupes).
+     * Graphies différentes : les décomptes s'additionnent (deux groupes SQL distincts).
+     *
+     * @param array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int} $a
+     * @param array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int} $b
+     * @return array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
+     */
+    private static function combineObserved(array $a, array $b): array
+    {
+        $sameSpelling = (string) ($a['device'] ?? '') === (string) ($b['device'] ?? '');
+        $newer = strcmp((string) ($b['last_received'] ?? ''), (string) ($a['last_received'] ?? '')) >= 0 ? $b : $a;
+
+        return [
+            'device' => $newer['device'] ?? null,
+            'last_reading' => self::later($a['last_reading'] ?? null, $b['last_reading'] ?? null),
+            'last_received' => self::later($a['last_received'] ?? null, $b['last_received'] ?? null),
+            'readings_24h' => $sameSpelling
+                ? max((int) ($a['readings_24h'] ?? 0), (int) ($b['readings_24h'] ?? 0))
+                : (int) ($a['readings_24h'] ?? 0) + (int) ($b['readings_24h'] ?? 0),
+        ];
+    }
+
+    private static function later(?string $a, ?string $b): ?string
+    {
+        if ($a === null || $a === '') {
+            return $b !== '' ? $b : null;
+        }
+        if ($b === null || $b === '') {
+            return $a;
+        }
+
+        return $a >= $b ? $a : $b;
     }
 
     /** Libellé d'un appareil non déclaré. */

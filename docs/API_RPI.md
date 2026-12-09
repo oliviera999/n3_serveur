@@ -236,6 +236,8 @@ mesures plus récentes que la dernière affichée).
 - Mal formé → **400** `device invalide` (contact journalisé `device_invalid`), aucune insertion.
 - Un `device` inconnu du catalogue est **enregistré quand même** et apparaît partout comme
   « appareil non déclaré » (§ 6.3).
+- La casse n'est pas distinctive : `raspN3-6d1d` et `raspn3-6d1d` sont le même Pi (annuaire,
+  page, API, santé). S'il est déclaré, la graphie du Board du catalogue est celle affichée.
 - Côté Raspberry (`/etc/n3-rpi/config.env`) : `DEVICE_FIELD=device`.
 
 ### 6.2 Horodater une mesure rejouée — champ `measured_at`
@@ -286,7 +288,8 @@ d'environnement emporte sa page, sa carte Live et son entrée de menu propre (`r
 fiche désactivée ou supprimée retire cette entrée. Les entrées partagées `rpi` / `rpi-test` ne sont jamais
 touchées. L'identifiant et la famille ne se modifient pas : supprimer la fiche puis déclarer à nouveau.
 Une fiche déclarée avec un Board **vide** désigne le « Raspberry principal » (mesures sans `device`) :
-pour un Pi qui envoie `device`, renseigner le Board avec cette valeur exacte.
+pour un Pi qui envoie `device`, renseigner le Board avec cette valeur. La casse n'a pas
+d'importance (`raspN3-6d1d` et `raspn3-6d1d` désignent le même Pi).
 
 ### 6.4 Schéma
 

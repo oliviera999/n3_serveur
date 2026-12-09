@@ -92,7 +92,7 @@ final class RpiDevices
     private function find(string $key): ?array
     {
         foreach ($this->entries() as $entry) {
-            if ($entry['key'] === $key) {
+            if (RpiDeviceDirectory::sameKey($entry['key'], $key)) {
                 return $entry;
             }
         }

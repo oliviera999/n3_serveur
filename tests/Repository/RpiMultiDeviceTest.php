@@ -246,6 +246,45 @@ final class RpiMultiDeviceTest extends TestCase
         self::assertSame(RpiDeviceDirectory::PRINCIPAL, RpiDeviceDirectory::defaultKeyOf([]));
     }
 
+    public function testMergeFoldsDeviceCaseOntoTheDeclaredBoard(): void
+    {
+        $declared = [
+            ['device_id' => 'n3-rpi-raspn3-6d1d', 'family' => 'rpi', 'board' => 'raspn3-6d1d', 'label' => 'Raspberry établi', 'env' => 'prod', 'notes' => 'Établi', 'active' => 1],
+        ];
+        $observed = [
+            ['device' => 'raspN3-6d1d', 'last_reading' => '2026-12-09 12:05:06', 'last_received' => '2026-12-09 12:05:06', 'readings_24h' => 141],
+            ['device' => 'RASPN3-6d1d', 'last_reading' => '2026-12-09 11:00:00', 'last_received' => '2026-12-09 11:00:00', 'readings_24h' => 10],
+        ];
+
+        $entries = RpiDeviceDirectory::merge($declared, $observed, 'prod');
+
+        self::assertCount(1, $entries);
+        self::assertSame('raspn3-6d1d', $entries[0]['key'], 'graphie du Board déclaré');
+        self::assertSame('Raspberry établi', $entries[0]['label']);
+        self::assertTrue($entries[0]['declared']);
+        self::assertSame('Établi', $entries[0]['location']);
+        self::assertSame('2026-12-09 12:05:06', $entries[0]['last_reading']);
+        self::assertSame('2026-12-09 12:05:06', $entries[0]['last_received']);
+        self::assertSame(151, $entries[0]['readings_24h'], 'deux groupes SQL de casses différentes');
+        self::assertSame('raspn3-6d1d', RpiDeviceDirectory::defaultKeyOf($entries), 'le déclaré qui a des mesures, pas le doublon');
+    }
+
+    public function testMergeFoldsUndeclaredCaseVariantsIntoOneDevice(): void
+    {
+        $observed = [
+            ['device' => 'raspN3-f873', 'last_reading' => '2026-12-09 07:45:51', 'last_received' => '2026-12-09 07:45:59', 'readings_24h' => 100],
+            ['device' => 'raspn3-f873', 'last_reading' => '2026-12-09 08:00:00', 'last_received' => '2026-12-09 08:00:00', 'readings_24h' => 4],
+        ];
+
+        $entries = RpiDeviceDirectory::merge([], $observed, 'prod');
+
+        self::assertCount(1, $entries);
+        self::assertSame('raspn3-f873', $entries[0]['key'], 'graphie de la réception la plus récente');
+        self::assertFalse($entries[0]['declared']);
+        self::assertSame('2026-12-09 08:00:00', $entries[0]['last_reading']);
+        self::assertSame(104, $entries[0]['readings_24h']);
+    }
+
     public function testDirectoryReadsCatalogAndTable(): void
     {
         RpiSqliteSchema::create($this->pdo);
@@ -259,7 +298,31 @@ final class RpiMultiDeviceTest extends TestCase
 
         self::assertSame('raspN3-f873', $directory->defaultKey());
         self::assertSame('Salle n³', $directory->entry('raspN3-f873')['label']);
+        self::assertSame('Salle n³', $directory->entry('raspn3-f873')['label'], 'entry() ignore la casse');
+        self::assertTrue($directory->entry('RASPN3-F873')['declared']);
         self::assertFalse($directory->entry('autre')['declared']);
         self::assertNull($directory->entry('autre')['last_reading']);
+    }
+
+    public function testDirectoryAttachesReadingsWhenCatalogBoardDiffersByCase(): void
+    {
+        RpiSqliteSchema::create($this->pdo);
+        $this->row('raspN3-6d1d', self::ago(30), self::ago(30), 20.4);
+        $catalog = $this->createMock(IotDeviceRepository::class);
+        $catalog->method('findAll')->willReturn([
+            ['device_id' => 'n3-rpi-raspn3-6d1d', 'family' => 'rpi', 'board' => 'raspn3-6d1d', 'label' => 'Raspberry établi', 'env' => 'prod', 'notes' => 'Établi', 'active' => 1],
+        ]);
+
+        $directory = new RpiDeviceDirectory(new RpiSensorRepository($this->pdo), $catalog);
+        $entry = $directory->entry('raspN3-6d1d');
+
+        self::assertCount(1, $directory->all());
+        self::assertSame('raspn3-6d1d', $directory->defaultKey());
+        self::assertSame('raspn3-6d1d', $entry['key']);
+        self::assertSame('Raspberry établi', $entry['label']);
+        self::assertTrue($entry['declared']);
+        self::assertNotNull($entry['last_reading']);
+        self::assertNotNull($entry['last_received']);
+        self::assertSame(1, $entry['readings_24h']);
     }
 }
