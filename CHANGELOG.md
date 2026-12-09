@@ -11,6 +11,18 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.68.1] - 2026-12-09
+
+### Correctif — un Raspberry n'est plus dédoublé selon la casse de `device`
+- L'annuaire (`RpiDeviceDirectory`) comparait le Board du catalogue et le `device` reçu en
+  respectant la casse. `raspn3-6d1d` (fiche « Raspberry établi ») et `raspN3-6d1d` (valeur
+  postée) devenaient deux Pi : la fiche déclarée affichait 0 mesure et « hors ligne », le
+  doublon « appareil non déclaré » prenait la page par défaut, et le rapport de santé comptait
+  le même Pi deux fois. La fusion, `entry()` et la recherche MCP ignorent désormais la casse ;
+  la graphie du Board déclaré est conservée. Les mesures déjà en base ne sont pas réécrites
+  (la comparaison SQL de prod, insensible à la casse, les retrouve).
+- Tests : `RpiMultiDeviceTest` (+2). Doc : `docs/API_RPI.md` § 6.1 et § 6.3.
+
 ## [6.68.0] - 2026-12-08
 
 ### Ajout — Modifier / supprimer n'importe quel appareil enregistré depuis la supervision
