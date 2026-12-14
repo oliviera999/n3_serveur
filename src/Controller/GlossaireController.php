@@ -81,7 +81,7 @@ final class GlossaireController
                 ['term' => 'Pression atmosphérique (hPa)', 'definition' => "La force avec laquelle l'air au-dessus de nous appuie sur chaque mètre carré, mesurée en hectopascals (hPa). Au niveau de la mer, elle vaut en moyenne environ 1013 hPa ; elle baisse quand on monte en altitude et varie avec la météo."],
                 ['term' => 'Pression au capteur', 'definition' => "La pression mesurée là où se trouve le capteur, à son altitude. Les bulletins météo donnent plutôt une pression « ramenée au niveau de la mer », pour comparer les villes entre elles : la pression baisse d'environ 1 hPa tous les 8 m quand on monte près du sol, donc à 50 m d'altitude le capteur lit à peu près 6 hPa de moins."],
                 ['term' => 'Humidité relative', 'definition' => "La quantité de vapeur d'eau dans l'air, comparée au maximum que l'air peut contenir à cette température, en pourcentage. À 100 %, l'air est saturé : buée, brouillard."],
-                ['term' => 'Charge CPU', 'definition' => "Indique à quel point le processeur du Raspberry est occupé, en moyenne sur une minute. Sur un Raspberry à 4 cœurs, une charge de 1 correspond à peu près à un cœur occupé en permanence."],
+                ['term' => 'Charge CPU', 'definition' => 'Indique à quel point le processeur du Raspberry est occupé, en moyenne sur une minute. Sur un Raspberry à 4 cœurs, une charge de 1 correspond à peu près à un cœur occupé en permanence.'],
                 ['term' => 'Signal WiFi (dBm)', 'definition' => "La force du signal WiFi reçu, en décibels-milliwatts, toujours négative : −50 dBm est un très bon signal, −80 dBm un signal faible. Un Raspberry branché par câble (Ethernet) n'en envoie pas."],
             ],
         ],

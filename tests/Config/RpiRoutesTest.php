@@ -326,7 +326,7 @@ final class RpiRoutesTest extends TestCase
         $html = (string) $this->request($app, 'GET', '/rpi-test?device=salle-12')->getBody();
         $this->assertStringContainsString('data-sensor="TempAir"', $html);
         $this->assertStringNotContainsString('data-sensor="Humidite"', $html, 'humidité jamais reçue : carte masquée');
-        $this->assertStringContainsString("Non mesuré par ce Raspberry", $html);
+        $this->assertStringContainsString('Non mesuré par ce Raspberry', $html);
         $this->assertStringContainsString('Non mesuré par ce Raspberry : Humidité relative', $html);
         $this->assertStringContainsString('sans mesure d\'humidité (type BMP280)', $html);
     }
