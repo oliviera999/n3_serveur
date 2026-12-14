@@ -68,6 +68,7 @@ class CsrfMiddleware implements MiddlewareInterface
         '#/admin/api/devices$#',
         '#/admin/api/devices/[a-z0-9-]+$#',
         '#/admin/api/devices/[a-z0-9-]+/delete$#',
+        '#/admin/api/devices/[a-z0-9-]+/visibility$#',
     ];
 
     private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];

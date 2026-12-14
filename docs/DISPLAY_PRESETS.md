@@ -40,6 +40,13 @@ Visite / Élèves = Simple et Technique = Étendu → seules « Simple » et « 
 proposées). Le preset actif et le défaut sont toujours affichés. Personnaliser « Élèves »
 dans l'éditeur le fait apparaître.
 
+## Colonnes sans mesure (6.69.0)
+
+`AbstractDataController::unavailableColumns()` (défaut : aucune) liste les colonnes sans données
+pour ce qui est affiché ; `LayoutResolver::resolve()` retire leurs cartes et séries (tendances
+comprises) quel que soit le preset, et un bloc graphique devenu vide. Utilisé par la page Raspberry
+(colonnes sans valeur sur 7 jours pour le Pi affiché).
+
 ## Choix visiteur (page de suivi)
 
 1. Pastilles « Affichage : Simple | Étendu | … » (`partials/_preset_selector.twig`).

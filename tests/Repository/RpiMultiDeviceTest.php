@@ -262,4 +262,148 @@ final class RpiMultiDeviceTest extends TestCase
         self::assertFalse($directory->entry('autre')['declared']);
         self::assertNull($directory->entry('autre')['last_reading']);
     }
+
+    // ── Mesures reçues par appareil (6.69.0) ─────────────────────────────────────────────────
+
+    public function testColumnsWithDataReflectsWhatEachDeviceSends(): void
+    {
+        RpiSqliteSchema::create($this->pdo);
+        $stmt = $this->pdo->prepare('INSERT INTO rpiDataTest (sensor, version, device, TempAir, Humidite, Pression, Rssi, reading_time, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        // Pi du lycée : pas d'humidité (BMP280), WiFi.
+        $stmt->execute(['rpi', '1.1.0', 'raspN3-aaaa', 21.5, null, 1012.0, -60, self::ago(60), self::ago(60)]);
+        // Pi en Ethernet : humidité, pas de RSSI.
+        $stmt->execute(['rpi', '1.1.0', 'raspN3-bbbb', 20.0, 45.0, 1010.0, null, self::ago(60), self::ago(60)]);
+        // Humidité très ancienne (hors fenêtre de 7 jours avant la dernière mesure) : ignorée.
+        $stmt->execute(['rpi', '1.1.0', 'raspN3-aaaa', null, 50.0, null, null, self::ago(9 * 86400), self::ago(9 * 86400)]);
+
+        $repo = new RpiSensorRepository($this->pdo);
+        $columns = ['TempAir', 'Humidite', 'Pression', 'Rssi'];
+
+        $this->assertSame(['TempAir', 'Pression', 'Rssi'], $repo->forDevice('raspN3-aaaa')->columnsWithData($columns));
+        $this->assertSame(['TempAir', 'Humidite', 'Pression'], $repo->forDevice('raspN3-bbbb')->columnsWithData($columns));
+    }
+
+    public function testColumnsWithDataKeepsEverythingForASilentDevice(): void
+    {
+        RpiSqliteSchema::create($this->pdo);
+        $repo = (new RpiSensorRepository($this->pdo))->forDevice('raspN3-cccc');
+
+        $this->assertSame(['TempAir', 'Humidite'], $repo->columnsWithData(['TempAir', 'Humidite']), 'aucune mesure : ne rien masquer');
+        $this->assertSame([], $repo->columnsWithData(['PasUneColonne']), 'colonne inconnue ignorée');
+    }
+
+    // ── Raspberry réservés aux administrateurs (6.69.0) ──────────────────────────────────────
+
+    public function testAdminOnlyMigrationIsAdditive(): void
+    {
+        $statements = MigrationFile::parse((string) file_get_contents(dirname(__DIR__, 2) . '/migrations/2026_12_iot_devices_admin_only.sql'));
+
+        self::assertTrue(MigrationFile::isAdditiveOnly($statements), 'additive → appliquée seule par le CRON / iot_migrate');
+        self::assertSame(['iotDevices'], array_column($statements, 'table'));
+        self::assertSame(['admin_only'], $statements[0]['columns']);
+    }
+
+    public function testAdminOnlyDevicesAreHiddenFromNonAdmins(): void
+    {
+        $declared = [
+            ['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspN3-aaaa', 'label' => 'Maison', 'env' => 'prod', 'active' => 1, 'admin_only' => 1],
+            ['device_id' => 'n3-rpi-b', 'family' => 'rpi', 'board' => 'raspN3-bbbb', 'label' => 'Établi', 'env' => 'prod', 'active' => 1],
+        ];
+        $observed = [
+            ['device' => 'raspN3-aaaa', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 50],
+            ['device' => 'raspN3-bbbb', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 50],
+        ];
+        $entries = RpiDeviceDirectory::merge($declared, $observed, 'prod');
+
+        self::assertTrue($entries[0]['admin_only']);
+        self::assertFalse($entries[1]['admin_only'], 'colonne absente (migration non appliquée) → public');
+
+        self::assertSame(['raspN3-bbbb'], array_column(RpiDeviceDirectory::visibleOf($entries, false), 'key'));
+        self::assertSame(['raspN3-aaaa', 'raspN3-bbbb'], array_column(RpiDeviceDirectory::visibleOf($entries, true), 'key'));
+        self::assertSame('raspN3-bbbb', RpiDeviceDirectory::defaultKeyOf(RpiDeviceDirectory::visibleOf($entries, false)));
+        self::assertSame('raspN3-aaaa', RpiDeviceDirectory::defaultKeyOf(RpiDeviceDirectory::visibleOf($entries, true)));
+
+        $catalog = $this->createMock(IotDeviceRepository::class);
+        $catalog->method('findAll')->willReturn($declared);
+        RpiSqliteSchema::create($this->pdo);
+        TableConfig::setEnvironment('prod');
+        $directory = new RpiDeviceDirectory(new RpiSensorRepository($this->pdo), $catalog);
+
+        self::assertFalse($directory->isAccessible('raspN3-aaaa', false));
+        self::assertTrue($directory->isAccessible('raspN3-aaaa', true));
+        self::assertTrue($directory->isAccessible('raspN3-bbbb', false));
+        self::assertTrue($directory->isAccessible('inconnu-9', false), 'clé inconnue : comportement inchangé');
+        self::assertSame(['raspN3-bbbb'], array_column($directory->visibleEntries(false), 'key'));
+        self::assertSame('raspN3-bbbb', $directory->defaultKeyFor(false));
+    }
+
+    public function testOnlyRestrictedDeviceLeavesNonAdminsWithThePrincipalKey(): void
+    {
+        $entries = RpiDeviceDirectory::merge(
+            [['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspN3-aaaa', 'label' => 'Maison', 'env' => 'prod', 'active' => 1, 'admin_only' => '1']],
+            [['device' => 'raspN3-aaaa', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 5]],
+            'prod'
+        );
+
+        self::assertSame([], RpiDeviceDirectory::visibleOf($entries, false));
+        self::assertSame(RpiDeviceDirectory::PRINCIPAL, RpiDeviceDirectory::defaultKeyOf([]));
+    }
+
+    public function testRestrictionIgnoresLetterCaseLikeMysql(): void
+    {
+        $catalog = $this->createMock(IotDeviceRepository::class);
+        $catalog->method('findAll')->willReturn([
+            ['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspN3-aaaa', 'label' => 'Privé', 'env' => 'prod', 'active' => 1, 'admin_only' => 1],
+        ]);
+        RpiSqliteSchema::create($this->pdo);
+        TableConfig::setEnvironment('prod');
+        $directory = new RpiDeviceDirectory(new RpiSensorRepository($this->pdo), $catalog);
+
+        self::assertFalse($directory->isAccessible('RASPN3-AAAA', false), 'colonne device en collation insensible à la casse');
+        self::assertFalse($directory->isAccessible('raspn3-aaaa', false));
+        self::assertSame('raspN3-aaaa', $directory->canonicalKey('RASPN3-aaaa'));
+        self::assertSame('inconnu-9', $directory->canonicalKey('inconnu-9'));
+    }
+
+    public function testRestrictedPrincipalIsNotServedByDefault(): void
+    {
+        $catalog = $this->createMock(IotDeviceRepository::class);
+        $catalog->method('findAll')->willReturn([
+            ['device_id' => 'n3-rpi-p', 'family' => 'rpi', 'board' => null, 'label' => 'Principal privé', 'env' => 'prod', 'active' => 1, 'admin_only' => 1],
+        ]);
+        RpiSqliteSchema::create($this->pdo);
+        TableConfig::setEnvironment('prod');
+        $directory = new RpiDeviceDirectory(new RpiSensorRepository($this->pdo), $catalog);
+
+        self::assertSame(RpiDeviceDirectory::NONE, $directory->defaultKeyFor(false), 'aucun Pi visible : clé sans données');
+        self::assertSame(RpiDeviceDirectory::PRINCIPAL, $directory->defaultKeyFor(true));
+        self::assertFalse($directory->isAccessible(RpiDeviceDirectory::PRINCIPAL, false));
+    }
+
+    public function testDeactivatedRecordKeepsTheRestriction(): void
+    {
+        $entries = RpiDeviceDirectory::merge(
+            [['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspN3-aaaa', 'label' => 'Privé', 'env' => 'prod', 'active' => 0, 'admin_only' => 1]],
+            [['device' => 'raspN3-aaaa', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 5]],
+            'prod'
+        );
+
+        self::assertFalse($entries[0]['declared'], 'fiche désactivée : appareil observé');
+        self::assertTrue($entries[0]['admin_only'], 'mais toujours réservé aux admins');
+    }
+
+    public function testCatalogFailureHidesEverythingFromNonAdmins(): void
+    {
+        $catalog = $this->createMock(IotDeviceRepository::class);
+        $catalog->method('findAll')->willThrowException(new \PDOException('SQLSTATE[HY000]: General error: 2006 MySQL server has gone away'));
+        RpiSqliteSchema::create($this->pdo);
+        TableConfig::setEnvironment('prod');
+        $this->pdo->exec("INSERT INTO rpiData (sensor, version, device, TempAir, reading_time, received_at) VALUES ('rpi', '1.1.0', 'raspN3-aaaa', 20, '" . self::ago(60) . "', '" . self::ago(60) . "')");
+        $directory = new RpiDeviceDirectory(new RpiSensorRepository($this->pdo), $catalog);
+
+        self::assertSame([], $directory->visibleEntries(false), 'réglages illisibles : rien de public (fail-closed)');
+        self::assertFalse($directory->isAccessible('raspN3-aaaa', false));
+        self::assertSame(RpiDeviceDirectory::NONE, $directory->defaultKeyFor(false));
+        self::assertCount(1, $directory->visibleEntries(true));
+    }
 }

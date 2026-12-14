@@ -310,6 +310,16 @@ final class CsrfMiddlewareTest extends TestCase
     /**
      * @return array<string, array{string}>
      */
+    public function testDeviceVisibilityToggleRequiresCsrf(): void
+    {
+        $middleware = new CsrfMiddleware($this->csrf, $this->auth());
+        $result = $middleware->process(
+            $this->makeRequest('POST', '/admin/api/devices/n3-rpi-raspn3-dddd/visibility'),
+            $this->expectBlocked()
+        );
+        $this->assertSame(403, $result->getStatusCode());
+    }
+
     public static function notificationPolicyPaths(): array
     {
         return [

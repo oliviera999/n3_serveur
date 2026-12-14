@@ -152,6 +152,27 @@ class IotDeviceRepository extends AbstractRepository
         ]);
     }
 
+    /**
+     * Réserve (ou non) l'appareil aux administrateurs (colonne `admin_only`, migration
+     * 2026_12_iot_devices_admin_only.sql).
+     *
+     * @throws MissingColumnException colonne absente (migration pas encore appliquée)
+     */
+    public function setAdminOnly(string $deviceId, bool $adminOnly, ?string $user): bool
+    {
+        $this->ensureSchema();
+        $sql = 'UPDATE `' . self::TABLE . '` SET admin_only = :admin_only, updated_by = :user WHERE device_id = :id';
+        try {
+            return $this->execute($sql, [':admin_only' => $adminOnly ? 1 : 0, ':user' => $user, ':id' => $deviceId]);
+        } catch (\PDOException $e) {
+            $message = $e->getMessage();
+            if (str_contains($message, 'admin_only') && (str_contains($message, '1054') || str_contains($message, 'no such column') || str_contains($message, 'Unknown column'))) {
+                throw new MissingColumnException('Colonne iotDevices.admin_only absente : migration 2026_12_iot_devices_admin_only.sql en attente.', 0, $e);
+            }
+            throw $e;
+        }
+    }
+
     public function setActive(string $deviceId, bool $active, ?string $user): bool
     {
         $this->ensureSchema();
@@ -272,6 +293,7 @@ class IotDeviceRepository extends AbstractRepository
             . ' `live_module_id` VARCHAR(64) DEFAULT NULL,'
             . ' `live_health_url` VARCHAR(255) DEFAULT NULL,'
             . ' `active` TINYINT(1) NOT NULL DEFAULT 1,'
+            . ' `admin_only` TINYINT(1) NOT NULL DEFAULT 0,'
             . ' `sort_order` INT NOT NULL DEFAULT 1000,'
             . ' `notes` VARCHAR(255) DEFAULT NULL,'
             . ' `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'

@@ -149,6 +149,8 @@ return [
         '/serre-control',
         '/energie-control',
         '/energie-control-test',
+        '/rpi-control',
+        '/rpi-control-test',
         '/msp1-test/msp1control',
         '/n3pp-test/n3ppcontrol',
         '/api/display-presets',

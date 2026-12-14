@@ -125,4 +125,23 @@ final class IotDeviceRepositoryTest extends TestCase
         $this->assertContains('energie', IotDeviceRepository::FAMILIES);
         $this->assertContains('ffp3', IotDeviceRepository::FAMILIES);
     }
+
+    public function testSetAdminOnly(): void
+    {
+        $this->pdo->exec('ALTER TABLE iotDevices ADD COLUMN admin_only INTEGER NOT NULL DEFAULT 0');
+        $this->insertRow('n3-rpi-x', 'rpi', 'Maison');
+
+        self::assertTrue($this->repo->setAdminOnly('n3-rpi-x', true, 'admin'));
+        self::assertSame(1, (int) $this->repo->findByDeviceId('n3-rpi-x')['admin_only']);
+        self::assertTrue($this->repo->setAdminOnly('n3-rpi-x', false, 'admin'));
+        self::assertSame(0, (int) $this->repo->findByDeviceId('n3-rpi-x')['admin_only']);
+    }
+
+    public function testSetAdminOnlyWithoutMigrationThrows(): void
+    {
+        $this->insertRow('n3-rpi-x', 'rpi', 'Maison');
+
+        $this->expectException(\App\Repository\MissingColumnException::class);
+        $this->repo->setAdminOnly('n3-rpi-x', true, 'admin');
+    }
 }

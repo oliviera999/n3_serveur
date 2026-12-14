@@ -107,7 +107,8 @@ abstract class AbstractDataController
         // Sans ?preset= explicite : dernier choix du visiteur (cookie posé par preset-selector.js).
         $display = $this->displayPresets->pageContext(
             $catalog,
-            $requestedPreset ?? self::rememberedPreset($request, $catalog->pageKey())
+            $requestedPreset ?? self::rememberedPreset($request, $catalog->pageKey()),
+            $this->unavailableColumns($catalog)
         );
 
         // fetchBetween() renvoie déjà les lectures en ordre chronologique (ASC) et
@@ -166,6 +167,18 @@ abstract class AbstractDataController
         $html = $this->renderer->render($this->getTemplateName(), $context);
         $response->getBody()->write($html);
         return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
+    }
+
+    /**
+     * Crochet : colonnes du catalogue sans aucune mesure pour ce qui est affiché, retirées des
+     * cartes et graphiques quel que soit le preset (défaut : aucune). Utilisé par la page
+     * Raspberry (capteur sans humidité, Pi sans WiFi…).
+     *
+     * @return list<string>
+     */
+    protected function unavailableColumns(PageCatalog $catalog): array
+    {
+        return [];
     }
 
     /**

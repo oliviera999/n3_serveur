@@ -37,6 +37,14 @@ class RpiDeviceDirectory
 
     public const PRINCIPAL_LABEL = 'Raspberry principal (sans identifiant)';
 
+    /**
+     * Clé « aucun appareil » (6.69.0) : servie par défaut à un non-admin quand aucun Pi ne lui est
+     * visible (tous réservés aux admins, ou réglages illisibles). Ne correspond à aucune mesure.
+     */
+    public const NONE = '_aucun';
+
+    public const NONE_LABEL = 'Aucun Raspberry visible';
+
     public const UNDECLARED_NOTE = 'appareil non déclaré';
 
     /** Format du champ POST `device` : 1 à 30 caractères alphanumériques ou tirets. */
@@ -44,6 +52,9 @@ class RpiDeviceDirectory
 
     /** @var array<string, list<array<string, mixed>>> entrées par environnement (cache d'instance) */
     private array $cache = [];
+
+    /** @var array<string, bool> environnement => catalogue `iotDevices` illisible (fail-closed) */
+    private array $catalogFailed = [];
 
     public function __construct(
         private RpiSensorRepository $sensorRepo,
@@ -78,7 +89,7 @@ class RpiDeviceDirectory
      * Appareils de l'environnement courant (déclarés d'abord, dans l'ordre du catalogue, puis non
      * déclarés du plus récemment reçu au plus ancien).
      *
-     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
+     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
      */
     public function all(): array
     {
@@ -87,8 +98,90 @@ class RpiDeviceDirectory
             $this->cache[$env] = self::merge($this->declaredRows(), $this->sensorRepo->observedDevices(), $env);
         }
 
-        /** @var list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}> */
+        /** @var list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}> */
         return $this->cache[$env];
+    }
+
+    /**
+     * Appareils que la personne peut voir : tous pour un administrateur, sinon ceux qui ne sont
+     * pas réservés aux admins (`iotDevices.admin_only`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function visibleEntries(bool $isAdmin): array
+    {
+        $entries = $this->all();
+        if (!$isAdmin && ($this->catalogFailed[TableConfig::getEnvironment()] ?? false)) {
+            return []; // réglages « réservé aux admins » illisibles : rien de public (fail-closed)
+        }
+
+        return self::visibleOf($entries, $isAdmin);
+    }
+
+    /**
+     * Appareil par défaut parmi ceux que la personne peut voir ; {@see self::NONE} s'il en existe
+     * mais qu'aucun ne lui est visible (jamais un Pi réservé, même le principal).
+     */
+    public function defaultKeyFor(bool $isAdmin): string
+    {
+        $visible = $this->visibleEntries($isAdmin);
+        if ($visible === [] && $this->all() !== []) {
+            return self::NONE;
+        }
+
+        return self::defaultKeyOf($visible);
+    }
+
+    /**
+     * Clé telle que l'annuaire la connaît, à la casse près (la colonne `device` est comparée sans
+     * tenir compte de la casse par MySQL) ; clé inconnue : inchangée.
+     */
+    public function canonicalKey(string $key): string
+    {
+        foreach ($this->all() as $entry) {
+            if (strcasecmp($entry['key'], $key) === 0) {
+                return $entry['key'];
+            }
+        }
+
+        return $key;
+    }
+
+    /**
+     * La personne peut-elle ouvrir cet appareil ? Seul un appareil connu ET réservé aux admins
+     * est refusé à un non-admin (clé inconnue : comportement inchangé, aucune donnée).
+     */
+    public function isAccessible(string $key, bool $isAdmin): bool
+    {
+        if ($isAdmin || $key === self::NONE) {
+            return true;
+        }
+        $entries = $this->all();
+        if ($this->catalogFailed[TableConfig::getEnvironment()] ?? false) {
+            return false;
+        }
+        foreach ($entries as $entry) {
+            // Insensible à la casse, comme la colonne `device` en MySQL (utf8mb4_unicode_ci) :
+            // `RASPN3-…` ne doit pas contourner la restriction de `raspN3-…`.
+            if (strcasecmp($entry['key'], $key) === 0) {
+                return !$entry['admin_only'];
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $entries
+     * @return list<array<string, mixed>>
+     */
+    public static function visibleOf(array $entries, bool $isAdmin): array
+    {
+        if ($isAdmin) {
+            return $entries;
+        }
+
+        return array_values(array_filter($entries, static fn (array $e): bool => empty($e['admin_only'])));
     }
 
     /** Appareil affiché / servi quand aucun `?device=` n'est demandé ({@see self::defaultKeyOf()}). */
@@ -100,7 +193,7 @@ class RpiDeviceDirectory
     /**
      * Entrée d'une clé ; clé inconnue (aucune mesure, non déclarée) → entrée synthétique.
      *
-     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
+     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
      */
     public function entry(string $key): array
     {
@@ -118,14 +211,21 @@ class RpiDeviceDirectory
      *
      * @param list<array<string, mixed>> $declaredRows lignes `iotDevices` (toutes familles acceptées : filtrées ici)
      * @param list<array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}> $observed
-     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
+     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
      */
     public static function merge(array $declaredRows, array $observed, string $env): array
     {
         $declared = [];
+        $restricted = []; // clés (minuscules) réservées aux admins, fiches inactives comprises
         foreach ($declaredRows as $row) {
-            if (($row['family'] ?? null) !== 'rpi' || (isset($row['active']) && !(bool) $row['active'])) {
+            if (($row['family'] ?? null) !== 'rpi') {
                 continue;
+            }
+            if ((bool) (int) ($row['admin_only'] ?? 0)) {
+                $restricted[strtolower(self::keyOf(trim((string) ($row['board'] ?? ''))))] = true;
+            }
+            if (isset($row['active']) && !(bool) $row['active']) {
+                continue; // fiche désactivée : le Pi redevient « observé », mais reste réservé s'il l'était
             }
             $board = trim((string) ($row['board'] ?? ''));
             if ($board !== '' && !self::isValidDevice($board)) {
@@ -140,6 +240,8 @@ class RpiDeviceDirectory
                 'device_id' => isset($row['device_id']) ? (string) $row['device_id'] : null,
                 'label' => trim((string) ($row['label'] ?? '')),
                 'location' => trim((string) ($row['notes'] ?? '')),
+                // Colonne absente (migration non appliquée) → public.
+                'admin_only' => (bool) (int) ($row['admin_only'] ?? 0),
             ];
         }
 
@@ -157,6 +259,7 @@ class RpiDeviceDirectory
                 'label' => $d['label'] !== '' ? $d['label'] : self::defaultLabel($key),
                 'location' => $d['location'] !== '' ? $d['location'] : null,
                 'declared' => true,
+                'admin_only' => $d['admin_only'],
                 'device_id' => $d['device_id'],
                 'last_reading' => $obs['last_reading'] ?? null,
                 'last_received' => $obs['last_received'] ?? null,
@@ -175,6 +278,7 @@ class RpiDeviceDirectory
                 'label' => self::defaultLabel($key),
                 'location' => null,
                 'declared' => false,
+                'admin_only' => isset($restricted[strtolower($key)]),
                 'device_id' => null,
                 'last_reading' => $obs['last_reading'],
                 'last_received' => $obs['last_received'],
@@ -215,11 +319,15 @@ class RpiDeviceDirectory
     /** Libellé d'un appareil non déclaré. */
     public static function defaultLabel(string $key): string
     {
+        if ($key === self::NONE) {
+            return self::NONE_LABEL;
+        }
+
         return $key === self::PRINCIPAL ? self::PRINCIPAL_LABEL : $key . ' (' . self::UNDECLARED_NOTE . ')';
     }
 
     /**
-     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
+     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
      */
     public static function blankEntry(string $key): array
     {
@@ -229,6 +337,7 @@ class RpiDeviceDirectory
             'label' => self::defaultLabel($key),
             'location' => null,
             'declared' => false,
+            'admin_only' => false,
             'device_id' => null,
             'last_reading' => null,
             'last_received' => null,
@@ -253,9 +362,14 @@ class RpiDeviceDirectory
     private function declaredRows(): array
     {
         try {
-            return $this->deviceRepo->findAll(true);
+            // Fiches inactives comprises : leur drapeau `admin_only` reste appliqué (cf. merge()).
+            return $this->deviceRepo->findAll(false);
         } catch (\Throwable) {
-            return []; // catalogue indisponible : les appareils observés restent listés
+            // Catalogue indisponible : les appareils observés restent listés pour les admins,
+            // rien n'est public tant que les réglages « réservé aux admins » sont illisibles.
+            $this->catalogFailed[TableConfig::getEnvironment()] = true;
+
+            return [];
         }
     }
 }
