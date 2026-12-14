@@ -188,7 +188,18 @@ class TemplateRenderer
             ));
         }
 
-        return $pages;
+        // Raspberry (6.69.0) : une seule entrée (« rpi » / « rpi-test », page avec sélecteur) ;
+        // les anciennes entrées propres à un Pi, encore actives en base, ne s'affichent plus.
+        return array_values(array_filter(
+            $pages,
+            static fn (array $page): bool => !self::isPerDeviceRpiNavKey((string) $page['key'])
+        ));
+    }
+
+    /** Entrée de menu propre à un Raspberry (`rpi-<device>`, `rpi-test-<device>`). */
+    public static function isPerDeviceRpiNavKey(string $key): bool
+    {
+        return str_starts_with($key, 'rpi-') && $key !== 'rpi-test';
     }
 
     /**

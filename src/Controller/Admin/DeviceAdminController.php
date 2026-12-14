@@ -177,7 +177,8 @@ final class DeviceAdminController
                 'updated_by' => $user,
             ]);
 
-            if ($showInNav) {
+            // Raspberry : une seule entrée de menu (page /rpi avec sélecteur), jamais une par Pi.
+            if ($showInNav && !($family === 'rpi' && self::isRpiDevicePageKey($pageKey))) {
                 $this->navPageRepository->setActive($pageKey, $label, $pageUrl, true, $user);
             }
 

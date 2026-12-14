@@ -24,6 +24,9 @@ final class DeviceAdminRpiTest extends TestCase
     /** @var list<array<string, mixed>> */
     private array $upserts = [];
 
+    /** @var list<string> */
+    private array $navKeys = [];
+
     private function controller(): DeviceAdminController
     {
         $devices = $this->createMock(IotDeviceRepository::class);
@@ -37,9 +40,14 @@ final class DeviceAdminRpiTest extends TestCase
         $auth->method('isAdmin')->willReturn(true);
         $auth->method('getCurrentUser')->willReturn('admin');
 
+        $nav = $this->createMock(NavPageRepository::class);
+        $nav->method('setActive')->willReturnCallback(function (string $key): void {
+            $this->navKeys[] = $key;
+        });
+
         return new DeviceAdminController(
             $devices,
-            $this->createMock(NavPageRepository::class),
+            $nav,
             $this->createMock(BoardRepository::class),
             $auth,
             $this->createMock(LogService::class),
@@ -91,5 +99,13 @@ final class DeviceAdminRpiTest extends TestCase
         self::assertNull($this->upserts[0]['board']);
         self::assertSame('/rpi', $this->upserts[0]['page_url']);
         self::assertSame('/rpi/api/realtime/system/health', $this->upserts[0]['live_health_url']);
+    }
+
+    public function testRaspberryDeclarationAddsNoPerDeviceMenuEntry(): void
+    {
+        $response = $this->create(['family' => 'rpi', 'device_id' => 'n3-rpi-raspn3-a1b2', 'label' => 'Raspberry CDI', 'board' => 'raspN3-a1b2', 'env' => 'prod', 'show_in_nav' => true]);
+
+        self::assertSame(201, $response->getStatusCode(), (string) $response->getBody());
+        self::assertSame([], $this->navKeys, 'une seule entrée « Raspberry » (page avec sélecteur), pas une par Pi');
     }
 }
