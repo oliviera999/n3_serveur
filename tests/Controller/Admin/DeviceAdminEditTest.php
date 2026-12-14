@@ -31,6 +31,11 @@ final class DeviceAdminEditTest extends TestCase
     /** @var list<string> */
     private array $deleted = [];
 
+    /** @var list<array{0: string, 1: bool}> */
+    private array $adminOnlyCalls = [];
+
+    private bool $adminOnlyColumnMissing = false;
+
     /** @var list<string|null> */
     private array $deletedBy = [];
 
@@ -54,6 +59,14 @@ final class DeviceAdminEditTest extends TestCase
         );
         $devices->method('upsert')->willReturnCallback(function (array $data): void {
             $this->upserts[] = $data;
+        });
+        $devices->method('setAdminOnly')->willReturnCallback(function (string $id, bool $adminOnly): bool {
+            if ($this->adminOnlyColumnMissing) {
+                throw new \App\Repository\MissingColumnException('migration en attente');
+            }
+            $this->adminOnlyCalls[] = [$id, $adminOnly];
+
+            return true;
         });
         $devices->method('delete')->willReturnCallback(function (string $id, ?string $user = null): bool {
             $this->deleted[] = $id;
@@ -267,5 +280,45 @@ final class DeviceAdminEditTest extends TestCase
 
         self::assertSame(['n3-ffp3-01'], $this->deleted);
         self::assertSame([], $this->navCalls);
+    }
+
+    // ── Réservé aux admins (6.69.0) ──────────────────────────────────────────────────────────
+
+    private function visibility(array $payload, bool $admin = true, ?array $existing = self::RPI): ResponseInterface
+    {
+        return $this->controller($existing, [], $admin)->setVisibility(
+            $this->request('/admin/api/devices/n3-rpi-raspn3-f873/visibility', $payload),
+            (new ResponseFactory())->createResponse(),
+            ['id' => 'n3-rpi-raspn3-f873'],
+        );
+    }
+
+    public function testAdminCanReserveADeviceToAdmins(): void
+    {
+        $response = $this->visibility(['admin_only' => '1']);
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        self::assertSame([['n3-rpi-raspn3-f873', true]], $this->adminOnlyCalls);
+        self::assertTrue(json_decode((string) $response->getBody(), true)['admin_only']);
+
+        $this->visibility(['admin_only' => false]);
+        self::assertSame(['n3-rpi-raspn3-f873', false], $this->adminOnlyCalls[1]);
+    }
+
+    public function testVisibilityIsRefusedToNonAdminsAndUnknownDevices(): void
+    {
+        self::assertSame(403, $this->visibility(['admin_only' => '1'], false)->getStatusCode());
+        self::assertSame(404, $this->visibility(['admin_only' => '1'], true, null)->getStatusCode());
+        self::assertSame(400, $this->visibility([])->getStatusCode(), 'admin_only requis');
+        self::assertSame([], $this->adminOnlyCalls);
+    }
+
+    public function testVisibilityWithoutMigrationAnswers409(): void
+    {
+        $this->adminOnlyColumnMissing = true;
+        $response = $this->visibility(['admin_only' => '1']);
+
+        self::assertSame(409, $response->getStatusCode());
+        self::assertStringContainsString('migration', (string) $response->getBody());
     }
 }

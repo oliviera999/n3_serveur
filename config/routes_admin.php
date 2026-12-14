@@ -40,4 +40,5 @@ $app->group('', function ($group) {
     $group->post('/admin/api/devices', [DeviceAdminController::class, 'create']);
     $group->post('/admin/api/devices/{id}', [DeviceAdminController::class, 'update']);
     $group->post('/admin/api/devices/{id}/delete', [DeviceAdminController::class, 'delete']);
+    $group->post('/admin/api/devices/{id}/visibility', [DeviceAdminController::class, 'setVisibility']);
 })->add($applyAuth);

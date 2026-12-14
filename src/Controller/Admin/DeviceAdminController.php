@@ -347,6 +347,42 @@ final class DeviceAdminController
         ]);
     }
 
+    /**
+     * `POST /admin/api/devices/{id}/visibility` (`admin_only` = 0|1) : réserve l'appareil aux
+     * administrateurs (6.69.0). 409 tant que la migration 2026_12_iot_devices_admin_only.sql
+     * n'est pas appliquée.
+     */
+    public function setVisibility(Request $request, Response $response, array $args): Response
+    {
+        if (!$this->authService->isAdmin()) {
+            return $this->json($response, ['success' => false, 'error' => 'Action réservée aux administrateurs.'], 403);
+        }
+        $deviceId = (string) ($args['id'] ?? '');
+        if ($this->deviceRepository->findByDeviceId($deviceId) === null) {
+            return $this->json($response, ['success' => false, 'error' => 'Appareil inconnu.'], 404);
+        }
+        $params = RequestHelper::extractParams($request);
+        if (!array_key_exists('admin_only', $params)) {
+            return $this->json($response, ['success' => false, 'error' => 'Paramètre admin_only requis (0 ou 1).'], 400);
+        }
+        $adminOnly = $this->toBool($params['admin_only']);
+        try {
+            $this->deviceRepository->setAdminOnly($deviceId, $adminOnly, $this->authService->getCurrentUser());
+        } catch (\App\Repository\MissingColumnException) {
+            return $this->json($response, [
+                'success' => false,
+                'error' => 'Réglage indisponible : migration 2026_12_iot_devices_admin_only.sql pas encore appliquée (CRON ou iot_migrate).',
+            ], 409);
+        }
+        $this->logger->info('Visibilité appareil IoT modifiée', [
+            'device_id' => $deviceId,
+            'admin_only' => $adminOnly,
+            'who' => $this->authService->getCurrentUser() ?? 'n/a',
+        ]);
+
+        return $this->json($response, ['success' => true, 'device_id' => $deviceId, 'admin_only' => $adminOnly]);
+    }
+
     public function delete(Request $request, Response $response, array $args): Response
     {
         if (!$this->authService->isAdmin()) {
