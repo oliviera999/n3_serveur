@@ -286,10 +286,13 @@ final class DeviceAdminEditTest extends TestCase
 
     private function visibility(array $payload, bool $admin = true, ?array $existing = self::RPI): ResponseInterface
     {
+        // Identifiant fictif : aucun appareil réel associé au réglage dans le dépôt public.
+        $existing = $existing === null ? null : ['device_id' => 'n3-rpi-raspn3-dddd', 'board' => 'raspN3-dddd'] + $existing;
+
         return $this->controller($existing, [], $admin)->setVisibility(
-            $this->request('/admin/api/devices/n3-rpi-raspn3-f873/visibility', $payload),
+            $this->request('/admin/api/devices/n3-rpi-raspn3-dddd/visibility', $payload),
             (new ResponseFactory())->createResponse(),
-            ['id' => 'n3-rpi-raspn3-f873'],
+            ['id' => 'n3-rpi-raspn3-dddd'],
         );
     }
 
@@ -298,11 +301,11 @@ final class DeviceAdminEditTest extends TestCase
         $response = $this->visibility(['admin_only' => '1']);
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
-        self::assertSame([['n3-rpi-raspn3-f873', true]], $this->adminOnlyCalls);
+        self::assertSame([['n3-rpi-raspn3-dddd', true]], $this->adminOnlyCalls);
         self::assertTrue(json_decode((string) $response->getBody(), true)['admin_only']);
 
         $this->visibility(['admin_only' => false]);
-        self::assertSame(['n3-rpi-raspn3-f873', false], $this->adminOnlyCalls[1]);
+        self::assertSame(['n3-rpi-raspn3-dddd', false], $this->adminOnlyCalls[1]);
     }
 
     public function testVisibilityIsRefusedToNonAdminsAndUnknownDevices(): void
