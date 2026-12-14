@@ -11,6 +11,31 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.69.0] - 2026-12-14
+
+### Ajout — Page `/rpi-control`, mesures reçues seulement, Raspberry réservés aux admins
+- **`/rpi-control`** (prod) et **`/rpi-control-test`** (rpi_test), opérateur+, sur le modèle d'`/energie-control`
+  (`RpiControlController`, `rpi_control.twig`) : Raspberry connus (lieu, état, dernière réception, mesures reçues /
+  non reçues sur 7 jours, lien vers leur page), case **« Réservé aux admins »** (administrateurs, Pi déclarés) et
+  éditeur des presets `rpi`. Liens depuis la supervision.
+- **Page `/rpi` : seulement ce que le Pi mesure.** Une carte / courbe dont la colonne n'a reçu aucune valeur du Pi
+  affiché sur les 7 jours précédant sa dernière mesure est masquée quel que soit le preset (humidité d'un BMP280,
+  WiFi d'un Pi en Ethernet) ; bandeau « Non mesuré par ce Raspberry ». Générique :
+  `AbstractDataController::unavailableColumns()` → `LayoutResolver::resolve(…, $unavailableColumns)` /
+  `DisplayPresetService::pageContext(…)` ; `RpiSensorRepository::columnsWithData()`.
+- **Raspberry réservé aux admins** : colonne `iotDevices.admin_only` (migration additive
+  `2026_12_iot_devices_admin_only.sql`, CRON ; absente = tout public). Pour les autres visiteurs : absent du sélecteur,
+  du choix par défaut, de `…/api/realtime/devices` et de `/rpi-control` ; `?device=` → page sur le Pi par défaut (rien
+  n'est révélé), API → 404 `device inconnu`. Bascule `POST /admin/api/devices/{id}/visibility` (409 sans migration).
+- **Menu : une seule entrée Raspberry** (page avec sélecteur) : la déclaration d'un Pi ne crée plus d'entrée propre ;
+  les anciennes (`rpi-<device>`) ne s'affichent plus (`TemplateRenderer::isPerDeviceRpiNavKey()`).
+- **Textes** : page `/rpi` générique (« capteurs d'ambiance », BME280 ou BMP280), légende du capteur déduite des mesures,
+  « Lectures du capteur en échec » ; glossaire : rubrique « Raspberry Pi & capteurs d'ambiance » (Raspberry Pi,
+  BME280 / BMP280, I²C, pression atmosphérique et absolue, humidité relative, charge CPU, signal WiFi) ; descriptions MCP.
+- Tests : `LayoutResolverTest` (+3), `RpiMultiDeviceTest` (+5), `IotDeviceRepositoryTest` (+2), `RpiRoutesTest` (+6),
+  `DeviceAdminEditTest` (+3), `DeviceAdminRpiTest` (+1), `TemplateRendererNavTest`. Docs : `docs/API_RPI.md` § 4, § 7,
+  `docs/DISPLAY_PRESETS.md`, `migrations/README.md`.
+
 ## [6.68.0] - 2026-12-08
 
 ### Ajout — Modifier / supprimer n'importe quel appareil enregistré depuis la supervision

@@ -171,7 +171,7 @@ Préfixe `/rpi/api/realtime` (prod) ou `/rpi-test/api/realtime` (test) —
 | `GET …/sensors/latest[?device=]` | `{timestamp, reading_time, sensors: {TempAir: …, …, Uptime: …}, device, device_label, device_declared}` |
 | `GET …/sensors/since/{timestamp}[?device=]` | `{count, readings: [{timestamp, reading_time, sensors}, …], device, device_label, device_declared}` (ordre chronologique de mesure) |
 | `GET …/system/health[?device=]` | `{online, last_reading, last_reading_ts, last_reading_ago_seconds, uptime_percentage, readings_today, …, device, device_label, device_declared}` |
-| `GET …/devices` | `{timestamp, default_device, count, devices: [{device, label, location, declared, device_id, last_reading, last_received, readings_24h, health: {…}}]}` (6.67.0) |
+| `GET …/devices` | `{timestamp, default_device, count, devices: [{device, label, location, declared, device_id, last_reading, last_received, readings_24h, health: {…}}]}` (6.67.0 ; sans les Pi réservés aux admins pour les autres, 6.69.0) |
 | `GET …/outputs/state` | `{timestamp, outputs: []}` (aucune sortie) |
 | `GET …/alerts/active` | `{timestamp, count: 0, alerts: []}` |
 
@@ -182,6 +182,10 @@ le premier Raspberry **déclaré** (catalogue `iotDevices`, ordre du catalogue) 
 sinon le Raspberry **reçu le plus récemment** ; sinon le premier déclaré ; sinon `_principal`. Tant
 qu'un seul client 1.0.0 poste (aucun `device`), c'est donc exactement l'ancien comportement. Le champ
 `device` de chaque réponse dit quel appareil a été servi ; `…/devices` les liste tous.
+
+**Réservé aux admins (6.69.0)** : un Pi dont la fiche `iotDevices` porte `admin_only = 1` est
+absent de `…/devices` et du choix par défaut pour qui n'est pas administrateur ; `?device=` le
+désignant → **404** `{"error": "device inconnu"}` (admin connecté : réponse normale).
 
 Santé (**par appareil**) : **en ligne** si la dernière **réception** date de **moins de 300 s** ;
 `uptime_percentage` = lectures **reçues** sur **24 h** / 1440 attendues (86400 s ÷ 60 s), plafonné à
@@ -200,7 +204,16 @@ humidité, pression, température/charge CPU, WiFi, échecs de lecture), polling
 Alerte « capteur figé » sur température / humidité / pression. Formulaire de période (POST + jeton
 CSRF), export CSV et presets d'affichage (Simple, Étendu…) comme sur `/energie`.
 Le lien de menu s'active depuis `/supervision` (section « Raspberry Pi (BME280) », clés `rpi` /
-`rpi-test`).
+`rpi-test`). **Une seule entrée de menu** pour tous les Pi (6.69.0) : les anciennes entrées propres à
+un Pi (`rpi-<device>`) ne s'affichent plus et la déclaration d'un Pi n'en crée plus.
+
+**Mesures reçues seulement (6.69.0)** : une carte ou une courbe dont la colonne n'a reçu **aucune**
+valeur du Pi affiché sur les **7 jours** qui précèdent sa dernière mesure est masquée, quel que soit
+le preset (ex. humidité d'un Pi équipé d'un BMP280, WiFi d'un Pi en Ethernet) ; bandeau « Non mesuré
+par ce Raspberry : … ». Un Pi sans aucune mesure ne masque rien. Mécanisme générique :
+`AbstractDataController::unavailableColumns()` → `LayoutResolver::resolve(…, $unavailableColumns)`.
+Un Pi réservé aux admins demandé par un autre visiteur est remplacé par le Pi par défaut, sans
+mention de l'appareil demandé.
 
 **Multi-appareils (6.67.0)** : sélecteur « Raspberry : » (un lien `?device=<clé>` par Pi, point vert
 s'il est en ligne) ; sans `?device=`, l'appareil par défaut (§ 3). **Toute** la page est limitée à
@@ -302,3 +315,24 @@ sans ces colonnes (le `device` reçu est journalisé puis perdu), tout est ratta
 avec `device`, `device_label`, `device_location`, `device_declared`, statut sur l'heure de réception.
 `iot_latest`, `iot_series`, `iot_sensor_health` : paramètre `device` ; sans lui, résultat
 `per_device` (un bloc par Raspberry) dès qu'il y en a plusieurs.
+
+---
+
+## 7. Page de contrôle et Pi réservés aux admins (6.69.0)
+
+`GET /rpi-control` (prod) et `/rpi-control-test` (rpi_test) —
+[`RpiControlController`](../src/Controller/Rpi/RpiControlController.php), template `rpi_control.twig`,
+opérateur et plus (session ou token, comme `/energie-control`) :
+
+- **Raspberry connus** (ceux que la personne peut voir) : lieu, état, dernière réception, mesures
+  reçues / non reçues sur 7 jours (exactement ce que la page de suivi affiche), lien `?device=` ;
+- **Réservé aux admins** (colonne visible des administrateurs seulement, Pi déclarés) : case qui
+  appelle `POST /admin/api/devices/{id}/visibility` (`admin_only` = 0|1, jeton CSRF) — 403 non-admin,
+  404 fiche inconnue, **409** tant que la migration n'est pas appliquée ;
+- **éditeur des presets** `rpi` (communs à tous les Pi).
+
+Schéma : migration additive [`2026_12_iot_devices_admin_only.sql`](../migrations/2026_12_iot_devices_admin_only.sql)
+(`iotDevices.admin_only TINYINT(1) NOT NULL DEFAULT 0`, appliquée par le CRON / `iot_migrate`) ;
+sans elle, tout reste public. Annuaire : `RpiDeviceDirectory::visibleEntries()`, `defaultKeyFor()`,
+`isAccessible()`. Non filtré : la supervision (déjà réservée aux admins) et le connecteur MCP.
+

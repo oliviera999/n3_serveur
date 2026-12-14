@@ -1,8 +1,9 @@
-{# Raspberry Pi + BME280 : légende capteur (identifiant, version du script, uptime). #}
+{# Raspberry Pi : légende capteur (type de capteur déduit des mesures reçues, version du script, uptime). #}
 {% if latest %}
 <p class="data-sensor-caption" data-block="{{ block.id }}">
-    Capteur : {{ latest.sensor|default('-') }} | Script : {{ latest.version|default('-') }}
+    Capteur : {% if rpi_unmeasured is defined and 'Humidité relative' in rpi_unmeasured %}sans mesure d'humidité (type BMP280){% else %}BME280 (température, humidité, pression){% endif %}
+    | Script : {{ latest.version|default('-') }}
     {% if latest.Uptime is defined and latest.Uptime is not null %}| Uptime Raspberry : {{ (latest.Uptime / 3600)|number_format(1, ',', ' ') }} h{% endif %}
-    | Pression absolue au capteur (non ramenée au niveau de la mer)
+    | Pression absolue au capteur (non ramenée au niveau de la mer, voir le <a href="{{ base_path|default('') }}/glossaire">glossaire</a>)
 </p>
 {% endif %}

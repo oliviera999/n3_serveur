@@ -165,7 +165,7 @@ class RpiDataController extends AbstractDataController
 
     protected function getPageTitle(string $testSuffix): string
     {
-        return 'Raspberry Pi — BME280' . $testSuffix;
+        return 'Raspberry Pi — capteurs d\'ambiance' . $testSuffix;
     }
 
     protected function getNavActive(): string
@@ -200,8 +200,8 @@ class RpiDataController extends AbstractDataController
 
     protected function getUnavailableMessage(): string
     {
-        return 'Aucune donnée pour le moment : le Raspberry Pi et son capteur BME280 (température, '
-            . 'humidité, pression) n\'envoient pas encore de mesures. Cette page se remplira '
-            . 'd\'elle-même dès leurs premiers envois.';
+        return 'Aucune donnée pour le moment : aucun Raspberry Pi n\'a encore envoyé de mesures (température, '
+            . 'pression et, selon le capteur, humidité). Cette page se remplira d\'elle-même dès leurs '
+            . 'premiers envois.';
     }
 }

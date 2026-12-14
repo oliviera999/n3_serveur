@@ -72,6 +72,20 @@ final class GlossaireController
             ],
         ],
         [
+            'title' => "Raspberry Pi & capteurs d'ambiance",
+            'icon' => 'fa-microchip',
+            'terms' => [
+                ['term' => 'Raspberry Pi', 'definition' => "Un petit ordinateur complet, de la taille d'une carte de crédit, avec un vrai système d'exploitation (Linux). Ici, un programme en Python y lit un capteur et envoie les mesures au serveur toutes les minutes."],
+                ['term' => 'BME280 et BMP280', 'definition' => "Deux petits capteurs d'ambiance qui se ressemblent beaucoup. Le BME280 mesure la température, l'humidité et la pression ; le BMP280 seulement la température et la pression. Un Raspberry équipé d'un BMP280 n'affiche donc pas d'humidité."],
+                ['term' => 'I²C', 'definition' => "Une façon de relier des composants avec seulement deux fils de données (plus l'alimentation) : le Raspberry appelle le capteur par son adresse et lui demande ses mesures."],
+                ['term' => 'Pression atmosphérique (hPa)', 'definition' => "Le poids de l'air au-dessus de nous, mesuré en hectopascals (hPa). Au niveau de la mer, elle vaut en moyenne environ 1013 hPa ; elle baisse quand on monte en altitude et varie avec la météo."],
+                ['term' => 'Pression absolue', 'definition' => "La pression mesurée là où se trouve le capteur, sans correction d'altitude. Les bulletins météo donnent plutôt une pression « ramenée au niveau de la mer », pour comparer les villes entre elles."],
+                ['term' => 'Humidité relative', 'definition' => "La quantité de vapeur d'eau dans l'air, comparée au maximum que l'air peut contenir à cette température, en pourcentage. À 100 %, l'air est saturé : buée, brouillard."],
+                ['term' => 'Charge CPU', 'definition' => "Indique à quel point le processeur du Raspberry est occupé, en moyenne sur une minute. Sur un Raspberry à 4 cœurs, une charge de 1 correspond à peu près à un cœur occupé en permanence."],
+                ['term' => 'Signal WiFi (dBm)', 'definition' => "La force du signal WiFi reçu, en décibels-milliwatts, toujours négative : −50 dBm est un très bon signal, −80 dBm un signal faible. Un Raspberry branché par câble (Ethernet) n'en envoie pas."],
+            ],
+        ],
+        [
             'title' => "Chimie de l'eau (aquaponie)",
             'icon' => 'fa-flask',
             'terms' => [

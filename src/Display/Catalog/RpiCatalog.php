@@ -7,7 +7,9 @@ namespace App\Display\Catalog;
 use App\Display\PageCatalog;
 
 /**
- * Catalogue d'affichage de la page de suivi du Raspberry Pi + BME280.
+ * Catalogue d'affichage de la page de suivi des Raspberry Pi (capteur d'ambiance BME280 ou BMP280).
+ * Les cartes et séries d'une mesure jamais reçue du Pi affiché sont masquées par
+ * RpiDataController::unavailableColumns() (6.69.0) : humidité absente d'un BMP280, WiFi d'un Pi en Ethernet…
  */
 final class RpiCatalog extends PageCatalog
 {
@@ -23,7 +25,7 @@ final class RpiCatalog extends PageCatalog
 
     public function label(): string
     {
-        return 'Raspberry Pi (BME280)';
+        return 'Raspberry Pi (capteurs d\'ambiance)';
     }
 
     /**
@@ -45,15 +47,17 @@ final class RpiCatalog extends PageCatalog
         $isTest = $environment === 'rpi_test';
 
         return [
-            'hero_title' => 'Raspberry Pi — BME280',
+            'hero_title' => 'Raspberry Pi — capteurs d\'ambiance',
             'hero_icon' => 'fa-temperature-half',
-            'hero_subtitle' => 'Température, humidité et pression atmosphérique mesurées par un capteur BME280 '
-                . 'relié en I²C à un Raspberry Pi, envoyées au serveur toutes les minutes.',
+            'hero_subtitle' => 'Température, pression atmosphérique et, quand le capteur le permet, humidité de l\'air : '
+                . 'chaque Raspberry Pi lit un petit capteur d\'ambiance (BME280 ou BMP280) relié en I²C et envoie ses '
+                . 'mesures au serveur toutes les minutes. Choisissez un Raspberry : seules les mesures qu\'il envoie '
+                . 'vraiment sont affichées.',
             'form_action' => $isTest ? '/rpi-test' : '/rpi',
             'form_id' => 'rpiFilterForm',
             'test_env' => 'rpi_test',
             'table_label' => $isTest ? 'rpiDataTest' : 'rpiData',
-            'footer_text' => 'Raspberry Pi (BME280)',
+            'footer_text' => 'Raspberry Pi (capteurs d\'ambiance)',
             'uptime_label' => 'Uptime (24 h)',
         ];
     }
@@ -111,7 +115,7 @@ final class RpiCatalog extends PageCatalog
                     ['key' => 'TempCpu', 'label' => 'Température CPU', 'icon' => 'fa-microchip', 'color' => self::CPU, 'unit' => '°C', 'decimals' => 1],
                     ['key' => 'ChargeCpu', 'label' => 'Charge CPU (1 min)', 'icon' => 'fa-gauge-high', 'color' => '#d35400', 'decimals' => 2],
                     ['key' => 'Rssi', 'label' => 'Signal WiFi', 'icon' => 'fa-wifi', 'color' => '#2c3e50', 'unit' => 'dBm', 'if_present' => true],
-                    ['key' => 'I2cErreurs', 'label' => 'Lectures BME280 en échec', 'icon' => 'fa-triangle-exclamation', 'color' => '#7f8c8d'],
+                    ['key' => 'I2cErreurs', 'label' => 'Lectures du capteur en échec', 'icon' => 'fa-triangle-exclamation', 'color' => '#7f8c8d'],
                 ],
                 'chart' => [
                     'id' => 'chart-systeme',
