@@ -26,13 +26,18 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - **Raspberry réservé aux admins** : colonne `iotDevices.admin_only` (migration additive
   `2026_12_iot_devices_admin_only.sql`, CRON ; absente = tout public). Pour les autres visiteurs : absent du sélecteur,
   du choix par défaut, de `…/api/realtime/devices` et de `/rpi-control` ; `?device=` → page sur le Pi par défaut (rien
-  n'est révélé), API → 404 `device inconnu`. Bascule `POST /admin/api/devices/{id}/visibility` (409 sans migration).
+  n'est révélé), API → 404 `device inconnu`. Bascule `POST /admin/api/devices/{id}/visibility` (CSRF, 409 sans
+  migration). Garde-fous : identifiant comparé sans tenir compte de la casse (comme MySQL), fiche désactivée toujours
+  réservée, aucun Pi visible → clé `_aucun` (jamais un Pi réservé par défaut), catalogue illisible → rien de public.
 - **Menu : une seule entrée Raspberry** (page avec sélecteur) : la déclaration d'un Pi ne crée plus d'entrée propre ;
-  les anciennes (`rpi-<device>`) ne s'affichent plus (`TemplateRenderer::isPerDeviceRpiNavKey()`).
+  les anciennes (`rpi-<device>`) ne s'affichent plus ni ne sont renvoyées par la bascule du menu
+  (`TemplateRenderer::isPerDeviceRpiNavKey()`) ; plus d'interrupteur de menu par Pi dans la supervision.
 - **Textes** : page `/rpi` générique (« capteurs d'ambiance », BME280 ou BMP280), légende du capteur déduite des mesures,
   « Lectures du capteur en échec » ; glossaire : rubrique « Raspberry Pi & capteurs d'ambiance » (Raspberry Pi,
-  BME280 / BMP280, I²C, pression atmosphérique et absolue, humidité relative, charge CPU, signal WiFi) ; descriptions MCP.
-- Tests : `LayoutResolverTest` (+3), `RpiMultiDeviceTest` (+5), `IotDeviceRepositoryTest` (+2), `RpiRoutesTest` (+6),
+  BME280 / BMP280, I²C, pression atmosphérique et au capteur, humidité relative, charge CPU, signal WiFi) ; descriptions MCP ;
+  cadre « Air ambiant ».
+- Non filtré à ce stade : le connecteur MCP (comptes autorisés) peut encore lire un Pi réservé.
+- Tests : `LayoutResolverTest` (+3), `RpiMultiDeviceTest` (+9), `CsrfMiddlewareTest` (+1), `IotDeviceRepositoryTest` (+2), `RpiRoutesTest` (+6),
   `DeviceAdminEditTest` (+3), `DeviceAdminRpiTest` (+1), `TemplateRendererNavTest`. Docs : `docs/API_RPI.md` § 4, § 7,
   `docs/DISPLAY_PRESETS.md`, `migrations/README.md`.
 

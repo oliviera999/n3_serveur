@@ -19,6 +19,8 @@ final class TemplateRendererNavTest extends TestCase
         self::assertTrue(TemplateRenderer::isPerDeviceRpiNavKey('rpi-test-raspn3-0765'));
         self::assertFalse(TemplateRenderer::isPerDeviceRpiNavKey('rpi'));
         self::assertFalse(TemplateRenderer::isPerDeviceRpiNavKey('rpi-test'));
+        self::assertFalse(TemplateRenderer::isPerDeviceRpiNavKey('rpi-control'));
+        self::assertFalse(TemplateRenderer::isPerDeviceRpiNavKey('rpi-control-test'));
         self::assertFalse(TemplateRenderer::isPerDeviceRpiNavKey('aquaponie'));
     }
 }

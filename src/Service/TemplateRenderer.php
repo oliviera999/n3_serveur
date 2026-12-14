@@ -199,7 +199,7 @@ class TemplateRenderer
     /** Entrée de menu propre à un Raspberry (`rpi-<device>`, `rpi-test-<device>`). */
     public static function isPerDeviceRpiNavKey(string $key): bool
     {
-        return str_starts_with($key, 'rpi-') && $key !== 'rpi-test';
+        return str_starts_with($key, 'rpi-') && !in_array($key, ['rpi-test', 'rpi-control', 'rpi-control-test'], true);
     }
 
     /**

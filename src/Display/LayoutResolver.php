@@ -170,11 +170,17 @@ final class LayoutResolver
             }
 
             $cardsByKey = array_column($def['cards'], null, 'key');
+            $removedUnavailable = false;
             $cards = [];
             foreach ($state['cards'] as $key => $cardState) {
-                if ($cardState === PageCatalog::CARD_SHOWN && isset($cardsByKey[$key]) && !isset($unavailable[$key])) {
-                    $cards[] = $cardsByKey[$key];
+                if ($cardState !== PageCatalog::CARD_SHOWN || !isset($cardsByKey[$key])) {
+                    continue;
                 }
+                if (isset($unavailable[$key])) {
+                    $removedUnavailable = true;
+                    continue;
+                }
+                $cards[] = $cardsByKey[$key];
             }
 
             $chart = null;
@@ -187,6 +193,7 @@ final class LayoutResolver
                     }
                     $s = $seriesById[$id];
                     if (isset($unavailable[(string) ($s['column'] ?? '')]) || isset($unavailable[(string) ($s['trend_of'] ?? '')])) {
+                        $removedUnavailable = true;
                         continue;
                     }
                     $series[] = $seriesById[$id] + ['visible' => $seriesState === PageCatalog::SERIES_SHOWN];
@@ -214,8 +221,7 @@ final class LayoutResolver
                 }
             }
 
-            $hadColumns = $def['cards'] !== [] || $def['chart'] !== null;
-            if ($unavailable !== [] && $hadColumns && $cards === [] && $chart === null) {
+            if ($removedUnavailable && $cards === [] && $chart === null) {
                 continue; // plus aucune mesure à montrer dans ce cadre
             }
 

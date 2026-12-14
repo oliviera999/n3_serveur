@@ -34,7 +34,7 @@
     </span>
     {% endif %}
     {% if rpi_device.location %}<span class="hint" style="color:var(--text-secondary,#555);"><i class="fas fa-location-dot"></i> {{ rpi_device.location }}</span>{% endif %}
-    {% if rpi_unmeasured|default([]) is not empty %}<span class="hint rpi-unmeasured" style="color:var(--text-secondary,#555);" title="Aucune valeur reçue de ce Raspberry sur les 7 derniers jours de mesures : ces cadres sont masqués."><i class="fas fa-eye-slash"></i> Non mesuré par ce Raspberry : {{ rpi_unmeasured|join(', ')|lower }}</span>{% endif %}
+    {% if rpi_unmeasured|default([]) is not empty %}<span class="hint rpi-unmeasured" style="color:var(--text-secondary,#555);" title="Aucune valeur reçue de ce Raspberry sur les {{ rpi_measured_window_days|default(7) }} jours qui précèdent sa dernière mesure : ces cartes et courbes sont masquées."><i class="fas fa-eye-slash"></i> Non mesuré par ce Raspberry : {{ rpi_unmeasured|join(', ') }}</span>{% endif %}
     {% if not rpi_device.declared and rpi_device.last_reading %}<span class="hint" style="color:var(--text-secondary,#555);">appareil non déclaré — à déclarer depuis la supervision</span>{% endif %}
 </nav>
 {% endif %}

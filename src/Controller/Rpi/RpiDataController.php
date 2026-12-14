@@ -68,7 +68,7 @@ class RpiDataController extends AbstractDataController
         // Raspberry réservé aux admins demandé par un non-admin : traité comme une clé invalide
         // (appareil par défaut, sans rien révéler de l'appareil demandé).
         $key = RpiDeviceDirectory::isValidKey($requested) && $this->directory->isAccessible($requested, $isAdmin)
-            ? $requested
+            ? $this->directory->canonicalKey($requested)
             : $this->directory->defaultKeyFor($isAdmin);
 
         // Copie de rendu : le contrôleur (partagé par le container) n'est jamais modifié.
@@ -142,6 +142,8 @@ class RpiDataController extends AbstractDataController
             'rpi_devices' => $devices,
             'rpi_device' => $current + ['online' => self::isOnline($current['last_received'], $now)],
             'rpi_unmeasured' => array_values($this->unmeasured($this->catalog())),
+            'rpi_unmeasured_keys' => array_keys($this->unmeasured($this->catalog())),
+            'rpi_measured_window_days' => self::MEASURED_WINDOW_DAYS,
         ];
     }
 

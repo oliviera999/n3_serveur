@@ -60,6 +60,10 @@ final class RpiRoutesTest extends TestCase
         $this->pdo = new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         RpiSqliteSchema::create($this->pdo);
+        // Catalogue d'appareils présent (comme en prod) : illisible, il rendrait tout privé (6.69.0).
+        $this->pdo->exec('CREATE TABLE iotDevices (device_id TEXT PRIMARY KEY, family TEXT, board TEXT, label TEXT, env TEXT,
+            page_key TEXT, page_url TEXT, live_module_id TEXT, live_health_url TEXT, active INTEGER DEFAULT 1,
+            admin_only INTEGER NOT NULL DEFAULT 0, sort_order INTEGER DEFAULT 1000, notes TEXT, updated_by TEXT)');
     }
 
     protected function tearDown(): void
@@ -323,16 +327,14 @@ final class RpiRoutesTest extends TestCase
         $this->assertStringContainsString('data-sensor="TempAir"', $html);
         $this->assertStringNotContainsString('data-sensor="Humidite"', $html, 'humidité jamais reçue : carte masquée');
         $this->assertStringContainsString("Non mesuré par ce Raspberry", $html);
-        $this->assertStringContainsString('humidité relative', $html);
+        $this->assertStringContainsString('Non mesuré par ce Raspberry : Humidité relative', $html);
+        $this->assertStringContainsString('sans mesure d\'humidité (type BMP280)', $html);
     }
 
     // ── Raspberry réservés aux administrateurs (6.69.0) ──────────────────────────────────────
 
     private function declareDevices(): void
     {
-        $this->pdo->exec('CREATE TABLE iotDevices (device_id TEXT PRIMARY KEY, family TEXT, board TEXT, label TEXT, env TEXT,
-            page_key TEXT, page_url TEXT, live_module_id TEXT, live_health_url TEXT, active INTEGER DEFAULT 1,
-            admin_only INTEGER NOT NULL DEFAULT 0, sort_order INTEGER DEFAULT 1000, notes TEXT, updated_by TEXT)');
         $this->pdo->exec("INSERT INTO iotDevices (device_id, family, board, label, env, active, admin_only, sort_order)
             VALUES ('n3-rpi-maison', 'rpi', 'raspN3-dddd', 'Maison', 'rpi_test', 1, 1, 1),
                    ('n3-rpi-salle12', 'rpi', 'salle-12', 'Salle 12', 'rpi_test', 1, 0, 2)");
@@ -349,6 +351,7 @@ final class RpiRoutesTest extends TestCase
         $this->assertSame(404, $blocked->getStatusCode());
         $this->assertSame(['error' => 'device inconnu'], $this->json($blocked));
         $this->assertSame(404, $this->request($app, 'GET', '/rpi-test/api/realtime/system/health?device=raspN3-dddd')->getStatusCode());
+        $this->assertSame(404, $this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest?device=RASPN3-DDDD')->getStatusCode(), 'casse modifiée : toujours bloqué');
 
         $list = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/devices'));
         $this->assertSame(['salle-12'], array_column($list['devices'], 'device'));

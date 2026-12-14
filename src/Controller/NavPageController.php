@@ -90,6 +90,13 @@ class NavPageController
             ));
         }
 
+        // Entrées propres à un Raspberry (rpi-<device>) : jamais affichées (6.69.0), donc jamais
+        // renvoyées (elles exposeraient libellé et identifiant d'un Pi éventuellement réservé).
+        $active = array_values(array_filter(
+            $active,
+            static fn (array $page): bool => !\App\Service\TemplateRenderer::isPerDeviceRpiNavKey((string) $page['key'])
+        ));
+
         return $this->json($response, [
             'success' => true,
             'active' => $active,

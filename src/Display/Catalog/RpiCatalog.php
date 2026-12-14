@@ -72,7 +72,7 @@ final class RpiCatalog extends PageCatalog
         return [
             [
                 'id' => 'ambiance',
-                'title' => 'Température et humidité',
+                'title' => 'Air ambiant',
                 'icon' => 'fa-thermometer-half',
                 'cards' => [
                     ['key' => 'TempAir', 'label' => 'Température air', 'icon' => 'fa-thermometer-half', 'color' => self::TEMP, 'unit' => '°C', 'decimals' => 1, 'stuck_check' => true],

@@ -112,7 +112,9 @@ class RpiRealtimeApiController extends AbstractRealtimeApiController
             if ($requested !== null && $requested !== '' && !$this->directory->isAccessible($requested, $isAdmin)) {
                 return ResponseHelper::json($response, ['error' => 'device inconnu'], 404);
             }
-            $key = $requested !== null && $requested !== '' ? $requested : $this->directory->defaultKeyFor($isAdmin);
+            $key = $requested !== null && $requested !== ''
+                ? $this->directory->canonicalKey($requested)
+                : $this->directory->defaultKeyFor($isAdmin);
 
             return $handler($key, $this->rpiProvider->forDevice($key));
         } catch (\Throwable $e) {

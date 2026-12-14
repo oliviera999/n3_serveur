@@ -33,7 +33,8 @@
                     <span class="live-card-badge loading"><i class="fas fa-spinner fa-spin"></i> Chargement...</span>
                     <div class="live-card-datetime">—</div>
                 </a>
-                {% if device.page_key %}
+                {# Raspberry : pas d'entrée de menu par Pi (une seule « Raspberry », 6.69.0). #}
+                {% if device.page_key and not (device.family|default('') == 'rpi' and device.page_key starts with 'rpi-' and device.page_key not in ['rpi-test']) %}
                 <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
                     <input type="checkbox" class="page-nav-cb" data-page-key="{{ device.page_key }}" data-page-label="{{ device.label }}" data-page-url="{{ base_path|default('') }}{{ device.page_url }}">
                     <span class="page-nav-slider"></span>

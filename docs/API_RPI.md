@@ -88,7 +88,7 @@ valeur par défaut), et incrémenter `I2cErreurs`.
 |-------|----------|-------|-------------|
 | `TempAir` | DOUBLE | °C | Température de l'air (BME280) |
 | `Humidite` | DOUBLE | % | Humidité relative (BME280) |
-| `Pression` | DOUBLE | hPa | Pression absolue au capteur (BME280) |
+| `Pression` | DOUBLE | hPa | Pression au capteur, non ramenée au niveau de la mer (BME280 / BMP280) |
 | `TempCpu` | DOUBLE | °C | Température du SoC (`/sys/class/thermal/thermal_zone0/temp` ÷ 1000) |
 | `ChargeCpu` | DOUBLE | — | Load average 1 min (`os.getloadavg()[0]`) |
 | `Rssi` | INT | dBm | Signal WiFi (`/proc/net/wireless`) — omis en Ethernet |
@@ -334,5 +334,10 @@ opérateur et plus (session ou token, comme `/energie-control`) :
 Schéma : migration additive [`2026_12_iot_devices_admin_only.sql`](../migrations/2026_12_iot_devices_admin_only.sql)
 (`iotDevices.admin_only TINYINT(1) NOT NULL DEFAULT 0`, appliquée par le CRON / `iot_migrate`) ;
 sans elle, tout reste public. Annuaire : `RpiDeviceDirectory::visibleEntries()`, `defaultKeyFor()`,
-`isAccessible()`. Non filtré : la supervision (déjà réservée aux admins) et le connecteur MCP.
+`isAccessible()` (comparaison **insensible à la casse**, comme la colonne `device` en MySQL :
+`RASPN3-…` ne contourne pas la restriction), `canonicalKey()`. Garde-fous : une fiche **désactivée**
+garde son drapeau (le Pi redevient « observé » mais reste réservé) ; si aucun Pi n'est visible, le
+défaut est la clé `_aucun` (aucune donnée), jamais un Pi réservé ; si le catalogue `iotDevices` est
+illisible, **rien** n'est public (fail-closed). Supprimer la fiche efface le réglage.
+Non filtré : la supervision (déjà réservée aux admins) et le connecteur MCP.
 
