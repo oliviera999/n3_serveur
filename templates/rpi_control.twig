@@ -43,10 +43,9 @@
                             {% if rpi_is_admin %}
                             <td style="padding:6px;">
                                 {% if d.declared and d.device_id %}
-                                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                                    <input type="checkbox" class="rpi-admin-only-cb" data-device-id="{{ d.device_id }}"{{ d.admin_only ? ' checked' : '' }}>
-                                    <span>{{ d.admin_only ? 'oui' : 'non' }}</span>
-                                </label>
+                                {# Thème : la case visible est dessinée par le <label for> qui suit l'input. #}
+                                <input type="checkbox" class="rpi-admin-only-cb" id="rpi-admin-only-{{ loop.index }}" data-device-id="{{ d.device_id }}"{{ d.admin_only ? ' checked' : '' }}>
+                                <label for="rpi-admin-only-{{ loop.index }}">{{ d.admin_only ? 'oui' : 'non' }}</label>
                                 {% else %}
                                 <small>à déclarer d'abord (<a href="{{ base_path|default('') }}/supervision#rpi-devices-section">supervision</a>)</small>
                                 {% endif %}
