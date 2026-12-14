@@ -262,4 +262,33 @@ final class RpiMultiDeviceTest extends TestCase
         self::assertFalse($directory->entry('autre')['declared']);
         self::assertNull($directory->entry('autre')['last_reading']);
     }
+
+    // ── Mesures reçues par appareil (6.69.0) ─────────────────────────────────────────────────
+
+    public function testColumnsWithDataReflectsWhatEachDeviceSends(): void
+    {
+        RpiSqliteSchema::create($this->pdo);
+        $stmt = $this->pdo->prepare('INSERT INTO rpiDataTest (sensor, version, device, TempAir, Humidite, Pression, Rssi, reading_time, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        // Pi du lycée : pas d'humidité (BMP280), WiFi.
+        $stmt->execute(['rpi', '1.1.0', 'raspN3-aaaa', 21.5, null, 1012.0, -60, self::ago(60), self::ago(60)]);
+        // Pi en Ethernet : humidité, pas de RSSI.
+        $stmt->execute(['rpi', '1.1.0', 'raspN3-bbbb', 20.0, 45.0, 1010.0, null, self::ago(60), self::ago(60)]);
+        // Humidité très ancienne (hors fenêtre de 7 jours avant la dernière mesure) : ignorée.
+        $stmt->execute(['rpi', '1.1.0', 'raspN3-aaaa', null, 50.0, null, null, self::ago(9 * 86400), self::ago(9 * 86400)]);
+
+        $repo = new RpiSensorRepository($this->pdo);
+        $columns = ['TempAir', 'Humidite', 'Pression', 'Rssi'];
+
+        $this->assertSame(['TempAir', 'Pression', 'Rssi'], $repo->forDevice('raspN3-aaaa')->columnsWithData($columns));
+        $this->assertSame(['TempAir', 'Humidite', 'Pression'], $repo->forDevice('raspN3-bbbb')->columnsWithData($columns));
+    }
+
+    public function testColumnsWithDataKeepsEverythingForASilentDevice(): void
+    {
+        RpiSqliteSchema::create($this->pdo);
+        $repo = (new RpiSensorRepository($this->pdo))->forDevice('raspN3-cccc');
+
+        $this->assertSame(['TempAir', 'Humidite'], $repo->columnsWithData(['TempAir', 'Humidite']), 'aucune mesure : ne rien masquer');
+        $this->assertSame([], $repo->columnsWithData(['PasUneColonne']), 'colonne inconnue ignorée');
+    }
 }

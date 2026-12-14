@@ -305,4 +305,17 @@ final class RpiRoutesTest extends TestCase
         $this->assertStringContainsString('"?device=salle-12"', $html, 'polling temps réel avec ?device=');
         $this->assertStringContainsString('data-sensor="TempAir" data-decimals="1">18,3<', $html, 'cartes de l\'appareil choisi');
     }
+
+    public function testDataPageHidesMeasuresTheDeviceNeverSends(): void
+    {
+        $app = $this->app();
+        // Pi sans humidité (type BMP280) : seulement température / pression.
+        $this->postDevice($app, 'salle-12', '18.25');
+
+        $html = (string) $this->request($app, 'GET', '/rpi-test?device=salle-12')->getBody();
+        $this->assertStringContainsString('data-sensor="TempAir"', $html);
+        $this->assertStringNotContainsString('data-sensor="Humidite"', $html, 'humidité jamais reçue : carte masquée');
+        $this->assertStringContainsString("Non mesuré par ce Raspberry", $html);
+        $this->assertStringContainsString('humidité relative', $html);
+    }
 }

@@ -35,6 +35,12 @@ class RpiDataController extends AbstractDataController
     /** Clé de l'appareil affiché (fixée sur la copie de rendu, cf. show()). */
     private ?string $deviceKey = null;
 
+    /** @var array<string, string>|null colonne => libellé des mesures non reçues (calculé une fois) */
+    private ?array $unmeasured = null;
+
+    /** Fenêtre (jours avant la dernière mesure) pour décider qu'une mesure est « reçue ». */
+    public const MEASURED_WINDOW_DAYS = 7;
+
     public function __construct(
         TemplateRenderer $renderer,
         private RpiSensorRepository $rpiRepo,
@@ -67,6 +73,40 @@ class RpiDataController extends AbstractDataController
         return parent::show($request, $response);
     }
 
+    /**
+     * N'afficher que ce que le Raspberry affiché mesure vraiment : une colonne sans aucune valeur
+     * sur les 7 jours précédant sa dernière mesure (humidité d'un BMP280, WiFi d'un Pi en
+     * Ethernet…) disparaît des cartes et des graphiques, quel que soit le preset.
+     */
+    protected function unavailableColumns(PageCatalog $catalog): array
+    {
+        return array_keys($this->unmeasured($catalog));
+    }
+
+    /**
+     * @return array<string, string> colonne => libellé (ordre du catalogue)
+     */
+    private function unmeasured(PageCatalog $catalog): array
+    {
+        if ($this->unmeasured !== null) {
+            return $this->unmeasured;
+        }
+        $labels = [];
+        foreach ($catalog->blocks() as $block) {
+            foreach ($block['cards'] as $card) {
+                $labels[$card['key']] ??= $card['label'];
+            }
+            foreach ($block['chart']['series'] ?? [] as $series) {
+                if ($series['column'] !== null) {
+                    $labels[$series['column']] ??= $series['name'];
+                }
+            }
+        }
+        $present = array_flip($this->rpiRepo->forDevice($this->deviceKey)->columnsWithData(array_keys($labels), self::MEASURED_WINDOW_DAYS));
+
+        return $this->unmeasured = array_diff_key($labels, $present);
+    }
+
     protected function decorateContext(array $context, Request $request): array
     {
         $key = $this->deviceKey ?? RpiDeviceDirectory::PRINCIPAL;
@@ -89,6 +129,7 @@ class RpiDataController extends AbstractDataController
             'realtime_api_query' => $query,
             'rpi_devices' => $devices,
             'rpi_device' => $current + ['online' => self::isOnline($current['last_received'], $now)],
+            'rpi_unmeasured' => array_values($this->unmeasured($this->catalog())),
         ];
     }
 

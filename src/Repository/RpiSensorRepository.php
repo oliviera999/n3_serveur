@@ -312,6 +312,40 @@ class RpiSensorRepository extends AbstractSensorRepository
         return ['value' => (float) $row['v'], 'reading_time' => (string) $row['reading_time']];
     }
 
+    /**
+     * Colonnes (parmi `$columns`, colonnes inconnues écartées) qui ont reçu au moins une valeur
+     * non nulle pour l'appareil de la portée, sur les `$days` jours qui précèdent sa DERNIÈRE
+     * mesure (un Pi éteint depuis longtemps garde l'affichage de ce qu'il mesurait). Appareil
+     * sans aucune mesure : toutes les colonnes connues (rien à masquer à l'aveugle).
+     * Sert à n'afficher que ce que le capteur mesure réellement (ex. pas d'humidité sur un BMP280).
+     *
+     * @param list<string> $columns
+     * @return list<string>
+     */
+    public function columnsWithData(array $columns, int $days = 7): array
+    {
+        $known = array_values(array_intersect($columns, $this->getSensorColumns()));
+        if ($known === []) {
+            return [];
+        }
+        $last = $this->getLastReadingDate();
+        if ($last === null) {
+            return $known;
+        }
+        $since = date('Y-m-d H:i:s', (int) strtotime($last . ' -' . max(1, $days) . ' days'));
+        $counts = implode(', ', array_map(static fn (string $c): string => "COUNT(`{$c}`) AS `{$c}`", $known));
+        $table = $this->getTableName();
+        $row = $this->readOrEmpty(
+            fn (): ?array => $this->fetchOne("SELECT {$counts} FROM `{$table}` WHERE reading_time >= :since" . $this->andScopeSql(), [':since' => $since]),
+            null
+        );
+        if ($row === null) {
+            return $known;
+        }
+
+        return array_values(array_filter($known, static fn (string $c): bool => (int) ($row[$c] ?? 0) > 0));
+    }
+
     public function getFirstReadingDate(): ?string
     {
         $table = $this->getTableName();
