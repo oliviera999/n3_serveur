@@ -13,9 +13,12 @@
  * (RpiPostDataController) ; page et API realtime publiques (lecture seule).
  * Multi-appareils (6.67.0) : `?device=` sur la page et l'API (sans paramètre : appareil par
  * défaut) ; `…/api/realtime/devices` liste chaque Raspberry avec sa santé.
+ * Page de contrôle (6.69.0) : /rpi-control (prod) et /rpi-control-test (rpi_test), opérateur+ :
+ * Raspberry connus, mesures reçues, bascule « réservé aux admins », presets d'affichage.
  * Contrat : docs/API_RPI.md.
  */
 
+use App\Controller\Rpi\RpiControlController;
 use App\Controller\Rpi\RpiDataController;
 use App\Controller\Rpi\RpiPostDataController;
 use App\Controller\Rpi\RpiRealtimeApiController;
@@ -40,4 +43,14 @@ foreach (['prod' => 'rpi', 'rpi_test' => 'rpi-test'] as $rpiEnv => $rpiPrefix) {
         $group->get("/{$rpiPrefix}/api/realtime/alerts/active", [RpiRealtimeApiController::class, 'getActiveAlerts']);
         $group->get("/{$rpiPrefix}/api/realtime/devices", [RpiRealtimeApiController::class, 'getDevices']);
     })->add(new EnvironmentMiddleware($rpiEnv));
+}
+
+// Page de contrôle (opérateur+, auth session/token) — modèle /energie-control, sans GPIO.
+$applyAuthRpi = $applyAuth ?? null;
+foreach (['prod' => 'rpi-control', 'rpi_test' => 'rpi-control-test'] as $rpiEnv => $controlPath) {
+    $route = $app->get("/{$controlPath}", [RpiControlController::class, 'show'])
+        ->add(new EnvironmentMiddleware($rpiEnv));
+    if ($applyAuthRpi !== null) {
+        $route->add($applyAuthRpi);
+    }
 }

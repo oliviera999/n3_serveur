@@ -372,4 +372,45 @@ final class RpiRoutesTest extends TestCase
         $this->assertContains('raspN3-f873', array_column($list['devices'], 'device'));
         $this->assertStringContainsString('data-sensor="TempAir" data-decimals="1">21,5<', (string) $this->request($app, 'GET', '/rpi-test?device=raspN3-f873')->getBody());
     }
+
+    // ── Page de contrôle (6.69.0) ────────────────────────────────────────────────────────────
+
+    public function testControlPageRequiresLogin(): void
+    {
+        $response = $this->request($this->app(), 'GET', '/rpi-control');
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringStartsWith('/login?redirect=', $response->getHeaderLine('Location'));
+    }
+
+    public function testControlPageListsDevicesMeasuresAndAdminToggle(): void
+    {
+        $this->declareDevices();
+        $app = $this->app(true);
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+        $this->postDevice($app, 'salle-12', '18.25');
+
+        $response = $this->request($app, 'GET', '/rpi-control-test');
+        $this->assertSame(200, $response->getStatusCode());
+        $html = (string) $response->getBody();
+        $this->assertStringContainsString('Contrôle — Raspberry Pi', $html);
+        $this->assertStringContainsString('data-device-key="salle-12"', $html);
+        $this->assertStringContainsString('data-device-key="raspN3-f873"', $html, 'admin : Pi réservé listé');
+        $this->assertMatchesRegularExpression('/data-device-id="n3-rpi-maison" checked/', $html);
+        $this->assertStringContainsString('/rpi-test?device=salle-12', $html);
+        $this->assertStringContainsString('Humidité relative', $html, 'mesure non reçue listée');
+        $this->assertStringContainsString('/api/display-presets/rpi', $html);
+    }
+
+    public function testControlPageHidesAdminOnlyDevicesFromOperators(): void
+    {
+        $this->declareDevices();
+        $app = $this->app(false);
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+
+        $html = (string) $this->request($app, 'GET', '/rpi-control-test')->getBody();
+        $this->assertStringNotContainsString('raspN3-f873', $html);
+        $this->assertStringNotContainsString('rpi-admin-only-cb', $html, 'bascule réservée aux admins');
+        $this->assertStringContainsString('data-device-key="salle-12"', $html);
+    }
 }
