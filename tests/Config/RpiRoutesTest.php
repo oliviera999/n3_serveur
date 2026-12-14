@@ -81,13 +81,20 @@ final class RpiRoutesTest extends TestCase
     /**
      * @return App<\Psr\Container\ContainerInterface|null>
      */
-    private function app(): App
+    private function app(?bool $admin = null): App
     {
         $pdo = $this->pdo;
         $builder = new ContainerBuilder();
         $builder->useAutowiring(true);
         $builder->addDefinitions(__DIR__ . '/../../config/dependencies.php');
         $builder->addDefinitions([PDO::class => static fn (): PDO => $pdo]);
+        if ($admin !== null) {
+            $auth = $this->createMock(\App\Security\AuthService::class);
+            $auth->method('isAdmin')->willReturn($admin);
+            $auth->method('isAuthenticated')->willReturn(true);
+            $auth->method('canAccessControl')->willReturn(true);
+            $builder->addDefinitions([\App\Security\AuthService::class => $auth]);
+        }
 
         AppFactory::setContainer($builder->build());
         $app = AppFactory::create();
@@ -317,5 +324,52 @@ final class RpiRoutesTest extends TestCase
         $this->assertStringNotContainsString('data-sensor="Humidite"', $html, 'humidité jamais reçue : carte masquée');
         $this->assertStringContainsString("Non mesuré par ce Raspberry", $html);
         $this->assertStringContainsString('humidité relative', $html);
+    }
+
+    // ── Raspberry réservés aux administrateurs (6.69.0) ──────────────────────────────────────
+
+    private function declareDevices(): void
+    {
+        $this->pdo->exec('CREATE TABLE iotDevices (device_id TEXT PRIMARY KEY, family TEXT, board TEXT, label TEXT, env TEXT,
+            page_key TEXT, page_url TEXT, live_module_id TEXT, live_health_url TEXT, active INTEGER DEFAULT 1,
+            admin_only INTEGER NOT NULL DEFAULT 0, sort_order INTEGER DEFAULT 1000, notes TEXT, updated_by TEXT)');
+        $this->pdo->exec("INSERT INTO iotDevices (device_id, family, board, label, env, active, admin_only, sort_order)
+            VALUES ('n3-rpi-maison', 'rpi', 'raspN3-f873', 'Maison', 'rpi_test', 1, 1, 1),
+                   ('n3-rpi-salle12', 'rpi', 'salle-12', 'Salle 12', 'rpi_test', 1, 0, 2)");
+    }
+
+    public function testAdminOnlyRaspberryIsInvisibleAndBlockedForOthers(): void
+    {
+        $this->declareDevices();
+        $app = $this->app(false);
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+        $this->postDevice($app, 'salle-12', '18.25');
+
+        $blocked = $this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest?device=raspN3-f873');
+        $this->assertSame(404, $blocked->getStatusCode());
+        $this->assertSame(['error' => 'device inconnu'], $this->json($blocked));
+        $this->assertSame(404, $this->request($app, 'GET', '/rpi-test/api/realtime/system/health?device=raspN3-f873')->getStatusCode());
+
+        $list = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/devices'));
+        $this->assertSame(['salle-12'], array_column($list['devices'], 'device'));
+        $this->assertSame('salle-12', $list['default_device']);
+        $this->assertSame('salle-12', $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest'))['device']);
+
+        $html = (string) $this->request($app, 'GET', '/rpi-test?device=raspN3-f873')->getBody();
+        $this->assertStringNotContainsString('raspN3-f873', $html, 'ni lien, ni identifiant du Pi réservé');
+        $this->assertStringNotContainsString('Maison', $html);
+        $this->assertStringContainsString('"?device=salle-12"', $html, 'Pi par défaut visible servi à la place');
+    }
+
+    public function testAdminSeesAdminOnlyRaspberry(): void
+    {
+        $this->declareDevices();
+        $app = $this->app(true);
+        $this->postDevice($app, 'raspN3-f873', '21.5');
+
+        $this->assertSame(200, $this->request($app, 'GET', '/rpi-test/api/realtime/sensors/latest?device=raspN3-f873')->getStatusCode());
+        $list = $this->json($this->request($app, 'GET', '/rpi-test/api/realtime/devices'));
+        $this->assertContains('raspN3-f873', array_column($list['devices'], 'device'));
+        $this->assertStringContainsString('data-sensor="TempAir" data-decimals="1">21,5<', (string) $this->request($app, 'GET', '/rpi-test?device=raspN3-f873')->getBody());
     }
 }

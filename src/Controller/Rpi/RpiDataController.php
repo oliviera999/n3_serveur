@@ -8,6 +8,7 @@ use App\Controller\AbstractDataController;
 use App\Display\Catalog\RpiCatalog;
 use App\Display\PageCatalog;
 use App\Repository\RpiSensorRepository;
+use App\Security\AuthService;
 use App\Security\CsrfService;
 use App\Service\ChartDataService;
 use App\Service\CsvExportService;
@@ -26,7 +27,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  * banc énergie. Affichage décrit par RpiCatalog.
  *
  * MULTI-APPAREILS (6.67.0) : `?device=<clé>` choisit le Raspberry affiché (sans paramètre ou
- * clé invalide : appareil par défaut, {@see RpiDeviceDirectory::defaultKeyOf()}). Toute la page
+ * clé invalide : appareil par défaut, {@see RpiDeviceDirectory::defaultKeyOf()}). Un Raspberry
+ * réservé aux admins (6.69.0, `iotDevices.admin_only`) n'est ni listé ni ouvrable par les autres. Toute la page
  * est limitée à cet appareil — cartes, graphiques, alerte « capteur figé », export CSV (le
  * formulaire de période garde `?device=`) et polling temps réel (`?device=` ajouté aux appels).
  */
@@ -34,6 +36,9 @@ class RpiDataController extends AbstractDataController
 {
     /** Clé de l'appareil affiché (fixée sur la copie de rendu, cf. show()). */
     private ?string $deviceKey = null;
+
+    /** Visiteur administrateur (voit aussi les Raspberry réservés aux admins). */
+    private bool $isAdmin = false;
 
     /** @var array<string, string>|null colonne => libellé des mesures non reçues (calculé une fois) */
     private ?array $unmeasured = null;
@@ -50,6 +55,7 @@ class RpiDataController extends AbstractDataController
         ChartDataService $chartDataService,
         DisplayPresetService $displayPresets,
         private RpiDeviceDirectory $directory,
+        private AuthService $authService,
     ) {
         parent::__construct($renderer, $rpiRepo, $csrfService, $dateRangeExtractor, $csvExportService, $chartDataService, $displayPresets);
     }
@@ -58,11 +64,17 @@ class RpiDataController extends AbstractDataController
     {
         $requested = $request->getQueryParams()['device'] ?? null;
         $requested = is_scalar($requested) ? trim((string) $requested) : '';
-        $key = RpiDeviceDirectory::isValidKey($requested) ? $requested : $this->directory->defaultKey();
+        $isAdmin = $this->authService->isAdmin();
+        // Raspberry réservé aux admins demandé par un non-admin : traité comme une clé invalide
+        // (appareil par défaut, sans rien révéler de l'appareil demandé).
+        $key = RpiDeviceDirectory::isValidKey($requested) && $this->directory->isAccessible($requested, $isAdmin)
+            ? $requested
+            : $this->directory->defaultKeyFor($isAdmin);
 
         // Copie de rendu : le contrôleur (partagé par le container) n'est jamais modifié.
         $scoped = clone $this;
         $scoped->deviceKey = $key;
+        $scoped->isAdmin = $isAdmin;
         $scoped->sensorRepo = $this->rpiRepo->forDevice($key);
 
         return $scoped->renderScoped($request, $response);
@@ -120,7 +132,7 @@ class RpiDataController extends AbstractDataController
 
         $now = time();
         $devices = [];
-        foreach ($this->directory->all() as $entry) {
+        foreach ($this->directory->visibleEntries($this->isAdmin) as $entry) {
             $devices[] = $entry + ['online' => self::isOnline($entry['last_received'], $now)];
         }
         $current = $this->directory->entry($key);

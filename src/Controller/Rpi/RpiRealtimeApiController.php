@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Rpi;
 
 use App\Controller\AbstractRealtimeApiController;
+use App\Security\AuthService;
 use App\Service\Realtime\RpiRealtimeDataProvider;
 use App\Service\Rpi\RpiDeviceDirectory;
 use App\Util\ResponseHelper;
@@ -22,12 +23,15 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  * appareil déclaré qui a des mesures, sinon le plus récemment reçu). Chaque réponse indique
  * l'appareil servi (`device`, `device_label`) ; la liste complète avec la santé de chaque Pi est
  * sur `GET …/devices`.
+ * RÉSERVÉS AUX ADMINS (6.69.0) : un Pi `iotDevices.admin_only` est absent de `…/devices` et du
+ * choix par défaut pour les non-admins ; `?device=` le désignant → 404 `{"error": "device inconnu"}`.
  */
 class RpiRealtimeApiController extends AbstractRealtimeApiController
 {
     public function __construct(
         private RpiRealtimeDataProvider $rpiProvider,
         private RpiDeviceDirectory $directory,
+        private AuthService $authService,
     ) {
         parent::__construct($rpiProvider);
     }
@@ -71,8 +75,9 @@ class RpiRealtimeApiController extends AbstractRealtimeApiController
     public function getDevices(Request $request, Response $response): Response
     {
         try {
+            $isAdmin = $this->authService->isAdmin();
             $devices = [];
-            foreach ($this->directory->all() as $entry) {
+            foreach ($this->directory->visibleEntries($isAdmin) as $entry) {
                 $devices[] = self::publicEntry($entry) + [
                     'health' => $this->rpiProvider->forDevice($entry['key'])->getSystemHealth(),
                 ];
@@ -80,7 +85,7 @@ class RpiRealtimeApiController extends AbstractRealtimeApiController
 
             return ResponseHelper::json($response, [
                 'timestamp' => time(),
-                'default_device' => $this->directory->defaultKey(),
+                'default_device' => $this->directory->defaultKeyFor($isAdmin),
                 'count' => count($devices),
                 'devices' => $devices,
             ]);
@@ -103,7 +108,11 @@ class RpiRealtimeApiController extends AbstractRealtimeApiController
         }
 
         try {
-            $key = $requested !== null && $requested !== '' ? $requested : $this->directory->defaultKey();
+            $isAdmin = $this->authService->isAdmin();
+            if ($requested !== null && $requested !== '' && !$this->directory->isAccessible($requested, $isAdmin)) {
+                return ResponseHelper::json($response, ['error' => 'device inconnu'], 404);
+            }
+            $key = $requested !== null && $requested !== '' ? $requested : $this->directory->defaultKeyFor($isAdmin);
 
             return $handler($key, $this->rpiProvider->forDevice($key));
         } catch (\Throwable $e) {
