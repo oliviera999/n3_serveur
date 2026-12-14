@@ -78,7 +78,7 @@ class RpiDeviceDirectory
      * Appareils de l'environnement courant (déclarés d'abord, dans l'ordre du catalogue, puis non
      * déclarés du plus récemment reçu au plus ancien).
      *
-     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
+     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
      */
     public function all(): array
     {
@@ -87,8 +87,56 @@ class RpiDeviceDirectory
             $this->cache[$env] = self::merge($this->declaredRows(), $this->sensorRepo->observedDevices(), $env);
         }
 
-        /** @var list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}> */
+        /** @var list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}> */
         return $this->cache[$env];
+    }
+
+    /**
+     * Appareils que la personne peut voir : tous pour un administrateur, sinon ceux qui ne sont
+     * pas réservés aux admins (`iotDevices.admin_only`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function visibleEntries(bool $isAdmin): array
+    {
+        return self::visibleOf($this->all(), $isAdmin);
+    }
+
+    /** Appareil par défaut parmi ceux que la personne peut voir. */
+    public function defaultKeyFor(bool $isAdmin): string
+    {
+        return self::defaultKeyOf($this->visibleEntries($isAdmin));
+    }
+
+    /**
+     * La personne peut-elle ouvrir cet appareil ? Seul un appareil connu ET réservé aux admins
+     * est refusé à un non-admin (clé inconnue : comportement inchangé, aucune donnée).
+     */
+    public function isAccessible(string $key, bool $isAdmin): bool
+    {
+        if ($isAdmin) {
+            return true;
+        }
+        foreach ($this->all() as $entry) {
+            if ($entry['key'] === $key) {
+                return !$entry['admin_only'];
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $entries
+     * @return list<array<string, mixed>>
+     */
+    public static function visibleOf(array $entries, bool $isAdmin): array
+    {
+        if ($isAdmin) {
+            return $entries;
+        }
+
+        return array_values(array_filter($entries, static fn (array $e): bool => empty($e['admin_only'])));
     }
 
     /** Appareil affiché / servi quand aucun `?device=` n'est demandé ({@see self::defaultKeyOf()}). */
@@ -100,7 +148,7 @@ class RpiDeviceDirectory
     /**
      * Entrée d'une clé ; clé inconnue (aucune mesure, non déclarée) → entrée synthétique.
      *
-     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
+     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
      */
     public function entry(string $key): array
     {
@@ -118,7 +166,7 @@ class RpiDeviceDirectory
      *
      * @param list<array<string, mixed>> $declaredRows lignes `iotDevices` (toutes familles acceptées : filtrées ici)
      * @param list<array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}> $observed
-     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
+     * @return list<array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}>
      */
     public static function merge(array $declaredRows, array $observed, string $env): array
     {
@@ -140,6 +188,8 @@ class RpiDeviceDirectory
                 'device_id' => isset($row['device_id']) ? (string) $row['device_id'] : null,
                 'label' => trim((string) ($row['label'] ?? '')),
                 'location' => trim((string) ($row['notes'] ?? '')),
+                // Colonne absente (migration non appliquée) → public.
+                'admin_only' => (bool) (int) ($row['admin_only'] ?? 0),
             ];
         }
 
@@ -157,6 +207,7 @@ class RpiDeviceDirectory
                 'label' => $d['label'] !== '' ? $d['label'] : self::defaultLabel($key),
                 'location' => $d['location'] !== '' ? $d['location'] : null,
                 'declared' => true,
+                'admin_only' => $d['admin_only'],
                 'device_id' => $d['device_id'],
                 'last_reading' => $obs['last_reading'] ?? null,
                 'last_received' => $obs['last_received'] ?? null,
@@ -175,6 +226,7 @@ class RpiDeviceDirectory
                 'label' => self::defaultLabel($key),
                 'location' => null,
                 'declared' => false,
+                'admin_only' => false,
                 'device_id' => null,
                 'last_reading' => $obs['last_reading'],
                 'last_received' => $obs['last_received'],
@@ -219,7 +271,7 @@ class RpiDeviceDirectory
     }
 
     /**
-     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
+     * @return array{key: string, device: string|null, label: string, location: string|null, declared: bool, admin_only: bool, device_id: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
      */
     public static function blankEntry(string $key): array
     {
@@ -229,6 +281,7 @@ class RpiDeviceDirectory
             'label' => self::defaultLabel($key),
             'location' => null,
             'declared' => false,
+            'admin_only' => false,
             'device_id' => null,
             'last_reading' => null,
             'last_received' => null,

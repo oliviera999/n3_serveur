@@ -291,4 +291,61 @@ final class RpiMultiDeviceTest extends TestCase
         $this->assertSame(['TempAir', 'Humidite'], $repo->columnsWithData(['TempAir', 'Humidite']), 'aucune mesure : ne rien masquer');
         $this->assertSame([], $repo->columnsWithData(['PasUneColonne']), 'colonne inconnue ignorée');
     }
+
+    // ── Raspberry réservés aux administrateurs (6.69.0) ──────────────────────────────────────
+
+    public function testAdminOnlyMigrationIsAdditive(): void
+    {
+        $statements = MigrationFile::parse((string) file_get_contents(dirname(__DIR__, 2) . '/migrations/2026_12_iot_devices_admin_only.sql'));
+
+        self::assertTrue(MigrationFile::isAdditiveOnly($statements), 'additive → appliquée seule par le CRON / iot_migrate');
+        self::assertSame(['iotDevices'], array_column($statements, 'table'));
+        self::assertSame(['admin_only'], $statements[0]['columns']);
+    }
+
+    public function testAdminOnlyDevicesAreHiddenFromNonAdmins(): void
+    {
+        $declared = [
+            ['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspN3-aaaa', 'label' => 'Maison', 'env' => 'prod', 'active' => 1, 'admin_only' => 1],
+            ['device_id' => 'n3-rpi-b', 'family' => 'rpi', 'board' => 'raspN3-bbbb', 'label' => 'Établi', 'env' => 'prod', 'active' => 1],
+        ];
+        $observed = [
+            ['device' => 'raspN3-aaaa', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 50],
+            ['device' => 'raspN3-bbbb', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 50],
+        ];
+        $entries = RpiDeviceDirectory::merge($declared, $observed, 'prod');
+
+        self::assertTrue($entries[0]['admin_only']);
+        self::assertFalse($entries[1]['admin_only'], 'colonne absente (migration non appliquée) → public');
+
+        self::assertSame(['raspN3-bbbb'], array_column(RpiDeviceDirectory::visibleOf($entries, false), 'key'));
+        self::assertSame(['raspN3-aaaa', 'raspN3-bbbb'], array_column(RpiDeviceDirectory::visibleOf($entries, true), 'key'));
+        self::assertSame('raspN3-bbbb', RpiDeviceDirectory::defaultKeyOf(RpiDeviceDirectory::visibleOf($entries, false)));
+        self::assertSame('raspN3-aaaa', RpiDeviceDirectory::defaultKeyOf(RpiDeviceDirectory::visibleOf($entries, true)));
+
+        $catalog = $this->createMock(IotDeviceRepository::class);
+        $catalog->method('findAll')->willReturn($declared);
+        RpiSqliteSchema::create($this->pdo);
+        TableConfig::setEnvironment('prod');
+        $directory = new RpiDeviceDirectory(new RpiSensorRepository($this->pdo), $catalog);
+
+        self::assertFalse($directory->isAccessible('raspN3-aaaa', false));
+        self::assertTrue($directory->isAccessible('raspN3-aaaa', true));
+        self::assertTrue($directory->isAccessible('raspN3-bbbb', false));
+        self::assertTrue($directory->isAccessible('inconnu-9', false), 'clé inconnue : comportement inchangé');
+        self::assertSame(['raspN3-bbbb'], array_column($directory->visibleEntries(false), 'key'));
+        self::assertSame('raspN3-bbbb', $directory->defaultKeyFor(false));
+    }
+
+    public function testOnlyRestrictedDeviceLeavesNonAdminsWithThePrincipalKey(): void
+    {
+        $entries = RpiDeviceDirectory::merge(
+            [['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspN3-aaaa', 'label' => 'Maison', 'env' => 'prod', 'active' => 1, 'admin_only' => '1']],
+            [['device' => 'raspN3-aaaa', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 5]],
+            'prod'
+        );
+
+        self::assertSame([], RpiDeviceDirectory::visibleOf($entries, false));
+        self::assertSame(RpiDeviceDirectory::PRINCIPAL, RpiDeviceDirectory::defaultKeyOf([]));
+    }
 }

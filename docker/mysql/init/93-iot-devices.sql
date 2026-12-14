@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS `iotDevices` (
     `live_module_id` VARCHAR(64) DEFAULT NULL,
     `live_health_url` VARCHAR(255) DEFAULT NULL,
     `active` TINYINT(1) NOT NULL DEFAULT 1,
+    `admin_only` TINYINT(1) NOT NULL DEFAULT 0,
     `sort_order` INT NOT NULL DEFAULT 1000,
     `notes` VARCHAR(255) DEFAULT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
