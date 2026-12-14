@@ -144,11 +144,18 @@ final class LayoutResolver
      * dans plusieurs graphiques a toutes ses cibles dans `targets` ; une série
      * « marqueurs ON » porte `onLane` (hauteur du marqueur, valeur ≤ 0 ignorée).
      *
+     * `$unavailableColumns` : colonnes sans aucune mesure pour l'appareil affiché (ex. humidité
+     * d'un capteur qui ne la mesure pas). Leurs cartes et séries (tendances comprises) sont
+     * retirées quel que soit le preset ; un bloc graphique qui n'a plus ni carte ni graphique
+     * disparaît. Les blocs sans colonne (légende, filtrage…) ne sont pas concernés.
+     *
      * @param array{blocks?: list<array<string, mixed>>} $layout layout normalisé
+     * @param list<string> $unavailableColumns
      * @return array{blocks: list<array<string, mixed>>, charts: list<array<string, mixed>>, sensor_map: array<string, array<string, mixed>>}
      */
-    public function resolve(PageCatalog $catalog, array $layout): array
+    public function resolve(PageCatalog $catalog, array $layout, array $unavailableColumns = []): array
     {
+        $unavailable = array_flip($unavailableColumns);
         $blocks = [];
         $charts = [];
         $sensorMap = [];
@@ -165,7 +172,7 @@ final class LayoutResolver
             $cardsByKey = array_column($def['cards'], null, 'key');
             $cards = [];
             foreach ($state['cards'] as $key => $cardState) {
-                if ($cardState === PageCatalog::CARD_SHOWN && isset($cardsByKey[$key])) {
+                if ($cardState === PageCatalog::CARD_SHOWN && isset($cardsByKey[$key]) && !isset($unavailable[$key])) {
                     $cards[] = $cardsByKey[$key];
                 }
             }
@@ -176,6 +183,10 @@ final class LayoutResolver
                 $series = [];
                 foreach ($state['series'] as $id => $seriesState) {
                     if ($seriesState === PageCatalog::SERIES_HIDDEN || !isset($seriesById[$id])) {
+                        continue;
+                    }
+                    $s = $seriesById[$id];
+                    if (isset($unavailable[(string) ($s['column'] ?? '')]) || isset($unavailable[(string) ($s['trend_of'] ?? '')])) {
                         continue;
                     }
                     $series[] = $seriesById[$id] + ['visible' => $seriesState === PageCatalog::SERIES_SHOWN];
@@ -201,6 +212,11 @@ final class LayoutResolver
                         }
                     }
                 }
+            }
+
+            $hadColumns = $def['cards'] !== [] || $def['chart'] !== null;
+            if ($unavailable !== [] && $hadColumns && $cards === [] && $chart === null) {
+                continue; // plus aucune mesure à montrer dans ce cadre
             }
 
             $def['cards'] = $cards;

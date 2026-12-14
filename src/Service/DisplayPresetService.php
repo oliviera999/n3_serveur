@@ -110,16 +110,18 @@ class DisplayPresetService
     }
 
     /**
-     * Contexte Twig/JS d'une page de suivi pour le preset retenu.
+     * Contexte Twig/JS d'une page de suivi pour le preset retenu. `$unavailableColumns` :
+     * colonnes sans mesure pour l'appareil affiché, retirées du layout (cf. LayoutResolver).
      *
+     * @param list<string> $unavailableColumns
      * @return array{layout: array<string, mixed>, preset: array<string, mixed>, default_preset_slug: string, presets_menu: list<array<string, mixed>>, chart_ids_json: string, sensor_map_json: string}
      */
-    public function pageContext(PageCatalog $catalog, ?string $requestedSlug): array
+    public function pageContext(PageCatalog $catalog, ?string $requestedSlug, array $unavailableColumns = []): array
     {
         $presets = $this->presets($catalog);
         $preset = $this->select($presets, $requestedSlug);
         $default = $this->select($presets, null);
-        $layout = $this->resolver->resolve($catalog, $preset['layout']);
+        $layout = $this->resolver->resolve($catalog, $preset['layout'], $unavailableColumns);
 
         $menu = [];
         foreach ($this->menuPresets($catalog, $presets, $preset['slug'], $default['slug']) as $p) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Display;
 
 use App\Display\Catalog\N3ppCatalog;
+use App\Display\Catalog\RpiCatalog;
 use App\Display\LayoutResolver;
 use App\Display\PageCatalog;
 use PHPUnit\Framework\TestCase;
@@ -158,5 +159,39 @@ final class LayoutResolverTest extends TestCase
 
         $this->assertSame(['sol', 'physique', 'filtrage'], array_column($resolved['blocks'], 'id'));
         $this->assertSame(['HumidMoy', 'etatPompe'], array_column($resolved['blocks'][0]['cards'], 'key'));
+    }
+
+    public function testUnavailableColumnsAreRemovedFromCardsSeriesAndSensorMap(): void
+    {
+        $resolved = $this->resolver->resolve(new RpiCatalog(), ['blocks' => []], ['Humidite', 'Rssi']);
+
+        $ambiance = $resolved['blocks'][0];
+        $this->assertSame('ambiance', $ambiance['id']);
+        $this->assertSame(['TempAir'], array_column($ambiance['cards'], 'key'));
+        $this->assertSame(['TempAir'], array_column($ambiance['chart']['series'], 'column'));
+        $this->assertArrayNotHasKey('Humidite', $resolved['sensor_map']);
+        $this->assertSame(0, $resolved['sensor_map']['TempAir']['seriesIndex']);
+
+        $systeme = $resolved['blocks'][2];
+        $this->assertSame(['TempCpu', 'ChargeCpu', 'I2cErreurs'], array_column($systeme['cards'], 'key'));
+    }
+
+    public function testBlockWithoutAnyAvailableColumnIsDropped(): void
+    {
+        $resolved = $this->resolver->resolve(new RpiCatalog(), ['blocks' => []], ['Pression']);
+
+        $this->assertNotContains('pression', array_column($resolved['blocks'], 'id'));
+        $this->assertNotContains('chart-pression', array_column($resolved['charts'], 'id'));
+        $this->assertContains('capteur', array_column($resolved['blocks'], 'id'), 'bloc sans colonne (custom) conservé');
+    }
+
+    public function testTrendSeriesOfUnavailableColumnIsRemoved(): void
+    {
+        $resolved = $this->resolver->resolve($this->catalog, ['blocks' => []], ['HumidMoy']);
+
+        $soil = $resolved['charts'][0]['series'];
+        $this->assertNotContains('HumidMoy', array_column($soil, 'id'));
+        $this->assertNotContains('HumidMoyTendance', array_column($soil, 'id'));
+        $this->assertArrayNotHasKey('HumidMoy', $resolved['sensor_map']);
     }
 }
