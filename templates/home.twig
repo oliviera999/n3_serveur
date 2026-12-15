@@ -158,6 +158,33 @@
         </div>
         {% endif %}
 
+        {% if nav_states['rpi'] ?? true %}
+        <!-- Raspberry Pi - Capteurs d'ambiance (6.70.0) -->
+        <div class="project-card" data-module="rpi-prod" data-aos="fade-up" data-aos-delay="275">
+            <i class="fas fa-microchip project-icon"></i>
+            <h3 class="project-title">Capteurs d'ambiance</h3>
+            <div class="project-live-status" aria-live="polite">
+                <span class="project-live-badge loading"><i class="fas fa-spinner fa-spin"></i> Chargement...</span>
+                <span class="project-live-datetime">—</span>
+            </div>
+            <p class="project-description">
+                De petits ordinateurs Raspberry Pi, répartis dans le lycée, mesurent l'air qui nous entoure : température, pression atmosphérique et, quand leur capteur le permet, humidité. Une mesure par minute, pour suivre la météo intérieure d'une salle à l'autre.
+            </p>
+            <div class="project-badges">
+                <span class="project-badge"><i class="fas fa-thermometer-half"></i> temp. air</span>
+                <span class="project-badge"><i class="fas fa-tachometer-alt"></i> pression</span>
+                <span class="project-badge"><i class="fas fa-tint"></i> humidité</span>
+                <span class="project-badge"><i class="fas fa-microchip"></i> Raspberry Pi</span>
+            </div>
+            <a href="{{ base_path|default('') }}/rpi" class="project-link">
+                <i class="fas fa-chart-line"></i> Voir les données
+            </a>
+            <a href="{{ base_path|default('') }}/glossaire" class="project-link project-link-desc project-link-spaced">
+                <i class="fas fa-book"></i> Glossaire
+            </a>
+        </div>
+        {% endif %}
+
         {% if nav_states['gallery'] ?? true %}
         <!-- Images et vidéos -->
         <div class="project-card" data-aos="fade-up" data-aos-delay="300">
@@ -238,7 +265,10 @@
         { id: 'ffp3-wroom-prod', url: BASE + '/api/realtime/system/health' },
         { id: 'msp1-prod', url: BASE + '/msp1/api/realtime/system/health' },
         { id: 'n3pp-prod', url: BASE + '/n3pp/api/realtime/system/health' },
-        { id: 'pgl-prod', url: BASE + '/pgl/api/system/health' }
+        { id: 'pgl-prod', url: BASE + '/pgl/api/system/health' },
+        // Raspberry Pi : liste PUBLIQUE des Pi (sans ceux réservés aux admins), agrégée :
+        // LIVE si au moins un Pi est en ligne, date = réception la plus récente.
+        { id: 'rpi-prod', url: BASE + '/rpi/api/realtime/devices', transform: aggregateRpi }
     ];
     var POLL_INTERVAL_MS = 15000;
 
@@ -282,10 +312,24 @@
         datetimeEl.textContent = '—';
     }
 
+    function aggregateRpi(list) {
+        if (!list || !Array.isArray(list.devices)) return null;
+        var online = false;
+        var last = null;
+        list.devices.forEach(function(d) {
+            var h = d.health || {};
+            if (h.online === true) online = true;
+            if (h.last_reading && (last === null || h.last_reading > last)) last = h.last_reading;
+        });
+        return { online: online, last_reading: last };
+    }
+
     function fetchOne(mod) {
         return fetch(mod.url).then(function(r) {
             if (r.ok) return r.json();
             return null;
+        }).then(function(data) {
+            return mod.transform ? mod.transform(data) : data;
         }).catch(function() { return null; });
     }
 

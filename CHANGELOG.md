@@ -11,6 +11,17 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.70.0] - 2026-12-15
+
+### Ajout — Carte « Capteurs d'ambiance » (Raspberry Pi) sur la page d'accueil
+- `home.twig` : la page d'accueil (tuiles écrites à la main) n'avait aucune carte pour les Raspberry. Nouvelle carte
+  « Capteurs d'ambiance » (texte collège, lien vers `/rpi` et le glossaire), visible selon l'interrupteur de menu `rpi`
+  comme les autres tuiles.
+- Témoin live agrégé sur `/rpi/api/realtime/devices` (liste PUBLIQUE : les Pi réservés aux admins n'y figurent pas
+  pour un visiteur) : LIVE si au moins un Pi est en ligne, date = réception la plus récente. `fetchOne()` accepte un
+  `transform` par module.
+- Test : `tests/Ui/HomeRaspberryCardTest.php`.
+
 ## [6.69.0] - 2026-12-14
 
 ### Ajout — Page `/rpi-control`, mesures reçues seulement, Raspberry réservés aux admins
