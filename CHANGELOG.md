@@ -21,6 +21,9 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
   WiFi, réglages appliqués, cause du dernier démarrage, joints au POST version (`GalleryCameraDiag`).
 - **Upload** : une photo renvoyée (même `X-Capture-Seq` et même `X-Captured-At`) est reconnue avant le rate-limit et
   acquittée comme la première fois (200 galerie, 202 corbeille) au lieu de créer un doublon ou de répondre 429.
+- Dépendances : `slim/slim`, `slim/psr7`, `twig/twig`, `symfony/mime`, `symfony/mailer`, `vlucas/phpdotenv` montées dans leur
+  version majeure actuelle (avis de sécurité de novembre-décembre, `composer audit` vert). **En prod : `composer install`
+  à lancer à la main**, le `git pull` du CRON ne met pas `vendor/` à jour.
 - Tests : `GalleryCameraDiagTest`, `GalleryControlRepositoryTest`, `GalleryUploadControllerTest`.
 
 ## [6.70.0] - 2026-12-15
