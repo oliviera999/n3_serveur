@@ -30,6 +30,32 @@ class GalleryControlRepository extends AbstractRepository
         'resetMode' => 106,
         'notifMode' => 107,
         'notifCategories' => 108,
+        'aeLevel' => 109,
+        'brightness' => 110,
+        'contrast' => 111,
+        'wbMode' => 112,
+        'photoStartHour' => 113,
+        'photoEndHour' => 114,
+    ];
+
+    /** Diagnostic caméra posté par le firmware (cf. GalleryCameraDiag). */
+    private const DIAG_GPIO = 115;
+
+    /** Réglage laissé au firmware (défaut propre à chaque caméra). */
+    public const AUTO = 'auto';
+
+    /**
+     * Bornes des réglages d'image et du créneau photo (firmware uploadphotosserver >= 2.83).
+     *
+     * @var array<string, array{0: int, 1: int}>
+     */
+    private const BOUNDED_PARAMS = [
+        'aeLevel' => [-2, 2],
+        'brightness' => [-2, 2],
+        'contrast' => [-2, 2],
+        'wbMode' => [0, 4],
+        'photoStartHour' => [0, 23],
+        'photoEndHour' => [1, 24],
     ];
 
     /**
@@ -48,10 +74,16 @@ class GalleryControlRepository extends AbstractRepository
         'resetMode' => '0',
         'notifMode' => '0',
         'notifCategories' => '0',
+        'aeLevel' => self::AUTO,
+        'brightness' => self::AUTO,
+        'contrast' => self::AUTO,
+        'wbMode' => self::AUTO,
+        'photoStartHour' => self::AUTO,
+        'photoEndHour' => self::AUTO,
     ];
 
     /** @var int[] */
-    private const SERVER_ONLY_GPIOS = [107, 108];
+    private const SERVER_ONLY_GPIOS = [107, 108, self::DIAG_GPIO];
 
     public function __construct(
         \PDO $pdo,
@@ -182,8 +214,67 @@ class GalleryControlRepository extends AbstractRepository
         }
 
         $gpio = self::PARAM_GPIO_MAP[$paramName];
+        if (isset(self::BOUNDED_PARAMS[$paramName])) {
+            $this->ensureRow($slug, $gpio, $paramName);
+        }
         $this->updateByGpio($slug, $gpio, $value);
         return true;
+    }
+
+    /**
+     * Valeur normalisée d'un réglage borné : entier en texte, ou « auto » (vide accepté).
+     *
+     * @return string|null null si la valeur est refusée ou si le paramètre n'est pas borné
+     */
+    public static function normalizeBoundedParam(string $paramName, string $value): ?string
+    {
+        if (!isset(self::BOUNDED_PARAMS[$paramName])) {
+            return null;
+        }
+        if ($value === '' || strtolower($value) === self::AUTO) {
+            return self::AUTO;
+        }
+        [$min, $max] = self::BOUNDED_PARAMS[$paramName];
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+
+        return $parsed === false ? null : (string) $parsed;
+    }
+
+    public static function isBoundedParam(string $paramName): bool
+    {
+        return isset(self::BOUNDED_PARAMS[$paramName]);
+    }
+
+    public function updateCameraDiag(string $slug, string $encoded): void
+    {
+        $this->ensureRow($slug, self::DIAG_GPIO, 'camDiag');
+        $this->updateByGpio($slug, self::DIAG_GPIO, $encoded);
+    }
+
+    public function getCameraDiag(string $slug): string
+    {
+        $module = $this->getModule($slug);
+        $value = $this->fetchScalar(
+            "SELECT state FROM `{$module['table']}` WHERE board = :board AND gpio = :gpio LIMIT 1",
+            [':board' => $module['board'], ':gpio' => self::DIAG_GPIO]
+        );
+
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * Crée la ligne d'un GPIO ajouté après coup : les tables historiques n'ont que les GPIO 100-108
+     * et updateByGpio() ne fait qu'un UPDATE. Évite une migration (la ligne naît au premier usage).
+     */
+    private function ensureRow(string $slug, int $gpio, string $name): void
+    {
+        $module = $this->getModule($slug);
+        $table = $module['table'];
+        $params = [':board' => $module['board'], ':gpio' => $gpio];
+        if ($this->fetchOne("SELECT id FROM `{$table}` WHERE board = :board AND gpio = :gpio LIMIT 1", $params) !== null) {
+            return;
+        }
+        $this->execute("INSERT INTO `{$table}` (board, gpio, name, state) VALUES (:board, :gpio, :name, '')", $params + [':name' => $name]);
     }
 
     public function updateFirmwareVersion(string $slug, string $version): void

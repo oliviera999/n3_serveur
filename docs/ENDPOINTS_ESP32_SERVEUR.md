@@ -80,10 +80,15 @@ Champs controle camera exposes (table outputs) :
 - `104` : `forceWakeUp` (one-shot firmware),
 - `105` : `sleepTime` (secondes),
 - `106` : `resetMode`,
+- `109` a `112` : reglages d'image (serveur >= 6.71.0, firmware camera >= 2.83) : exposition, luminosite, contraste (`-2` a `2`), balance des blancs (`0` auto, `1` soleil, `2` nuageux, `3` bureau, `4` interieur) ; cle absente ou `auto` = defaut du firmware,
+- `113` / `114` : heures de debut / fin du creneau photo (`0`-`23` / `1`-`24`, les deux ensemble ; `auto` = defaut du firmware),
 - `100` : version firmware (mise a jour par POST version).
 
+Diagnostic facultatif du POST version (firmware >= 2.83), conserve en GPIO `115` et jamais renvoye au firmware :
+`sd` (-1 inconnu, 0 absente, 1 presente), `lost`, `camfail`, `rssi`, `reset`, `ae`, `wb`.
+
 Codes de reponse upload galerie :
-- `HTTP 200` : photo acceptee dans la galerie.
+- `HTTP 200` : photo acceptee dans la galerie, ou deja recue (meme `X-Capture-Seq` et meme `X-Captured-At`, serveur >= 6.71.0 ; `202` si elle etait partie en corbeille).
 - `HTTP 202` : photo recue mais deplacee en corbeille auto (qualite insuffisante).
 - `HTTP 400` : aucun fichier reçu (champ `imageFile` attendu) ou `board`/`sensor` invalide.
 - `HTTP 401` : cle API absente ou invalide ; ou signature `X-Sig-*` invalide **uniquement** si `GALLERY_HMAC_STRICT=true` (sinon fallback `api_key`, serveur >= 6.22.2).

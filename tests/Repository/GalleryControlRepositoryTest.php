@@ -188,4 +188,37 @@ class GalleryControlRepositoryTest extends TestCase
 
         $this->assertSame('v2', $this->repo->getFirmwareVersion('ffp3'));
     }
+
+    public function testImageParamsDefaultToAutoAndRowIsCreatedOnFirstSave(): void
+    {
+        $this->assertSame('auto', $this->repo->getParametersForControlPage('ffp3')['aeLevel']);
+
+        $this->assertTrue($this->repo->updateParameterByName('ffp3', 'aeLevel', '-2'));
+        $this->assertTrue($this->repo->updateParameterByName('ffp3', 'aeLevel', '-1'));
+
+        $this->assertSame('-1', $this->repo->getParametersForControlPage('ffp3')['aeLevel']);
+        $this->assertEquals(['109' => '-1'], $this->repo->getStateForFirmware('ffp3'));
+        $this->assertCount(1, $this->repo->getOutputsForControlPage('ffp3'));
+    }
+
+    public function testCameraDiagIsStoredButNeverSentToFirmware(): void
+    {
+        $this->assertSame('', $this->repo->getCameraDiag('ffp3'));
+        $this->repo->updateCameraDiag('ffp3', 'sd=0');
+        $this->repo->updateCameraDiag('ffp3', 'sd=1');
+
+        $this->assertSame('sd=1', $this->repo->getCameraDiag('ffp3'));
+        $this->assertSame([], $this->repo->getStateForFirmware('ffp3'));
+    }
+
+    public function testNormalizeBoundedParam(): void
+    {
+        $this->assertSame('-2', GalleryControlRepository::normalizeBoundedParam('aeLevel', '-2'));
+        $this->assertSame('auto', GalleryControlRepository::normalizeBoundedParam('aeLevel', ''));
+        $this->assertSame('auto', GalleryControlRepository::normalizeBoundedParam('wbMode', 'AUTO'));
+        $this->assertSame('24', GalleryControlRepository::normalizeBoundedParam('photoEndHour', '24'));
+        $this->assertNull(GalleryControlRepository::normalizeBoundedParam('aeLevel', '3'));
+        $this->assertNull(GalleryControlRepository::normalizeBoundedParam('wbMode', '1.5'));
+        $this->assertNull(GalleryControlRepository::normalizeBoundedParam('mail', '1'));
+    }
 }

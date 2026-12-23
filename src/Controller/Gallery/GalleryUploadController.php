@@ -73,6 +73,14 @@ class GalleryUploadController
             return ResponseHelper::text($response, 'Non autorise', 401);
         }
 
+        // Avant le rate-limit : un renvoi (réponse perdue en route) arrive souvent moins de 10 s après.
+        $duplicate = $this->findAlreadyReceived($request, $uploadDir, $gallery);
+        if ($duplicate !== null) {
+            $this->logger->info("GalleryUpload [{$gallery}]: photo deja recue, renvoi ignore", ['fichier' => $duplicate['file']]);
+
+            return ResponseHelper::textClose($response, 'Photo deja recue: ' . $duplicate['file'], $duplicate['status']);
+        }
+
         // Rate limiting souple (par IP) — protege contre les rafales (firmware boucle, attaque DoS legere).
         // Defaut : 10 s entre 2 uploads. 0 ou absent = desactive.
         $rateLimit = $this->operationalSettings?->int('GALLERY_UPLOAD_RATE_LIMIT_SECONDS', 10)
@@ -215,6 +223,34 @@ class GalleryUploadController
         }
 
         return $dateSeg . '_' . $rand . '.jpg';
+    }
+
+    /**
+     * Photo déjà reçue avec le même compteur ET la même heure de capture : le firmware renvoie une
+     * photo quand la réponse s'est perdue (12/2026 : 10 doublons en 3 jours sur msp1). On répond
+     * comme la première fois (200 galerie, 202 corbeille) pour qu'il passe à la suivante.
+     *
+     * Sans les deux en-têtes, aucune déduplication (firmware ancien ou horloge non synchronisée).
+     *
+     * @return array{file: string, status: int}|null
+     */
+    private function findAlreadyReceived(Request $request, string $uploadDir, string $gallery): ?array
+    {
+        $seq = $this->resolveCaptureSeq($request);
+        $capturedAt = trim($request->getHeaderLine('X-Captured-At'));
+        if ($seq === null || $capturedAt === '' || $this->resolveCaptureDate($request) !== $capturedAt) {
+            return null;
+        }
+        $root = Paths::getProjectRoot();
+        $pattern = sprintf('%010d', $seq) . '_' . $capturedAt . '_*.jpg';
+        foreach ([200 => rtrim($uploadDir, '/'), 202 => 'uploads/trash/' . $gallery] as $status => $dir) {
+            $found = glob($root . '/' . $dir . '/' . $pattern) ?: [];
+            if ($found !== []) {
+                return ['file' => basename($found[0]), 'status' => $status];
+            }
+        }
+
+        return null;
     }
 
     /**
