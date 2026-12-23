@@ -38,6 +38,146 @@
 
         <div class="controls-group">
             <header>
+                <h2><i class="fas fa-sun"></i> Image et créneau photo</h2>
+            </header>
+            <div class="parameters-panel">
+                <p class="context-description">
+                    Pris en compte au prochain réveil (firmware caméra 2.83 ou plus récent). Régler d'abord
+                    l'exposition : la luminosité et le contraste agissent après la prise de vue et ne récupèrent
+                    pas un ciel déjà blanc. Le créneau imposé demande les deux heures, début avant fin.
+                </p>
+                <div class="parameters-grid">
+                    <label class="parameter-item" data-parameter-wrapper title="Cible de l'exposition automatique">
+                        <span>Exposition</span>
+                        <select data-parameter="aeLevel" data-parameter-gpio="109" id="aeLevel">
+                            <option value="auto" {{ params.aeLevel|default('auto') == 'auto' ? 'selected' : '' }}>Par défaut (caméra)</option>
+                            <option value="-2" {{ params.aeLevel|default('auto') == '-2' ? 'selected' : '' }}>-2 (plus sombre)</option>
+                            <option value="-1" {{ params.aeLevel|default('auto') == '-1' ? 'selected' : '' }}>-1</option>
+                            <option value="0" {{ params.aeLevel|default('auto') == '0' ? 'selected' : '' }}>0</option>
+                            <option value="1" {{ params.aeLevel|default('auto') == '1' ? 'selected' : '' }}>+1</option>
+                            <option value="2" {{ params.aeLevel|default('auto') == '2' ? 'selected' : '' }}>+2 (plus clair)</option>
+                        </select>
+                        <small class="save-indicator" data-save-indicator data-parameter="aeLevel" data-state="idle"></small>
+                    </label>
+                    <label class="parameter-item" data-parameter-wrapper title="Automatique, ou fixe pour des couleurs stables">
+                        <span>Balance des blancs</span>
+                        <select data-parameter="wbMode" data-parameter-gpio="112" id="wbMode">
+                            <option value="auto" {{ params.wbMode|default('auto') == 'auto' ? 'selected' : '' }}>Par défaut (caméra)</option>
+                            <option value="0" {{ params.wbMode|default('auto') == '0' ? 'selected' : '' }}>Automatique</option>
+                            <option value="1" {{ params.wbMode|default('auto') == '1' ? 'selected' : '' }}>Soleil</option>
+                            <option value="2" {{ params.wbMode|default('auto') == '2' ? 'selected' : '' }}>Nuageux</option>
+                            <option value="3" {{ params.wbMode|default('auto') == '3' ? 'selected' : '' }}>Bureau</option>
+                            <option value="4" {{ params.wbMode|default('auto') == '4' ? 'selected' : '' }}>Intérieur</option>
+                        </select>
+                        <small class="save-indicator" data-save-indicator data-parameter="wbMode" data-state="idle"></small>
+                    </label>
+                    <label class="parameter-item" data-parameter-wrapper title="Après la prise de vue">
+                        <span>Luminosité</span>
+                        <select data-parameter="brightness" data-parameter-gpio="110" id="brightness">
+                            <option value="auto" {{ params.brightness|default('auto') == 'auto' ? 'selected' : '' }}>Par défaut (caméra)</option>
+                            <option value="-2" {{ params.brightness|default('auto') == '-2' ? 'selected' : '' }}>-2 (plus sombre)</option>
+                            <option value="-1" {{ params.brightness|default('auto') == '-1' ? 'selected' : '' }}>-1</option>
+                            <option value="0" {{ params.brightness|default('auto') == '0' ? 'selected' : '' }}>0</option>
+                            <option value="1" {{ params.brightness|default('auto') == '1' ? 'selected' : '' }}>+1</option>
+                            <option value="2" {{ params.brightness|default('auto') == '2' ? 'selected' : '' }}>+2 (plus clair)</option>
+                        </select>
+                        <small class="save-indicator" data-save-indicator data-parameter="brightness" data-state="idle"></small>
+                    </label>
+                    <label class="parameter-item" data-parameter-wrapper title="Après la prise de vue">
+                        <span>Contraste</span>
+                        <select data-parameter="contrast" data-parameter-gpio="111" id="contrast">
+                            <option value="auto" {{ params.contrast|default('auto') == 'auto' ? 'selected' : '' }}>Par défaut (caméra)</option>
+                            <option value="-2" {{ params.contrast|default('auto') == '-2' ? 'selected' : '' }}>-2 (plus doux)</option>
+                            <option value="-1" {{ params.contrast|default('auto') == '-1' ? 'selected' : '' }}>-1</option>
+                            <option value="0" {{ params.contrast|default('auto') == '0' ? 'selected' : '' }}>0</option>
+                            <option value="1" {{ params.contrast|default('auto') == '1' ? 'selected' : '' }}>+1</option>
+                            <option value="2" {{ params.contrast|default('auto') == '2' ? 'selected' : '' }}>+2 (plus marqué)</option>
+                        </select>
+                        <small class="save-indicator" data-save-indicator data-parameter="contrast" data-state="idle"></small>
+                    </label>
+                    <label class="parameter-item" data-parameter-wrapper title="Heure locale marocaine">
+                        <span>Début des photos</span>
+                        <select data-parameter="photoStartHour" data-parameter-gpio="113" id="photoStartHour">
+                            <option value="auto" {{ params.photoStartHour|default('auto') == 'auto' ? 'selected' : '' }}>Par défaut (caméra)</option>
+                            <option value="0" {{ params.photoStartHour|default('auto') == '0' ? 'selected' : '' }}>00 h</option>
+                            <option value="1" {{ params.photoStartHour|default('auto') == '1' ? 'selected' : '' }}>01 h</option>
+                            <option value="2" {{ params.photoStartHour|default('auto') == '2' ? 'selected' : '' }}>02 h</option>
+                            <option value="3" {{ params.photoStartHour|default('auto') == '3' ? 'selected' : '' }}>03 h</option>
+                            <option value="4" {{ params.photoStartHour|default('auto') == '4' ? 'selected' : '' }}>04 h</option>
+                            <option value="5" {{ params.photoStartHour|default('auto') == '5' ? 'selected' : '' }}>05 h</option>
+                            <option value="6" {{ params.photoStartHour|default('auto') == '6' ? 'selected' : '' }}>06 h</option>
+                            <option value="7" {{ params.photoStartHour|default('auto') == '7' ? 'selected' : '' }}>07 h</option>
+                            <option value="8" {{ params.photoStartHour|default('auto') == '8' ? 'selected' : '' }}>08 h</option>
+                            <option value="9" {{ params.photoStartHour|default('auto') == '9' ? 'selected' : '' }}>09 h</option>
+                            <option value="10" {{ params.photoStartHour|default('auto') == '10' ? 'selected' : '' }}>10 h</option>
+                            <option value="11" {{ params.photoStartHour|default('auto') == '11' ? 'selected' : '' }}>11 h</option>
+                            <option value="12" {{ params.photoStartHour|default('auto') == '12' ? 'selected' : '' }}>12 h</option>
+                            <option value="13" {{ params.photoStartHour|default('auto') == '13' ? 'selected' : '' }}>13 h</option>
+                            <option value="14" {{ params.photoStartHour|default('auto') == '14' ? 'selected' : '' }}>14 h</option>
+                            <option value="15" {{ params.photoStartHour|default('auto') == '15' ? 'selected' : '' }}>15 h</option>
+                            <option value="16" {{ params.photoStartHour|default('auto') == '16' ? 'selected' : '' }}>16 h</option>
+                            <option value="17" {{ params.photoStartHour|default('auto') == '17' ? 'selected' : '' }}>17 h</option>
+                            <option value="18" {{ params.photoStartHour|default('auto') == '18' ? 'selected' : '' }}>18 h</option>
+                            <option value="19" {{ params.photoStartHour|default('auto') == '19' ? 'selected' : '' }}>19 h</option>
+                            <option value="20" {{ params.photoStartHour|default('auto') == '20' ? 'selected' : '' }}>20 h</option>
+                            <option value="21" {{ params.photoStartHour|default('auto') == '21' ? 'selected' : '' }}>21 h</option>
+                            <option value="22" {{ params.photoStartHour|default('auto') == '22' ? 'selected' : '' }}>22 h</option>
+                            <option value="23" {{ params.photoStartHour|default('auto') == '23' ? 'selected' : '' }}>23 h</option>
+                        </select>
+                        <small class="save-indicator" data-save-indicator data-parameter="photoStartHour" data-state="idle"></small>
+                    </label>
+                    <label class="parameter-item" data-parameter-wrapper title="Heure locale marocaine">
+                        <span>Fin des photos</span>
+                        <select data-parameter="photoEndHour" data-parameter-gpio="114" id="photoEndHour">
+                            <option value="auto" {{ params.photoEndHour|default('auto') == 'auto' ? 'selected' : '' }}>Par défaut (caméra)</option>
+                            <option value="1" {{ params.photoEndHour|default('auto') == '1' ? 'selected' : '' }}>01 h</option>
+                            <option value="2" {{ params.photoEndHour|default('auto') == '2' ? 'selected' : '' }}>02 h</option>
+                            <option value="3" {{ params.photoEndHour|default('auto') == '3' ? 'selected' : '' }}>03 h</option>
+                            <option value="4" {{ params.photoEndHour|default('auto') == '4' ? 'selected' : '' }}>04 h</option>
+                            <option value="5" {{ params.photoEndHour|default('auto') == '5' ? 'selected' : '' }}>05 h</option>
+                            <option value="6" {{ params.photoEndHour|default('auto') == '6' ? 'selected' : '' }}>06 h</option>
+                            <option value="7" {{ params.photoEndHour|default('auto') == '7' ? 'selected' : '' }}>07 h</option>
+                            <option value="8" {{ params.photoEndHour|default('auto') == '8' ? 'selected' : '' }}>08 h</option>
+                            <option value="9" {{ params.photoEndHour|default('auto') == '9' ? 'selected' : '' }}>09 h</option>
+                            <option value="10" {{ params.photoEndHour|default('auto') == '10' ? 'selected' : '' }}>10 h</option>
+                            <option value="11" {{ params.photoEndHour|default('auto') == '11' ? 'selected' : '' }}>11 h</option>
+                            <option value="12" {{ params.photoEndHour|default('auto') == '12' ? 'selected' : '' }}>12 h</option>
+                            <option value="13" {{ params.photoEndHour|default('auto') == '13' ? 'selected' : '' }}>13 h</option>
+                            <option value="14" {{ params.photoEndHour|default('auto') == '14' ? 'selected' : '' }}>14 h</option>
+                            <option value="15" {{ params.photoEndHour|default('auto') == '15' ? 'selected' : '' }}>15 h</option>
+                            <option value="16" {{ params.photoEndHour|default('auto') == '16' ? 'selected' : '' }}>16 h</option>
+                            <option value="17" {{ params.photoEndHour|default('auto') == '17' ? 'selected' : '' }}>17 h</option>
+                            <option value="18" {{ params.photoEndHour|default('auto') == '18' ? 'selected' : '' }}>18 h</option>
+                            <option value="19" {{ params.photoEndHour|default('auto') == '19' ? 'selected' : '' }}>19 h</option>
+                            <option value="20" {{ params.photoEndHour|default('auto') == '20' ? 'selected' : '' }}>20 h</option>
+                            <option value="21" {{ params.photoEndHour|default('auto') == '21' ? 'selected' : '' }}>21 h</option>
+                            <option value="22" {{ params.photoEndHour|default('auto') == '22' ? 'selected' : '' }}>22 h</option>
+                            <option value="23" {{ params.photoEndHour|default('auto') == '23' ? 'selected' : '' }}>23 h</option>
+                            <option value="24" {{ params.photoEndHour|default('auto') == '24' ? 'selected' : '' }}>24 h</option>
+                        </select>
+                        <small class="save-indicator" data-save-indicator data-parameter="photoEndHour" data-state="idle"></small>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        {% if camera_diag|default([]) is not empty %}
+        <div class="controls-group">
+            <header>
+                <h2><i class="fas fa-stethoscope"></i> État de la caméra</h2>
+            </header>
+            <div class="parameters-panel">
+                <ul class="camera-diag">
+                    {% for row in camera_diag %}
+                    <li{% if row.warn %} class="is-warn"{% endif %}><span>{{ row.label }}</span> <strong>{{ row.value }}</strong></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="controls-group">
+            <header>
                 <h2><i class="fas fa-power-off"></i> Maintenance</h2>
             </header>
             <div class="parameters-panel">
@@ -95,6 +235,10 @@
     </div>
 
     <style>
+        .camera-diag { list-style: none; margin: 0; padding: 0; }
+        .camera-diag li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid rgba(127,127,127,.18); }
+        .camera-diag .is-warn strong { color: #c0561a; }
+        #params-gallery-container select[data-parameter] { width: 100%; min-height: 2.5rem; }
         .sync-indicator-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; flex-wrap: wrap; }
         .sync-conn-dot { width: 12px; height: 12px; border-radius: 50%; background: #9aa3ab; box-shadow: 0 0 0 0 rgba(0,0,0,0); }
         .sync-conn-dot[data-sync-conn="online"] { background: #2ecc71; }

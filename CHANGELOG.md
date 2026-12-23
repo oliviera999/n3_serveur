@@ -11,6 +11,18 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.71.0] - 2026-12-23
+
+### Ajout — Réglages d'image des caméras à distance, diagnostic, renvois reconnus
+- **Page `/gallery/<slug>/control`** : exposition, balance des blancs, luminosité, contraste et créneau photo
+  (GPIO 109-114), validés côté serveur, « Par défaut (caméra) » = `auto`. Lus par le firmware caméra >= 2.83 au
+  réveil suivant. Pas de migration : la ligne est créée au premier enregistrement.
+- **État de la caméra** (GPIO 115, jamais renvoyé au firmware) : carte SD, photos non livrées, échecs caméra, signal
+  WiFi, réglages appliqués, cause du dernier démarrage, joints au POST version (`GalleryCameraDiag`).
+- **Upload** : une photo renvoyée (même `X-Capture-Seq` et même `X-Captured-At`) est reconnue avant le rate-limit et
+  acquittée comme la première fois (200 galerie, 202 corbeille) au lieu de créer un doublon ou de répondre 429.
+- Tests : `GalleryCameraDiagTest`, `GalleryControlRepositoryTest`, `GalleryUploadControllerTest`.
+
 ## [6.70.0] - 2026-12-15
 
 ### Ajout — Carte « Capteurs d'ambiance » (Raspberry Pi) sur la page d'accueil

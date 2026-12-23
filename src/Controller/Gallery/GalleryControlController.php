@@ -13,6 +13,7 @@ use App\Repository\NotificationPolicyRepository;
 use App\Security\AuthService;
 use App\Security\DeviceApiKeyValidator;
 use App\Security\DeviceSignatureValidator;
+use App\Service\GalleryCameraDiag;
 use App\Service\LogService;
 use App\Service\NotificationPolicySaveService;
 use App\Service\NotificationService;
@@ -68,6 +69,7 @@ class GalleryControlController
                 'params' => $params,
                 'last_board_request' => $this->repository->getLastBoardRequest($slug),
                 'firmware_version' => $this->repository->getFirmwareVersion($slug) ?? '',
+                'camera_diag' => GalleryCameraDiag::describe($this->repository->getCameraDiag($slug)),
                 'version' => Version::getWithPrefix(),
                 'environment' => $_ENV['ENV'] ?? 'prod',
                 'nav_active' => 'gallery_control',
@@ -227,6 +229,12 @@ class GalleryControlController
                 $sleep = 86400;
             }
             $value = (string) $sleep;
+        } elseif (GalleryControlRepository::isBoundedParam($paramName)) {
+            $normalized = GalleryControlRepository::normalizeBoundedParam($paramName, $value);
+            if ($normalized === null) {
+                return ResponseHelper::json($response, ['error' => 'Valeur hors bornes pour ' . $paramName], 400);
+            }
+            $value = $normalized;
         }
 
         try {
@@ -273,6 +281,10 @@ class GalleryControlController
 
         try {
             $this->repository->updateFirmwareVersion($slug, $version);
+            $diag = GalleryCameraDiag::encodeFromPost($params);
+            if ($diag !== null) {
+                $this->repository->updateCameraDiag($slug, $diag);
+            }
             return ResponseHelper::json($response, ['success' => true, 'version' => $version]);
         } catch (\Throwable $e) {
             $this->logger->error('GalleryControlController: erreur postFirmwareVersion — {msg}', ['msg' => $e->getMessage(), 'slug' => $slug]);

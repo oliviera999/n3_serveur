@@ -235,4 +235,37 @@ final class GalleryUploadControllerTest extends TestCase
         }
         @unlink($jpeg);
     }
+
+    public function testResentPhotoIsAcknowledgedWithoutSecondCopy(): void
+    {
+        $root = \App\Config\Paths::getProjectRoot();
+        $gallery = $root . '/uploads/test-ffp3';
+        $name = '4000000001_2026-12-23_12-00-00_deadbeef.jpg';
+        $created = !is_dir($gallery) && mkdir($gallery, 0755, true);
+        file_put_contents($gallery . '/' . $name, 'x');
+
+        try {
+            $trash = $this->createMock(GalleryTrashService::class);
+            $trash->expects($this->never())->method('analyzeImage');
+            $controller = new GalleryUploadController($this->createMock(LogService::class), $trash, $this->createMock(GallerySyncRepository::class));
+            $request = (new ServerRequestFactory())
+                ->createServerRequest('POST', '/gallery/ffp3/upload')
+                ->withHeader('X-Api-Key', 'test-device-key')
+                ->withHeader('X-Capture-Seq', '4000000001')
+                ->withHeader('X-Captured-At', '2026-12-23_12-00-00');
+
+            $result = $controller->handleBySlug($request, (new ResponseFactory())->createResponse(), ['slug' => 'ffp3']);
+            $this->assertSame(200, $result->getStatusCode());
+            $this->assertStringContainsString($name, (string) $result->getBody());
+
+            // Même numéro, autre heure : nouvelle photo -> traitement normal (400, aucun fichier joint).
+            $other = $controller->handleBySlug($request->withHeader('X-Captured-At', '2026-12-23_12-01-00'), (new ResponseFactory())->createResponse(), ['slug' => 'ffp3']);
+            $this->assertNotSame(200, $other->getStatusCode());
+        } finally {
+            unlink($gallery . '/' . $name);
+            if ($created) {
+                rmdir($gallery);
+            }
+        }
+    }
 }
