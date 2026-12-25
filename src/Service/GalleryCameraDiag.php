@@ -17,7 +17,7 @@ final class GalleryCameraDiag
 
     /** @var array<string, array{0: string, 1: int, 2: int}> champ POST => [clé stockée, min, max] */
     private const INT_FIELDS = [
-        'sd' => ['sd', -1, 1],
+        'sd' => ['sd', -1, 2],
         'lost' => ['lost', 0, 99999],
         'camfail' => ['fail', 0, 65535],
         'rssi' => ['rssi', -127, 0],
@@ -64,8 +64,12 @@ final class GalleryCameraDiag
         if (isset($raw['sd'])) {
             $rows[] = [
                 'label' => 'Carte SD',
-                'value' => ['1' => 'présente', '0' => 'absente ou illisible'][$raw['sd']] ?? 'pas encore testée',
-                'warn' => $raw['sd'] === '0',
+                'value' => [
+                    '2' => "présente mais n'enregistre pas (pleine, protégée ou défectueuse)",
+                    '1' => 'présente',
+                    '0' => 'absente ou illisible',
+                ][$raw['sd']] ?? 'pas encore testée',
+                'warn' => in_array($raw['sd'], ['0', '2'], true),
             ];
         }
         if (isset($raw['lost'])) {
