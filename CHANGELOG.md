@@ -11,6 +11,13 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.72.0] - 2026-12-25
+
+### Ajout — Carte SD de caméra qui n'enregistre pas
+- Page `/gallery/<slug>/control`, « État de la caméra » : nouvel état `sd=2` (« présente mais n'enregistre pas »), signalé
+  en alerte. Envoyé par le firmware caméra >= 2.85. Pas de migration.
+- Tests : `GalleryCameraDiagTest`.
+
 ## [6.71.0] - 2026-12-23
 
 ### Ajout — Réglages d'image des caméras à distance, diagnostic, renvois reconnus

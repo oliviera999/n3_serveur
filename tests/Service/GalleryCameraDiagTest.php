@@ -28,6 +28,17 @@ final class GalleryCameraDiagTest extends TestCase
         $this->assertFalse($rows['Dernier démarrage']['warn']);
     }
 
+    public function testSdCardThatDoesNotRecordIsReported(): void
+    {
+        $encoded = GalleryCameraDiag::encodeFromPost(['sd' => '2', 'lost' => '4']);
+        $this->assertSame('sd=2;lost=4', $encoded);
+
+        $rows = array_column(GalleryCameraDiag::describe($encoded), null, 'label');
+        $this->assertStringContainsString("n'enregistre pas", $rows['Carte SD']['value']);
+        $this->assertTrue($rows['Carte SD']['warn']);
+        $this->assertFalse(GalleryCameraDiag::describe('sd=1')[0]['warn']);
+    }
+
     public function testWorstCaseFitsColumnAndIsClamped(): void
     {
         $encoded = GalleryCameraDiag::encodeFromPost([

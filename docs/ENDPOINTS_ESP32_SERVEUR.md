@@ -85,7 +85,7 @@ Champs controle camera exposes (table outputs) :
 - `100` : version firmware (mise a jour par POST version).
 
 Diagnostic facultatif du POST version (firmware >= 2.83), conserve en GPIO `115` et jamais renvoye au firmware :
-`sd` (-1 inconnu, 0 absente, 1 presente), `lost`, `camfail`, `rssi`, `reset`, `ae`, `wb`.
+`sd` (-1 inconnu, 0 absente, 1 presente, 2 presente mais n'enregistre pas : firmware >= 2.85, serveur >= 6.72.0), `lost`, `camfail`, `rssi`, `reset`, `ae`, `wb`.
 
 Codes de reponse upload galerie :
 - `HTTP 200` : photo acceptee dans la galerie, ou deja recue (meme `X-Capture-Seq` et meme `X-Captured-At`, serveur >= 6.71.0 ; `202` si elle etait partie en corbeille).
