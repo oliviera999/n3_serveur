@@ -4,6 +4,8 @@
 
 {% block meta_description %}Compteur recyclage plastique des bouteilles recyclées — suivi en temps réel (poisson glouton).{% endblock %}
 
+{% block wrapper_class %} data-page{% endblock %}
+
 {% block head_css %}
     <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
@@ -30,12 +32,6 @@
     } %}
 
     <article class="post featured">
-        {% include 'partials/_filter_health_row.twig' with {
-            form_id: 'pglFilterForm',
-            data_config: { form_action: '/pgl' },
-            show_filter_form: false
-        } %}
-
         <div class="section-header alt-section-title-full" data-aos="fade-up">
             <i class="fas fa-recycle"></i>
             <h3>Suivi temps réel</h3>
@@ -55,6 +51,12 @@
                 <div id="chart-cumulative" class="n3-chart-main"></div>
             </div>
         </div>
+
+        {% include 'partials/_filter_health_row.twig' with {
+            form_id: 'pglFilterForm',
+            data_config: { form_action: '/pgl' },
+            show_filter_form: false
+        } %}
     </article>
 {% endblock %}
 

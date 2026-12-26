@@ -109,6 +109,54 @@
 }
 
 /* Hero : défini dans realtime-styles.css (style unifié aquaponie/MSP/N3PP) */
+/* Pages de données : en-tête resserré pour que les premières valeurs tiennent dans l'écran d'arrivée. */
+.data-page #header { height: 9.25rem; padding-bottom: 4.75rem; } /* 4rem recouverts par le menu */
+.data-page #header .logo { padding: 0.6rem 1.1rem; border-width: 3px !important; }
+.data-page #main > header.major { padding: 1.5rem 2rem 0.75rem; margin: 0; }
+.data-page .hero-data .hero-data-title { font-size: clamp(1.6rem, 3.4vw, 2.5rem); margin: 0 0 0.35rem; }
+.data-page .hero-data p { margin: 0 0 0.35rem; line-height: 1.5; }
+.data-page #main > .post { padding-top: 1.25rem; }
+.data-page #main > .post header.major { margin: 0 0 1rem; }
+.data-page #main > .post header.major > h1 { font-size: clamp(1.6rem, 3.4vw, 2.5rem); margin: 0 0 0.35rem; }
+
+.data-page #main > .data-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 2rem;
+}
+.data-toolbar > * { margin: 0 !important; padding: 0 !important; }
+.period-bar {
+    max-width: 44rem; /* laisse la place d'« Affichage » sur la même ligne */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.75rem;
+}
+.period-bar-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+.period-bar-links a { display: inline-block; padding: 0.3rem 0; font-size: 0.9rem; line-height: 1.4; }
+.period-bar-dates { flex-basis: 100%; margin: 0; text-align: center; font-size: 0.9rem; line-height: 1.4; color: var(--text-secondary); }
+#periode { scroll-margin-top: 1rem; }
+
+/* Menu mobile : logo à gauche, à hauteur des boutons fixes (état, thème, menu). */
+@media (max-width: 980px) {
+    .data-page #header { height: 4.5rem; padding: 0 0 0.75rem 1rem; align-items: flex-start; }
+}
+
+@media (max-width: 736px) {
+    .data-page #header .logo { font-size: 1.25rem; padding: 0.4rem 0.8rem; }
+    .data-page #main > header.major { padding: 1rem 1rem 0.5rem; }
+    .data-page #main > .data-toolbar { padding: 0.6rem 0.75rem; }
+    .data-toolbar .rpi-device-selector { justify-content: center; text-align: center; }
+    .data-page #main > .post { padding-top: 1rem; }
+    .data-toolbar .preset-selector-label { font-size: 0.9rem; }
+    .period-bar .preset-selector-pills { gap: 0.3rem; }
+    .period-bar .preset-pill { padding: 0.3rem 0.6rem; }
+}
+
 /* Réduit l'espace excessif au-dessus du contenu sur les pages données */
 .modern-header + article.post.featured {
     padding-top: 2.5rem;
@@ -991,9 +1039,10 @@ button.quick-filter-btn.active {
 
 /* Datetime grid (tide_stats formulaire) */
 .datetime-grid {
+    width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
     margin-bottom: 20px;
     justify-items: center;
     align-items: start;
@@ -1087,7 +1136,7 @@ button.quick-filter-btn.active {
     .stat-card { padding: 14px; }
     .stat-card-value { font-size: 1.3em; }
     .filter-section form { flex-direction: column; }
-    .datetime-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .datetime-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .datetime-field input { width: 100%; min-width: 0; }
     .datetime-field { max-width: 100%; }
     .period-info-stats { gap: 10px; }

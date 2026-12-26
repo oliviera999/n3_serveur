@@ -481,7 +481,7 @@ body.is-preload #wrapper.fade-in::before {
 /* Boutons « Afficher les mesures » et « Télécharger CSV » : toujours sur la même ligne, toutes pages */
 .action-buttons {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 12px;
@@ -1178,6 +1178,7 @@ body.is-preload #wrapper.fade-in::before {
 }
 
 .live-control-label {
+    white-space: nowrap;
     font-size: 0.85em;
     color: #666;
     font-weight: 500;

@@ -9,6 +9,8 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
+{% block wrapper_class %} data-page{% endblock %}
+
 {% block head_css %}
     <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
     <link rel="stylesheet" href="{{ base_path }}/assets/css/display-presets.css?v={{ version|default('')|url_encode }}" />
@@ -37,12 +39,14 @@
         hero_icon_right: data_config.hero_icon_right|default(''),
         hero_subtitle: data_config.hero_subtitle,
         hero_more_url: data_config.hero_more_url|default(''),
-        hero_more_label: data_config.hero_more_label|default(''),
-        hero_synthesis: '📊 Synthèse du ' ~ start_date|localdt('d/m/Y H:i') ~ ' au ' ~ end_date|localdt('d/m/Y H:i') ~ ' — ' ~ measure_count ~ ' mesures — ' ~ duration_str
+        hero_more_label: data_config.hero_more_label|default('')
     } %}
 
-    {% block before_presets %}{% endblock %}
-    {% include 'partials/_preset_selector.twig' %}
+    <div class="data-toolbar">
+        {% block before_presets %}{% endblock %}
+        {% include 'partials/_period_nav.twig' %}
+        {% include 'partials/_preset_selector.twig' %}
+    </div>
 
     {% set has_data = latest or measure_count > 0 %}
     <article class="post featured" data-preset="{{ preset.slug }}">
@@ -63,8 +67,6 @@
 
 {% block scripts %}
     {% include 'partials/_live_badge.twig' %}
-    {% include 'partials/_set_period_js.twig' with { form_id: data_config.form_id } %}
-    <script src="{{ base_path }}/assets/js/period-nav.js?v={{ version|default('')|url_encode }}" defer></script>
     <script src="{{ base_path }}/assets/js/preset-selector.js?v={{ version|default('')|url_encode }}" defer></script>
 
     {% if measure_count > 0 and layout.charts|length > 0 %}
@@ -77,7 +79,9 @@
     <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
     <script src="{{ base_path }}/assets/js/chart-updater-generic.js?v={{ version|default('')|url_encode }}"></script>
     <script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
-    {% if measure_count > 0 and layout.charts|length > 0 %}
+    {# Période passée ou dates choisies : les nouvelles mesures ne s'ajoutent pas aux graphiques. #}
+    {% set shows_latest = period_nav.offset|default(0) == 0 and period_nav.mode|default('default') != 'explicit' and request_method|default('GET') != 'POST' %}
+    {% if shows_latest and measure_count > 0 and layout.charts|length > 0 %}
     {% include 'partials/_chart_init_js.twig' with {
         chart_ids_json: chart_ids_json,
         chart_debug: true,

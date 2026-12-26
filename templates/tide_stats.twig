@@ -2,6 +2,8 @@
 
 {% block title %}Statistiques marée – Aquaponie{% endblock %}
 
+{% block wrapper_class %} data-page{% endblock %}
+
 {% block head_css %}
     <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
@@ -32,6 +34,14 @@
             <div class="info-banner-value">
                 Du {{ start_date|localdt('d/m/Y H:i:s') }} au {{ end_date|localdt('d/m/Y H:i:s') }}
             </div>
+        </div>
+        <div class="quick-filters" role="group" aria-label="Choix de la période">
+            <button type="button" class="quick-filter-btn" onclick="setPeriod(1, 'hours')">1 heure</button>
+            <button type="button" class="quick-filter-btn" onclick="setPeriod(6, 'hours')">6 heures</button>
+            <button type="button" class="quick-filter-btn" onclick="setPeriod(1, 'days')">1 jour</button>
+            <button type="button" class="quick-filter-btn" onclick="setPeriod(7, 'days')">1 semaine</button>
+            <button type="button" class="quick-filter-btn" onclick="setPeriod(30, 'days')">1 mois</button>
+            <a href="#periode">Choisir les dates</a>
         </div>
         <p class="tide-stats-definitions"><strong>Définitions :</strong> <em>Marnage</em> = amplitude de variation du niveau d'eau sur un cycle (distance max − min, en cm). <em>DiffMaree</em> = variation de la distance capteur → surface de l'aquarium sur une fenêtre temporelle (mm, valeur brute firmware) ; positif = eau qui monte.</p>
 
@@ -178,29 +188,10 @@
         <!-- Section Filtrage -->
         <div class="section-header" data-aos="fade-up">
             <i class="fas fa-filter"></i>
-            <h3>Choisir une autre période</h3>
+            <h3 id="periode">Choisir les dates</h3>
         </div>
 
         <div class="filter-section" data-aos="fade-up">
-            <!-- Filtres rapides (chart-helpers.js setPeriod attend start_datetime / end_datetime) -->
-            <div class="quick-filters">
-                <button type="button" class="quick-filter-btn" onclick="setPeriod(1, 'hours')">
-                    <i class="far fa-clock"></i> 1 heure
-                </button>
-                <button type="button" class="quick-filter-btn" onclick="setPeriod(6, 'hours')">
-                    <i class="far fa-clock"></i> 6 heures
-                </button>
-                <button type="button" class="quick-filter-btn" onclick="setPeriod(1, 'days')">
-                    <i class="far fa-calendar"></i> 1 jour
-                </button>
-                <button type="button" class="quick-filter-btn" onclick="setPeriod(7, 'days')">
-                    <i class="far fa-calendar-alt"></i> 1 semaine
-                </button>
-                <button type="button" class="quick-filter-btn" onclick="setPeriod(30, 'days')">
-                    <i class="far fa-calendar-alt"></i> 1 mois
-                </button>
-            </div>
-
             <form method="POST" id="tideStatsFilterForm">
                 {{ csrf_field|raw }}
                 <div class="datetime-grid">

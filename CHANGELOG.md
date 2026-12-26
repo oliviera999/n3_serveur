@@ -11,6 +11,20 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.75.0] - 2026-12-26
+
+### Améliorations — Lecture des données, lot 3 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Première mesure visible dès l'arrivée** sur les pages de suivi (aquaponie, potager, élevage, énergie, Raspberry,
+  Poissonglouton) : bandeau, titre et marges resserrés. Poissonglouton affiche ses compteurs avant l'état du système.
+- **Choix de la période au-dessus des graphiques** : 1 h à 30 j, « Avant » / « Après », dates affichées. Simples liens,
+  qui fonctionnent sans JavaScript et conservent l'affichage et le Raspberry choisis. Les durées partent de la dernière
+  mesure reçue, et non de l'heure actuelle : un module arrêté montre ses dernières données au lieu d'une page vide.
+  « Choisir les dates » mène au formulaire, resté en bas de page avec l'export CSV. Même principe sur `/tide-stats`.
+- **Période passée** : les mesures reçues en direct ne s'ajoutent plus à son graphique ; les cartes gardent la dernière valeur.
+- **Filtre de période** : boutons, dates et « Intervalle » ne sont plus coupés, sur ordinateur comme sur téléphone.
+- **Connexion** : texte du bouton en blanc (contraste oublié au lot 2).
+- Retirés : `period-nav.js` et `_set_period_js.twig`, devenus inutiles. Tests : `UiAuditLot3Test`.
+
 ## [6.74.0] - 2026-12-26
 
 ### Améliorations — Interface, lot 2 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)

@@ -181,59 +181,6 @@
 .mode-badge-historical { background: rgba(0, 139, 116, 0.12); color: var(--accent-primary, #007561); }
 .mode-badge-live { background: rgba(255, 99, 0, 0.14); color: var(--accent-secondary, #C24B00); }
 
-/* Filtre personnalisé (formulaire) */
-.custom-filter { margin-top: 1rem; }
-.custom-filter-title {
-    font-weight: 600;
-    color: #2c3e50;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.datetime-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    justify-items: center;
-    align-items: start;
-}
-@media (max-width: 600px) { .datetime-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.datetime-field {
-    width: 100%;
-    max-width: 320px;
-    margin: 0 auto;
-}
-.datetime-field label {
-    display: block;
-    margin-bottom: 4px;
-    text-align: center;
-}
-.datetime-field input {
-    width: 100%;
-}
-.action-buttons {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 12px;
-    min-width: 0;
-}
-.action-buttons button { max-width: 100%; }
-@media (max-width: 736px) {
-    .action-buttons {
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    .action-buttons button {
-        width: 100%;
-        justify-content: center;
-        white-space: normal;
-    }
-}
-
 /* ----- CHART STOCK WRAPPER ----- */
 /* Hauteurs alignées sur aquaponie-chart-layout.js chartHeight('eau').
    La vue alt (.alt-chart-column) réinitialise à 0 car le JS gère la hauteur. */

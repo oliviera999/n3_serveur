@@ -1,75 +1,57 @@
 {#
-    Navigation par fenêtre temporelle côté serveur (longues périodes).
-    Rétro-compatible : si `period_nav` n'est pas défini, ce bloc ne rend rien
-    et la page conserve son comportement historique.
+    Choix de la période, au-dessus des graphiques des pages de suivi.
+    Simples liens GET, sans JavaScript : `?window=6h` affiche les 6 dernières heures mesurées,
+    `&offset=1` la fenêtre précédente. L'affichage choisi (`preset`) et le Raspberry (`device`) sont conservés.
 
-    Paramètres attendus dans le contexte :
+    Contexte attendu :
       - period_nav : tableau renvoyé par DateRangeExtractor::resolveDataWindow()
-        { mode, window, offset, has_prev, has_next }
-
-    Le rechargement effectif est piloté par public/assets/js/period-nav.js,
-    qui construit l'URL ?window=&offset= (ou ?from=&to=) et navigue. Les liens
-    portent une URL de repli fonctionnelle sans JavaScript (dégradation propre).
+      - request_method, start_date, end_date, measure_count
+      - requested_preset, rpi_device, layout (optionnels)
 #}
 {% if period_nav is defined and period_nav %}
-{# Liens en query-string relative : résolus par le navigateur contre l'URL courante,
-   donc aucune dépendance à un chemin serveur. period-nav.js peut surcharger. #}
-{% set _pn_window = period_nav.window|default('') %}
-<style>
-.period-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.75rem;margin:1rem 0;}
-.period-nav-arrows{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;}
-.period-nav-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .8rem;border-radius:6px;background:rgba(255,255,255,.08);color:inherit;text-decoration:none;font-size:.9em;transition:background .15s ease;}
-.period-nav-btn:hover{background:rgba(255,255,255,.18);}
-.period-nav-btn.is-disabled{opacity:.4;pointer-events:none;cursor:default;}
-.period-nav-window-select{padding:.45rem .6rem;border-radius:6px;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.2);font-size:.9em;}
-.period-nav-reset{display:inline-flex;align-items:center;gap:.35rem;font-size:.85em;text-decoration:none;opacity:.85;}
-.period-nav-reset:hover{opacity:1;}
-</style>
-<div class="period-nav" id="period-nav"
-     data-period-mode="{{ period_nav.mode }}"
-     data-period-window="{{ _pn_window }}"
-     data-period-offset="{{ period_nav.offset|default(0) }}"
-     role="navigation"
-     aria-label="Navigation par fenêtre temporelle">
-
-    <div class="period-nav-arrows">
-        {# Fenêtre précédente (plus ancienne) #}
-        <a class="period-nav-btn period-nav-prev{{ period_nav.has_prev ? '' : ' is-disabled' }}"
-           data-period-nav="prev"
-           {% if not period_nav.has_prev %}aria-disabled="true" tabindex="-1"{% endif %}
-           href="{% if period_nav.has_prev and _pn_window %}?window={{ _pn_window }}&amp;offset={{ period_nav.prev_offset|default(period_nav.offset + 1) }}{% else %}#{% endif %}"
-           title="Période précédente (plus ancienne)">
-            <i class="fas fa-chevron-left"></i>
-            <span>Période précédente</span>
-        </a>
-
-        {# Sélecteur de durée de fenêtre #}
-        <select class="period-nav-window-select" id="period-nav-window" aria-label="Durée de la fenêtre">
-            <option value="">— Naviguer par fenêtre —</option>
-            <option value="1h"{{ _pn_window == '1h' ? ' selected' : '' }}>Fenêtres de 1 heure</option>
-            <option value="3h"{{ _pn_window == '3h' ? ' selected' : '' }}>Fenêtres de 3 heures</option>
-            <option value="6h"{{ _pn_window == '6h' ? ' selected' : '' }}>Fenêtres de 6 heures</option>
-            <option value="12h"{{ _pn_window == '12h' ? ' selected' : '' }}>Fenêtres de 12 heures</option>
-            <option value="1d"{{ _pn_window == '1d' ? ' selected' : '' }}>Fenêtres de 1 jour</option>
-            <option value="7d"{{ _pn_window == '7d' ? ' selected' : '' }}>Fenêtres de 1 semaine</option>
-            <option value="30d"{{ _pn_window == '30d' ? ' selected' : '' }}>Fenêtres de 1 mois</option>
-        </select>
-
-        {# Fenêtre suivante (plus récente) #}
-        <a class="period-nav-btn period-nav-next{{ period_nav.has_next ? '' : ' is-disabled' }}"
-           data-period-nav="next"
-           {% if not period_nav.has_next %}aria-disabled="true" tabindex="-1"{% endif %}
-           href="{% if period_nav.has_next and _pn_window %}?window={{ _pn_window }}&amp;offset={{ period_nav.next_offset|default(0) }}{% else %}#{% endif %}"
-           title="Période suivante (plus récente)">
-            <span>Période suivante</span>
-            <i class="fas fa-chevron-right"></i>
-        </a>
+{% set _windows = [
+    { token: '1h', label: '1 h', seconds: 3600, title: 'La dernière heure mesurée' },
+    { token: '3h', label: '3 h', seconds: 10800, title: 'Les 3 dernières heures mesurées' },
+    { token: '6h', label: '6 h', seconds: 21600, title: 'Les 6 dernières heures mesurées' },
+    { token: '12h', label: '12 h', seconds: 43200, title: 'Les 12 dernières heures mesurées' },
+    { token: '1d', label: '1 j', seconds: 86400, title: 'Les dernières 24 heures mesurées' },
+    { token: '7d', label: '7 j', seconds: 604800, title: 'Les 7 derniers jours mesurés' },
+    { token: '30d', label: '30 j', seconds: 2592000, title: 'Les 30 derniers jours mesurés' },
+] %}
+{% set _keep = (requested_preset|default('') ? '&preset=' ~ requested_preset|url_encode : '')
+    ~ (rpi_device is defined and rpi_device ? '&device=' ~ rpi_device.key|url_encode : '') %}
+{% set _custom_dates = request_method|default('GET') == 'POST' and period_nav.mode == 'default' %}
+{# Fenêtre affichée : celle de l'URL, sinon celle qui a la largeur de la période par défaut. #}
+{% set _window = period_nav.window|default('') %}
+{% if period_nav.mode == 'default' and not _custom_dates %}
+    {% for w in _windows|filter(w => w.seconds == period_nav.width_seconds|default(0)) %}{% set _window = w.token %}{% endfor %}
+{% endif %}
+{% set _offset = period_nav.offset|default(0) %}
+<nav class="period-bar" aria-label="Choix de la période">
+    <span class="preset-selector-label"><i class="far fa-clock" aria-hidden="true"></i> Période :</span>
+    <div class="preset-selector-pills">
+        {% for w in _windows %}
+            <a href="{{ '?window=' ~ w.token ~ _keep }}" class="preset-pill{{ w.token == _window ? ' is-active' : '' }}" title="{{ w.title }}"{% if w.token == _window %} aria-current="true"{% endif %}>{{ w.label }}</a>
+        {% endfor %}
     </div>
-
-    {% if period_nav.mode != 'default' %}
-    <a class="period-nav-reset" data-period-nav="reset" href="?" title="Revenir à la période courante">
-        <i class="fas fa-rotate-left"></i> Période courante
-    </a>
-    {% endif %}
-</div>
+    <div class="period-bar-links">
+        {% if _window and period_nav.has_prev %}
+            <a href="{{ '?window=' ~ _window ~ '&offset=' ~ (_offset + 1) ~ _keep }}"><i class="fas fa-chevron-left" aria-hidden="true"></i> Avant</a>
+        {% endif %}
+        {% if _window and period_nav.has_next %}
+            <a href="{{ '?window=' ~ _window ~ '&offset=' ~ (_offset - 1) ~ _keep }}">Après <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if layout is defined and layout.blocks|filter(b => b.type == 'filter_health')|length > 0 %}
+            <a href="#periode">Choisir les dates</a>
+        {% endif %}
+        {% if period_nav.mode != 'default' or _custom_dates %}
+            <a href="{{ '?' ~ _keep|trim('&', 'left') }}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Revenir à la période courante</a>
+        {% endif %}
+    </div>
+    <p class="period-bar-dates">
+        Du {{ start_date|localdt('d/m/Y H:i') }}
+        au {{ end_date|localdt('d/m/Y H:i') }}
+        {% if measure_count == 0 %}<strong>Aucune mesure sur cette période.</strong>{% endif %}
+    </p>
+</nav>
 {% endif %}
