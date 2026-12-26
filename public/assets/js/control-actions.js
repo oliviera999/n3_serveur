@@ -116,6 +116,20 @@ class ControlActions {
             return;
         }
 
+        if (!element.checked && element.dataset.confirmOff && typeof window.confirmModal === 'function') {
+            element.checked = true;
+            window.confirmModal({
+                title: 'Arrêter la pompe aquarium ?',
+                message: element.dataset.confirmOff,
+                confirmLabel: 'Arrêter la pompe',
+                onConfirm: () => {
+                    element.checked = false;
+                    this.enqueueAction(() => this.sendToggleRequest(payload, element));
+                }
+            });
+            return;
+        }
+
         this.enqueueAction(() => this.sendToggleRequest(payload, element));
     }
 
@@ -125,6 +139,8 @@ class ControlActions {
      * Le firmware rattrape un repas par poll ; aucun acquittement GPIO→0 n'est attendu.
      * Recliquer redemande un repas : on ne garde donc PAS de verrou persistant, seulement
      * un anti-double-clic pendant que la requête est en vol.
+     * La commande n'est JAMAIS renvoyée d'office : si seule la réponse s'est perdue, chaque
+     * renvoi ajouterait un repas. Dans ce cas on relit le compteur pour dire ce qu'il en est.
      */
     triggerManualFeed(button) {
         if (!(button instanceof HTMLButtonElement)) {
@@ -155,20 +171,39 @@ class ControlActions {
         card?.classList.remove('is-success', 'is-error');
         card?.classList.add('is-updating');
 
+        let rejected = false;
         try {
-            const response = await fetchWithRetry(endpoint, {
-                method: 'POST',
-                headers: this.buildJsonHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({ id: outputId, gpio }),
-            });
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Trigger HTTP ${response.status}: ${errorText}`);
+            const counterBefore = await this.readFeedCounter(gpio);
+            let counter = null;
+            try {
+                const response = await fetchWithRetry(endpoint, {
+                    method: 'POST',
+                    headers: this.buildJsonHeaders(),
+                    credentials: 'include',
+                    body: JSON.stringify({ id: outputId, gpio }),
+                }, { retries: 1 });
+                if (!response.ok) {
+                    rejected = response.status < 500;
+                    const errorText = await response.text();
+                    throw new Error(`Trigger HTTP ${response.status}: ${errorText}`);
+                }
+                const data = await response.json().catch(() => ({}));
+                counter = data?.counter ?? data?.data?.counter ?? null;
+            } catch (sendError) {
+                if (rejected) {
+                    throw sendError;
+                }
+                // Réponse perdue ou erreur serveur : le repas a peut-être été compté quand même.
+                const counterAfter = await this.readFeedCounter(gpio);
+                if (counterBefore === null || counterAfter === null) {
+                    sendError.feedUncertain = true;
+                    throw sendError;
+                }
+                if (counterAfter <= counterBefore) {
+                    throw sendError;
+                }
+                counter = counterAfter;
             }
-
-            const data = await response.json().catch(() => ({}));
-            const counter = data?.counter ?? data?.data?.counter ?? null;
 
             this.updateFeedCounter(gpio, counter);
             this.flashFeedRequested(card);
@@ -189,12 +224,38 @@ class ControlActions {
             card?.classList.add('is-error');
             setTimeout(() => card?.classList.remove('is-error'), 2500);
             if (window.toastManager) {
-                window.toastManager.showError('Échec — réessayer', 5000);
+                if (error.feedUncertain) {
+                    window.toastManager.showWarning('Pas de réponse : le repas a peut-être été demandé. Vérifiez le compteur avant de réessayer.', 9000);
+                } else {
+                    window.toastManager.showError('Repas non demandé — réessayer', 5000);
+                }
             }
         } finally {
             button.disabled = false;
             card?.classList.remove('is-updating');
             this.inFlight.delete(controlKey);
+        }
+    }
+
+    /**
+     * Compteur de repas enregistré par le serveur, ou null s'il est injoignable.
+     * @returns {Promise<number|null>}
+     */
+    async readFeedCounter(gpio) {
+        try {
+            const response = await fetch(`${this.apiBase}/state?fresh=1`, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'include',
+                cache: 'no-store',
+                signal: AbortSignal.timeout(4000),
+            });
+            if (!response.ok) {
+                return null;
+            }
+            const counter = parseInt((await response.json())?.[String(gpio)], 10);
+            return Number.isNaN(counter) ? null : counter;
+        } catch (error) {
+            return null;
         }
     }
 
@@ -250,7 +311,24 @@ class ControlActions {
             console.warn('[ControlActions] Mode de forçage pompe invalide');
             return;
         }
-        this.enqueueAction(() => this.sendPumpForceRequest({ gpio, id, state: mode }, element));
+        const send = () => this.enqueueAction(() => this.sendPumpForceRequest({ gpio, id, state: mode }, element));
+
+        if (mode === 2 && element.dataset.confirmOff && typeof window.confirmModal === 'function') {
+            // Mode en vigueur rétabli dans la liste tant que l'arrêt n'est pas confirmé.
+            element.value = element.closest('.action-card')?.getAttribute('data-state') || '0';
+            window.confirmModal({
+                title: 'Forcer l\'arrêt de la pompe aquarium ?',
+                message: element.dataset.confirmOff,
+                confirmLabel: 'Forcer OFF',
+                onConfirm: () => {
+                    element.value = '2';
+                    send();
+                }
+            });
+            return;
+        }
+
+        send();
     }
 
     enqueueAction(action) {
@@ -460,7 +538,7 @@ class ControlActions {
         const statusLabel = card.querySelector('[data-state-label]');
         if (statusLabel) {
             statusLabel.textContent = isActive ? 'Activé' : 'Désactivé';
-            statusLabel.style.color = isActive ? '#27ae60' : '#7f8c8d';
+            statusLabel.style.color = isActive ? 'var(--status-success-text)' : 'var(--text-secondary)';
             statusLabel.style.fontWeight = isActive ? '600' : '400';
         }
 

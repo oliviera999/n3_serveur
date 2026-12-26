@@ -2,8 +2,8 @@
 
 Date : 26/12/2026 — version auditée : 6.72.1.
 
-**Suivi** : lot 1 (constats 1 à 7, 13, 14, 15, 20) corrigé en 6.73.0. Les lignes et numéros de code cités ci-dessous
-sont ceux de la 6.72.1.
+**Suivi** : lot 1 (constats 1 à 7, 13, 14, 15, 20) corrigé en 6.73.0 ; lot 2 (9, 16, 17, 18, repas en double) et constat 8 (axe inversé) en 6.74.0.
+Les lignes et numéros de code cités ci-dessous sont ceux de la 6.72.1.
 
 ## 1. Méthode et limites
 
@@ -69,7 +69,7 @@ position absolue des interrupteurs du menu sans la classe `page-nav-cb`.
 - Boutons à texte trop bas (« Vérifier OTA », « Enregistrer » de l'éditeur, « Vider le cache ») : la hauteur de ligne du
   thème s'ajoute aux marges propres du bouton.
 - Nourrissage : `fetchWithRetry` renvoie la commande jusqu'à 3 fois en cas d'erreur. Si le serveur l'a enregistrée mais
-  que la réponse se perd, plusieurs repas peuvent partir pour un seul appui. À vérifier avec le lot 2.
+  que la réponse se perd, plusieurs repas peuvent partir pour un seul appui. Corrigé en 6.74.0.
 
 ## 5. Points solides
 
@@ -81,8 +81,8 @@ position absolue des interrupteurs du menu sans la classe `page-nav-cb`.
 ## 6. Ordre de correction proposé
 
 1. **Lot 1 — réparer** (fait, 6.73.0) : 1 à 7, 13, 14, 15, 20. Corrections courtes, sans choix de conception.
-2. **Lot 2 — accessibilité et sécurité des commandes** : 9, 16, 17, 18.
-3. **Lot 3 — lecture des données** : 8 (choix à faire), 10, 11, et le filtre de période.
+2. **Lot 2 — accessibilité et sécurité des commandes** (fait, 6.74.0) : 9, 16, 17, 18, et les repas en double.
+3. **Lot 3 — lecture des données** : 8 (fait, 6.74.0 : axe inversé), 10, 11, et le filtre de période.
 4. **Lot 4 — administration** : 12, 19, dialogues unifiés.
 
 Garde-fou conseillé : un test de rendu de chaque page protégée (statut 200) aurait détecté le constat 7.

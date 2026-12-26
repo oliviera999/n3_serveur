@@ -36,7 +36,7 @@
                 {# Raspberry : pas d'entrée de menu par Pi (une seule « Raspberry », 6.69.0). #}
                 {% if device.page_key and not (device.family|default('') == 'rpi' and device.page_key starts with 'rpi-' and device.page_key not in ['rpi-test']) %}
                 <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                    <input type="checkbox" class="page-nav-cb" data-page-key="{{ device.page_key }}" data-page-label="{{ device.label }}" data-page-url="{{ base_path|default('') }}{{ device.page_url }}">
+                    <input type="checkbox" class="page-nav-cb" aria-label="Afficher « {{ device.label }} » dans le menu" data-page-key="{{ device.page_key }}" data-page-label="{{ device.label }}" data-page-url="{{ base_path|default('') }}{{ device.page_url }}">
                     <span class="page-nav-slider"></span>
                 </label>
                 {% endif %}
@@ -56,9 +56,9 @@
             <div class="hint">
                 Comparaison des contrats <code>contracts/*.json</code> avec les PostDataController et GpioMap.
                 Résumé :
-                <strong style="color:#2e7d32;">{{ contract_alignment_summary.ok|default(0) }} ok</strong> ·
-                <strong style="color:#ef6c00;">{{ contract_alignment_summary.warn|default(0) }} warn</strong> ·
-                <strong style="color:#c62828;">{{ contract_alignment_summary.error|default(0) }} error</strong>
+                <strong style="color:var(--status-success-text);">{{ contract_alignment_summary.ok|default(0) }} ok</strong> ·
+                <strong style="color:var(--status-warning-text);">{{ contract_alignment_summary.warn|default(0) }} warn</strong> ·
+                <strong style="color:var(--status-error-text);">{{ contract_alignment_summary.error|default(0) }} error</strong>
                 — API <code>/admin/api/contract-alignment</code>
             </div>
             <div class="live-grid" style="margin-top:12px;">
@@ -126,7 +126,7 @@
             <div class="hint" style="margin-top:8px;">Réservé aux administrateurs.</div>
             {% endif %}
 
-            <div style="margin-top:16px;overflow-x:auto;">
+            <div style="margin-top:16px;overflow-x:auto;" role="region" tabindex="0" aria-label="Appareils enregistrés">
                 <table style="width:100%;border-collapse:collapse;font-size:13px;">
                     <thead>
                         <tr style="text-align:left;border-bottom:1px solid #ddd;">
@@ -207,14 +207,14 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/" class="link-card"><i class="fas fa-home"></i><span class="label">Accueil</span><div class="hint">Page d'accueil du portail</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="home" data-page-label="Accueil" data-page-url="{{ base_path|default('') }}/">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Accueil » dans le menu" data-page-key="home" data-page-label="Accueil" data-page-url="{{ base_path|default('') }}/">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery" class="link-card"><i class="fas fa-images"></i><span class="label">Galeries</span><div class="hint">Portail des galeries photo</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery" data-page-label="Galeries" data-page-url="{{ base_path|default('') }}/gallery">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Galeries » dans le menu" data-page-key="gallery" data-page-label="Galeries" data-page-url="{{ base_path|default('') }}/gallery">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -228,7 +228,7 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/pgl" class="link-card"><i class="fas fa-recycle"></i><span class="label">Compteur de recyclage</span><div class="hint">Poissonglouton — statistiques de recyclage plastique</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="pgl" data-page-label="Poissonglouton" data-page-url="{{ base_path|default('') }}/pgl">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Poissonglouton » dans le menu" data-page-key="pgl" data-page-label="Poissonglouton" data-page-url="{{ base_path|default('') }}/pgl">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -242,63 +242,63 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie" class="link-card"><i class="fas fa-chart-area"></i><span class="label">Vue principale (prod)</span><div class="hint">Vue paysage</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquaponie" data-page-label="Aquaponie" data-page-url="{{ base_path|default('') }}/aquaponie">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquaponie » dans le menu" data-page-key="aquaponie" data-page-label="Aquaponie" data-page-url="{{ base_path|default('') }}/aquaponie">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Vue principale (test)</span><div class="hint">Environnement test WROOM</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquaponie-test" data-page-label="Aquaponie test" data-page-url="{{ base_path|default('') }}/aquaponie-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquaponie test » dans le menu" data-page-key="aquaponie-test" data-page-label="Aquaponie test" data-page-url="{{ base_path|default('') }}/aquaponie-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie-alt" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Vue classique (prod)</span><div class="hint">Vue alternative</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquaponie-alt" data-page-label="Aquaponie alt" data-page-url="{{ base_path|default('') }}/aquaponie-alt">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquaponie alt » dans le menu" data-page-key="aquaponie-alt" data-page-label="Aquaponie alt" data-page-url="{{ base_path|default('') }}/aquaponie-alt">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie-control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle (prod)</span><div class="hint">Pompes, chauffage, lumière</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquaponie-control" data-page-label="Ctrl aquaponie" data-page-url="{{ base_path|default('') }}/aquaponie-control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl aquaponie » dans le menu" data-page-key="aquaponie-control" data-page-label="Ctrl aquaponie" data-page-url="{{ base_path|default('') }}/aquaponie-control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/dashboard" class="link-card"><i class="fas fa-tachometer-alt"></i><span class="label">Dashboard (prod)</span><div class="hint">Capteurs FFP3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="dashboard" data-page-label="Dashboard" data-page-url="{{ base_path|default('') }}/dashboard">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Dashboard » dans le menu" data-page-key="dashboard" data-page-label="Dashboard" data-page-url="{{ base_path|default('') }}/dashboard">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/tide-stats" class="link-card"><i class="fas fa-water"></i><span class="label">Statistiques marées (prod)</span><div class="hint">Analyse des marées</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="tide-stats" data-page-label="Marées" data-page-url="{{ base_path|default('') }}/tide-stats">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Marées » dans le menu" data-page-key="tide-stats" data-page-label="Marées" data-page-url="{{ base_path|default('') }}/tide-stats">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie-control-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Contrôle (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquaponie-control-test" data-page-label="Ctrl FFP3 test" data-page-url="{{ base_path|default('') }}/aquaponie-control-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl FFP3 test » dans le menu" data-page-key="aquaponie-control-test" data-page-label="Ctrl FFP3 test" data-page-url="{{ base_path|default('') }}/aquaponie-control-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/dashboard-test" class="link-card"><i class="fas fa-tachometer-alt"></i><span class="label">Dashboard (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="dashboard-test" data-page-label="Dashboard test" data-page-url="{{ base_path|default('') }}/dashboard-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Dashboard test » dans le menu" data-page-key="dashboard-test" data-page-label="Dashboard test" data-page-url="{{ base_path|default('') }}/dashboard-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/tide-stats-test" class="link-card"><i class="fas fa-water"></i><span class="label">Statistiques marées (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="tide-stats-test" data-page-label="Marées test" data-page-url="{{ base_path|default('') }}/tide-stats-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Marées test » dans le menu" data-page-key="tide-stats-test" data-page-label="Marées test" data-page-url="{{ base_path|default('') }}/tide-stats-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -312,70 +312,70 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile" class="link-card"><i class="fas fa-chart-area"></i><span class="label">Vue principale (prod S3)</span><div class="hint">Vue paysage – board S3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquamobile" data-page-label="Aquamobile" data-page-url="{{ base_path|default('') }}/aquamobile">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquamobile » dans le menu" data-page-key="aquamobile" data-page-label="Aquamobile" data-page-url="{{ base_path|default('') }}/aquamobile">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile-alt" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Vue classique (prod S3)</span><div class="hint">Vue alternative – board S3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquamobile-alt" data-page-label="Aquamobile alt" data-page-url="{{ base_path|default('') }}/aquamobile-alt">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquamobile alt » dans le menu" data-page-key="aquamobile-alt" data-page-label="Aquamobile alt" data-page-url="{{ base_path|default('') }}/aquamobile-alt">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile-control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle (prod S3)</span><div class="hint">Board S3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquamobile-control" data-page-label="Ctrl S3" data-page-url="{{ base_path|default('') }}/aquamobile-control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl S3 » dans le menu" data-page-key="aquamobile-control" data-page-label="Ctrl S3" data-page-url="{{ base_path|default('') }}/aquamobile-control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/dashboard3" class="link-card"><i class="fas fa-tachometer-alt"></i><span class="label">Dashboard (prod S3)</span><div class="hint">Capteurs board S3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="dashboard3" data-page-label="Dashboard S3" data-page-url="{{ base_path|default('') }}/dashboard3">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Dashboard S3 » dans le menu" data-page-key="dashboard3" data-page-label="Dashboard S3" data-page-url="{{ base_path|default('') }}/dashboard3">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/tide-stats3" class="link-card"><i class="fas fa-water"></i><span class="label">Statistiques marées (prod S3)</span><div class="hint">Analyse des marées S3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="tide-stats3" data-page-label="Marées S3" data-page-url="{{ base_path|default('') }}/tide-stats3">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Marées S3 » dans le menu" data-page-key="tide-stats3" data-page-label="Marées S3" data-page-url="{{ base_path|default('') }}/tide-stats3">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Vue principale (test3)</span><div class="hint">Environnement test3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquamobile-test" data-page-label="Aquamobile test" data-page-url="{{ base_path|default('') }}/aquamobile-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquamobile test » dans le menu" data-page-key="aquamobile-test" data-page-label="Aquamobile test" data-page-url="{{ base_path|default('') }}/aquamobile-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile-alt-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Vue classique (test3)</span><div class="hint">Environnement test3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquamobile-alt-test" data-page-label="Aquamobile alt test" data-page-url="{{ base_path|default('') }}/aquamobile-alt-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquamobile alt test » dans le menu" data-page-key="aquamobile-alt-test" data-page-label="Aquamobile alt test" data-page-url="{{ base_path|default('') }}/aquamobile-alt-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile-control-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Contrôle (test3)</span><div class="hint">Environnement test3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="aquamobile-control-test" data-page-label="Ctrl S3 test" data-page-url="{{ base_path|default('') }}/aquamobile-control-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl S3 test » dans le menu" data-page-key="aquamobile-control-test" data-page-label="Ctrl S3 test" data-page-url="{{ base_path|default('') }}/aquamobile-control-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/dashboard3-test" class="link-card"><i class="fas fa-tachometer-alt"></i><span class="label">Dashboard (test3)</span><div class="hint">Environnement test3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="dashboard3-test" data-page-label="Dashboard S3 test" data-page-url="{{ base_path|default('') }}/dashboard3-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Dashboard S3 test » dans le menu" data-page-key="dashboard3-test" data-page-label="Dashboard S3 test" data-page-url="{{ base_path|default('') }}/dashboard3-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/tide-stats3-test" class="link-card"><i class="fas fa-water"></i><span class="label">Statistiques marées (test3)</span><div class="hint">Environnement test3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="tide-stats3-test" data-page-label="Marées S3 test" data-page-url="{{ base_path|default('') }}/tide-stats3-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Marées S3 test » dans le menu" data-page-key="tide-stats3-test" data-page-label="Marées S3 test" data-page-url="{{ base_path|default('') }}/tide-stats3-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -389,28 +389,28 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/meteo" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Station météo / potager (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="potager" data-page-label="Potager" data-page-url="{{ base_path|default('') }}/meteo">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Potager » dans le menu" data-page-key="potager" data-page-label="Potager" data-page-url="{{ base_path|default('') }}/meteo">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/meteo-control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle</span><div class="hint">Sorties station météo (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="potager-control" data-page-label="Ctrl potager" data-page-url="{{ base_path|default('') }}/meteo-control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl potager » dans le menu" data-page-key="potager-control" data-page-label="Ctrl potager" data-page-url="{{ base_path|default('') }}/meteo-control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/msp1-test/msp1datas/msp1-data.php" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="potager-test" data-page-label="Potager test" data-page-url="{{ base_path|default('') }}/msp1-test/msp1datas/msp1-data.php">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Potager test » dans le menu" data-page-key="potager-test" data-page-label="Potager test" data-page-url="{{ base_path|default('') }}/msp1-test/msp1datas/msp1-data.php">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/msp1-test/msp1control/" class="link-card"><i class="fas fa-vial"></i><span class="label">Contrôle (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="potager-control-test" data-page-label="Ctrl potager test" data-page-url="{{ base_path|default('') }}/msp1-test/msp1control/">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl potager test » dans le menu" data-page-key="potager-control-test" data-page-label="Ctrl potager test" data-page-url="{{ base_path|default('') }}/msp1-test/msp1control/">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -424,28 +424,28 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/serre" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Serre / élevage (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="elevage" data-page-label="Élevage" data-page-url="{{ base_path|default('') }}/serre">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Élevage » dans le menu" data-page-key="elevage" data-page-label="Élevage" data-page-url="{{ base_path|default('') }}/serre">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/serre-control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle</span><div class="hint">Sorties serre (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="elevage-control" data-page-label="Ctrl élevage" data-page-url="{{ base_path|default('') }}/serre-control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl élevage » dans le menu" data-page-key="elevage-control" data-page-label="Ctrl élevage" data-page-url="{{ base_path|default('') }}/serre-control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/n3pp-test/n3ppdatas/n3pp-data.php" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="elevage-test" data-page-label="Élevage test" data-page-url="{{ base_path|default('') }}/n3pp-test/n3ppdatas/n3pp-data.php">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Élevage test » dans le menu" data-page-key="elevage-test" data-page-label="Élevage test" data-page-url="{{ base_path|default('') }}/n3pp-test/n3ppdatas/n3pp-data.php">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/n3pp-test/n3ppcontrol/" class="link-card"><i class="fas fa-vial"></i><span class="label">Contrôle (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="elevage-control-test" data-page-label="Ctrl élevage test" data-page-url="{{ base_path|default('') }}/n3pp-test/n3ppcontrol/">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl élevage test » dans le menu" data-page-key="elevage-control-test" data-page-label="Ctrl élevage test" data-page-url="{{ base_path|default('') }}/n3pp-test/n3ppcontrol/">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -459,14 +459,14 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/energie" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Panneau / batterie / conso (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="energie" data-page-label="Énergie" data-page-url="{{ base_path|default('') }}/energie">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Énergie » dans le menu" data-page-key="energie" data-page-label="Énergie" data-page-url="{{ base_path|default('') }}/energie">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/energie-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Banc de test (energie_test)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="energie-test" data-page-label="Énergie (banc)" data-page-url="{{ base_path|default('') }}/energie-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Énergie (banc) » dans le menu" data-page-key="energie-test" data-page-label="Énergie (banc)" data-page-url="{{ base_path|default('') }}/energie-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -480,14 +480,14 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/rpi" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Température / humidité / pression (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="rpi" data-page-label="Raspberry" data-page-url="{{ base_path|default('') }}/rpi">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Raspberry » dans le menu" data-page-key="rpi" data-page-label="Raspberry" data-page-url="{{ base_path|default('') }}/rpi">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/rpi-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Mise au point du script (rpi_test)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="rpi-test" data-page-label="Raspberry (test)" data-page-url="{{ base_path|default('') }}/rpi-test">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Raspberry (test) » dans le menu" data-page-key="rpi-test" data-page-label="Raspberry (test)" data-page-url="{{ base_path|default('') }}/rpi-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -501,7 +501,7 @@
         <div class="link-card cache-card" style="grid-column:1/-1;" id="rpi-devices-section">
             <div><i class="fas fa-microchip"></i><span class="label">Raspberry Pi connus</span></div>
             <div class="hint">Chaque Pi s'identifie par le champ POST <code>device</code> (sans lui : « Raspberry principal »). Un appareil non déclaré est enregistré quand même ; déclarez-le pour lui donner un libellé et un lieu. Une seule entrée de menu « Raspberry » (page avec sélecteur) ; « réservé aux admins » se règle sur la page Contrôle.</div>
-            <div style="margin-top:10px;overflow-x:auto;">
+            <div style="margin-top:10px;overflow-x:auto;" role="region" tabindex="0" aria-label="Raspberry enregistrés">
                 <table style="width:100%;border-collapse:collapse;font-size:13px;">
                     <thead>
                         <tr style="text-align:left;border-bottom:1px solid #ddd;">
@@ -557,42 +557,42 @@
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/msp1" class="link-card"><i class="fas fa-camera"></i><span class="label">Photos du potager (MSP1)</span><div class="hint">Galerie photos station météo</div></a>
             <label class="page-nav-toggle" title="Afficher sur la page Galeries">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery-msp1" data-page-label="Galerie potager" data-page-url="{{ base_path|default('') }}/gallery/msp1">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Galerie potager » dans le menu" data-page-key="gallery-msp1" data-page-label="Galerie potager" data-page-url="{{ base_path|default('') }}/gallery/msp1">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/n3pp" class="link-card"><i class="fas fa-camera"></i><span class="label">Photos de l'élevage (N3PP)</span><div class="hint">Galerie photos N3PP</div></a>
             <label class="page-nav-toggle" title="Afficher sur la page Galeries">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery-n3pp" data-page-label="Galerie élevage" data-page-url="{{ base_path|default('') }}/gallery/n3pp">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Galerie élevage » dans le menu" data-page-key="gallery-n3pp" data-page-label="Galerie élevage" data-page-url="{{ base_path|default('') }}/gallery/n3pp">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/ffp3" class="link-card"><i class="fas fa-camera"></i><span class="label">Photos aquaponie (FFP3)</span><div class="hint">Galerie photos FFP3</div></a>
             <label class="page-nav-toggle" title="Afficher sur la page Galeries">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery-ffp3" data-page-label="Galerie FFP3" data-page-url="{{ base_path|default('') }}/gallery/ffp3">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Galerie FFP3 » dans le menu" data-page-key="gallery-ffp3" data-page-label="Galerie FFP3" data-page-url="{{ base_path|default('') }}/gallery/ffp3">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/msp1/control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle caméra Potager (MSP1)</span><div class="hint">Lien affiché sur la page Galeries (admins)</div></a>
             <label class="page-nav-toggle" title="Afficher le lien de contrôle sur la page Galeries">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery-control-msp1" data-page-label="Ctrl caméra potager" data-page-url="{{ base_path|default('') }}/gallery/msp1/control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl caméra potager » dans le menu" data-page-key="gallery-control-msp1" data-page-label="Ctrl caméra potager" data-page-url="{{ base_path|default('') }}/gallery/msp1/control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/n3pp/control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle caméra Élevage (N3PP)</span><div class="hint">Lien affiché sur la page Galeries (admins)</div></a>
             <label class="page-nav-toggle" title="Afficher le lien de contrôle sur la page Galeries">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery-control-n3pp" data-page-label="Ctrl caméra élevage" data-page-url="{{ base_path|default('') }}/gallery/n3pp/control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl caméra élevage » dans le menu" data-page-key="gallery-control-n3pp" data-page-label="Ctrl caméra élevage" data-page-url="{{ base_path|default('') }}/gallery/n3pp/control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/ffp3/control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle caméra Aquaponie (FFP3)</span><div class="hint">Lien affiché sur la page Galeries (admins)</div></a>
             <label class="page-nav-toggle" title="Afficher le lien de contrôle sur la page Galeries">
-                <input type="checkbox" class="page-nav-cb" data-page-key="gallery-control-ffp3" data-page-label="Ctrl caméra FFP3" data-page-url="{{ base_path|default('') }}/gallery/ffp3/control">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Ctrl caméra FFP3 » dans le menu" data-page-key="gallery-control-ffp3" data-page-label="Ctrl caméra FFP3" data-page-url="{{ base_path|default('') }}/gallery/ffp3/control">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -627,40 +627,40 @@
             <div class="hint">Journal des tentatives et politique de validation. Le <code>.env</code> reste la valeur par défaut ; les switchs ci-dessous appliquent un override immédiat (BDD, sans modifier le fichier).</div>
             <div class="hmac-audit-supervision-row" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-top:10px;">
                 <label class="page-nav-toggle page-nav-toggle--inline" title="Activer ou désactiver le journal audit HMAC">
-                    <input type="checkbox" id="hmacAuditSupervisionCb" {% if hmac_audit_enabled|default(false) %}checked{% endif %}>
+                    <input type="checkbox" id="hmacAuditSupervisionCb" aria-label="Journal audit HMAC" {% if hmac_audit_enabled|default(false) %}checked{% endif %}>
                     <span class="page-nav-slider"></span>
                 </label>
                 <div style="flex:1;min-width:200px;">
                     <div style="font-weight:600;font-size:13px;"><code style="font-size:11px;">HMAC_AUDIT_LOG</code> — Journal audit</div>
-                    <div style="font-size:12px;color:#555;margin-top:2px;">Trace chaque tentative d’auth HMAC firmware (succès et échecs) dans <code>hmac-audit.log</code>.</div>
+                    <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Trace chaque tentative d’auth HMAC firmware (succès et échecs) dans <code>hmac-audit.log</code>.</div>
                 </div>
                 <span id="hmacAuditSupervisionStatus" style="font-weight:600;font-size:13px;white-space:nowrap;">{{ hmac_audit_enabled|default(false) ? 'Actif' : 'Inactif' }}</span>
-                <span style="font-size:12px;color:#666;">{{ hmac_audit_entry_count|default(0) }} entrée(s)</span>
+                <span style="font-size:12px;color:var(--text-secondary);">{{ hmac_audit_entry_count|default(0) }} entrée(s)</span>
                 <a href="{{ base_path }}/admin/hmac-audit" class="btn-cache" style="text-decoration:none;display:inline-block;">Détail &amp; journal</a>
             </div>
             <div class="hmac-policy-supervision" style="margin-top:14px;padding-top:12px;border-top:1px solid #e9ecef;">
                 <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Validation HMAC</div>
                 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;margin-bottom:8px;">
                     <label class="page-nav-toggle page-nav-toggle--inline" title="Refuser les POST sans signature HMAC (plus de repli api_key)">
-                        <input type="checkbox" id="hmacStrictSupervisionCb" {% if hmac_policy.strict|default(false) %}checked{% endif %}>
+                        <input type="checkbox" id="hmacStrictSupervisionCb" aria-label="Mode strict HMAC" {% if hmac_policy.strict|default(false) %}checked{% endif %}>
                         <span class="page-nav-slider"></span>
                     </label>
                     <div style="flex:1;min-width:200px;">
                         <div style="font-weight:600;font-size:13px;"><code style="font-size:11px;">HMAC_STRICT_MODE</code> — Mode strict</div>
-                        <div style="font-size:12px;color:#555;margin-top:2px;">Refuse les POST sans signature HMAC (plus de repli <code>api_key</code>).</div>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Refuse les POST sans signature HMAC (plus de repli <code>api_key</code>).</div>
                     </div>
-                    <span id="hmacStrictSource" style="font-size:11px;color:#666;white-space:nowrap;">({{ hmac_policy.strict_source|default('env') == 'database' ? 'supervision' : '.env' }} : {{ hmac_policy.env_strict|default(false) ? 'true' : 'false' }})</span>
+                    <span id="hmacStrictSource" style="font-size:11px;color:var(--text-secondary);white-space:nowrap;">({{ hmac_policy.strict_source|default('env') == 'database' ? 'supervision' : '.env' }} : {{ hmac_policy.env_strict|default(false) ? 'true' : 'false' }})</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;">
                     <label class="page-nav-toggle page-nav-toggle--inline" title="Exiger post_id et signature avec nonce">
-                        <input type="checkbox" id="hmacNonceSupervisionCb" {% if hmac_policy.nonce_required|default(false) %}checked{% endif %}>
+                        <input type="checkbox" id="hmacNonceSupervisionCb" aria-label="Nonce HMAC requis" {% if hmac_policy.nonce_required|default(false) %}checked{% endif %}>
                         <span class="page-nav-slider"></span>
                     </label>
                     <div style="flex:1;min-width:200px;">
                         <div style="font-weight:600;font-size:13px;"><code style="font-size:11px;">HMAC_NONCE_REQUIRED</code> — Nonce requis</div>
-                        <div style="font-size:12px;color:#555;margin-top:2px;">Exige <code>post_id</code> et signature avec nonce (<code>timestamp|post_id</code>).</div>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Exige <code>post_id</code> et signature avec nonce (<code>timestamp|post_id</code>).</div>
                     </div>
-                    <span id="hmacNonceSource" style="font-size:11px;color:#666;white-space:nowrap;">({{ hmac_policy.nonce_source|default('env') == 'database' ? 'supervision' : '.env' }} : {{ hmac_policy.env_nonce_required|default(false) ? 'true' : 'false' }})</span>
+                    <span id="hmacNonceSource" style="font-size:11px;color:var(--text-secondary);white-space:nowrap;">({{ hmac_policy.nonce_source|default('env') == 'database' ? 'supervision' : '.env' }} : {{ hmac_policy.env_nonce_required|default(false) ? 'true' : 'false' }})</span>
                 </div>
                 {% if can_access_control|default(false) %}
                 <button type="button" id="hmacPolicyResetBtn" class="btn-cache" style="margin-top:10px;font-size:12px;">Revenir aux valeurs .env</button>
@@ -696,7 +696,7 @@
                 <div class="hint">Créer, modifier et gérer les comptes admin, opérateur et lecteur. Le lien du menu reste réservé aux gestionnaires de comptes.</div>
             </a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="admin-users" data-page-label="Utilisateurs" data-page-url="{{ base_path }}/admin/users">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Utilisateurs » dans le menu" data-page-key="admin-users" data-page-label="Utilisateurs" data-page-url="{{ base_path }}/admin/users">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -707,7 +707,7 @@
                 <div class="hint">Voir DEPLOY_NOW.sh – à exécuter sur le serveur (SSH) après git pull</div>
             </a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" data-page-key="deploy-script" data-page-label="Déploiement" data-page-url="{{ base_path }}/admin/deploy-script">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Déploiement » dans le menu" data-page-key="deploy-script" data-page-label="Déploiement" data-page-url="{{ base_path }}/admin/deploy-script">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -716,10 +716,11 @@
                 .op-field { margin: 10px 0; padding: 10px 0; border-bottom: 1px solid #eee; }
                 .op-field:last-child { border-bottom: none; }
                 .op-field-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 8px; }
-                .op-env-key { font-size: 11px; background: #e9ecef; padding: 2px 7px; border-radius: 4px; color: #333; }
-                .op-label { font-weight: 600; font-size: 13px; color: #222; }
-                .op-desc { font-size: 12px; color: #555; font-weight: 400; flex: 1 1 220px; }
-                .op-src { font-size: 11px; color: #888; margin-left: auto; white-space: nowrap; }
+                .op-env-key { font-size: 11px; background: var(--bg-secondary); padding: 2px 7px; border-radius: 4px; color: var(--text-primary); }
+                .op-label { font-weight: 600; font-size: 13px; margin: 0; color: var(--text-primary); }
+                .op-desc { font-size: 12px; color: var(--text-secondary); font-weight: 400; flex: 1 1 220px; }
+                .op-src { font-size: 11px; color: var(--text-secondary); margin-left: auto; white-space: nowrap; }
+                .op-field-control input, .op-field-control select { background: var(--bg-input); border: 1px solid var(--text-muted); border-radius: 4px; }
                 .op-field-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 2px; }
             </style>
             <div><i class="fas fa-sliders-h"></i><span class="label">Réglages opérationnels</span></div>
@@ -728,7 +729,7 @@
             {% if can_access_control|default(false) %}
             <div class="op-settings-actions" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
                 <button type="button" id="opSettingsSaveBtn" class="btn-cache">Enregistrer les modifications</button>
-                <button type="button" id="opSettingsResetAllBtn" class="btn-cache" style="background:#6c757d;">Tout réinitialiser (.env)</button>
+                <button type="button" id="opSettingsResetAllBtn" class="btn-cache" style="background:#5b6270;">Tout réinitialiser (.env)</button>
             </div>
             <div id="opSettingsResult" class="cache-result" style="margin-top:10px;display:none;" aria-live="polite"></div>
             {% endif %}
@@ -1205,7 +1206,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
         var html = '<div class="op-field">';
         html += '<div class="op-field-header">';
         html += '<code class="op-env-key">' + escapeHtml(key) + '</code>';
-        html += '<span class="op-label">' + escapeHtml(s.label) + '</span>';
+        html += '<label class="op-label" for="' + fieldId(key) + '">' + escapeHtml(s.label) + '</label>';
         if (s.hint) html += '<span class="op-desc">— ' + escapeHtml(s.hint) + '</span>';
         html += '<span class="op-src">(' + src + ')</span>';
         html += '</div><div class="op-field-control">';
@@ -1225,7 +1226,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
             if (s.min != null) html += ' min="' + s.min + '"';
             if (s.max != null) html += ' max="' + s.max + '"';
             html += ' style="max-width:140px;padding:4px;">';
-            if (s.unit) html += ' <span style="font-size:12px;color:#666;">' + escapeHtml(s.unit) + '</span>';
+            if (s.unit) html += ' <span style="font-size:12px;color:var(--text-secondary);">' + escapeHtml(s.unit) + '</span>';
         } else if (type === 'string') {
             html += '<input type="text" data-key="' + key + '" id="' + fieldId(key) + '" value="' + escapeAttr(val || '') + '"' + disabled + ' style="width:100%;max-width:480px;padding:4px;">';
         } else {
@@ -1233,7 +1234,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
             if (s.min != null) html += ' min="' + s.min + '"';
             if (s.max != null) html += ' max="' + s.max + '"';
             html += ' style="max-width:140px;padding:4px;">';
-            if (s.unit) html += ' <span style="font-size:12px;color:#666;">' + escapeHtml(s.unit) + '</span>';
+            if (s.unit) html += ' <span style="font-size:12px;color:var(--text-secondary);">' + escapeHtml(s.unit) + '</span>';
         }
         html += '</div></div>';
         return html;
@@ -1256,12 +1257,12 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
         Object.keys(groups).forEach(function (gid) {
             var items = byGroup[gid] || [];
             if (!items.length) return;
-            html += '<details class="op-group" style="margin:10px 0;background:#f8f9fa;border-radius:8px;padding:8px 12px;" open>';
-            html += '<summary style="cursor:pointer;font-weight:700;color:#008B74;">' + escapeHtml(groups[gid]) + ' (' + items.length + ')</summary>';
+            html += '<details class="op-group" style="margin:10px 0;background:var(--bg-secondary);border-radius:8px;padding:8px 12px;" open>';
+            html += '<summary style="cursor:pointer;font-weight:700;color:var(--accent-primary, #007561);">' + escapeHtml(groups[gid]) + ' (' + items.length + ')</summary>';
             html += '<div style="margin-top:8px;">';
             items.forEach(function (s) { html += renderField(s); });
             if (CAN_EDIT) {
-                html += '<button type="button" class="btn-cache op-reset-group" data-group="' + gid + '" style="margin-top:8px;font-size:12px;background:#6c757d;">Réinitialiser ce groupe (.env)</button>';
+                html += '<button type="button" class="btn-cache op-reset-group" data-group="' + gid + '" style="margin-top:8px;font-size:12px;background:#5b6270;">Réinitialiser ce groupe (.env)</button>';
             }
             html += '</div></details>';
         });

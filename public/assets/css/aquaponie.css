@@ -6,7 +6,7 @@
 /* ----- STAT-CARD DÉTAILS (équivalent stat-card-secondary vue principale) ----- */
 .stat-card-details {
     font-size: 0.78em;
-    color: var(--text-muted, #6b7280);
+    color: var(--text-muted, #5b6270);
     margin-top: 6px;
     line-height: 1.4;
 }
@@ -14,7 +14,7 @@
 
 /* ----- VARIANTES STAT-CARD AQUAPONIE (niveaux + paramètres physiques) ----- */
 .stat-card.aquarium { border-left-color: #FF6300; }
-.stat-card.aquarium .stat-card-icon { color: #FF6300; }
+.stat-card.aquarium .stat-card-icon { color: var(--accent-secondary, #C24B00); }
 
 .stat-card.reserve { border-left-color: #007E61; }
 .stat-card.reserve .stat-card-icon { color: #007E61; }
@@ -59,7 +59,7 @@
     padding: 8px 14px;
     font-size: 0.9em;
     font-weight: 600;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     background: rgba(0, 139, 116, 0.08);
     border: 1px solid rgba(0, 139, 116, 0.2);
     border-radius: 8px;
@@ -110,8 +110,8 @@
     padding-bottom: 8px;
     border-bottom: 2px solid rgba(0, 139, 116, 0.12);
 }
-.balance-card-icon { color: #008B74; font-size: 1.2em; }
-.balance-card.aquarium .balance-card-icon { color: #FF6300; }
+.balance-card-icon { color: var(--accent-primary, #007561); font-size: 1.2em; }
+.balance-card.aquarium .balance-card-icon { color: var(--accent-secondary, #C24B00); }
 .balance-card-title { margin: 0; font-size: 1.05em; font-weight: 600; color: #2c3e50; }
 .balance-stat {
     display: flex;
@@ -121,22 +121,22 @@
     margin-bottom: 8px;
     font-size: 0.9em;
 }
-.balance-stat-label { color: var(--text-secondary, #6b7280); display: flex; align-items: center; gap: 6px; }
+.balance-stat-label { color: var(--text-secondary, #5b6270); display: flex; align-items: center; gap: 6px; }
 .balance-stat-value { font-weight: 600; }
 .balance-stat-value.positive { color: #007E61; }
 .balance-stat-value.negative { color: #c0392b; }
 .balance-stat-value.neutral { color: #2c3e50; }
-.balance-stat-unit { font-size: 0.9em; font-weight: 500; color: var(--text-secondary, #6b7280); margin-left: 2px; }
-.balance-stat-stddev { font-size: 0.85em; font-weight: 400; color: var(--text-muted, #6b7280); margin-left: 4px; }
+.balance-stat-unit { font-size: 0.9em; font-weight: 500; color: var(--text-secondary, #5b6270); margin-left: 2px; }
+.balance-stat-stddev { font-size: 0.85em; font-weight: 400; color: var(--text-muted, #5b6270); margin-left: 4px; }
 .balance-note {
     margin-top: 12px;
     padding-top: 10px;
     border-top: 1px solid rgba(0, 0, 0, 0.06);
     font-size: 0.82em;
-    color: var(--text-secondary, #6b7280);
+    color: var(--text-secondary, #5b6270);
     line-height: 1.4;
 }
-.balance-note i { color: #008B74; margin-right: 4px; }
+.balance-note i { color: var(--accent-primary, #007561); margin-right: 4px; }
 
 /* ----- FILTRAGE + ÉTAT DU SYSTÈME (grille 2 colonnes sur écrans larges) ----- */
 .filter-system-row {
@@ -156,8 +156,8 @@
 /* Période analysée (bloc dans filter-section) */
 .period-info { flex-direction: column; gap: 8px; }
 .period-info-title { font-weight: 600; color: #2c3e50; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.period-info-dates { font-size: 0.9em; color: var(--text-secondary, #6b7280); }
-.period-tz-hint { font-size: 0.85em; color: var(--text-muted, #6b7280); }
+.period-info-dates { font-size: 0.9em; color: var(--text-secondary, #5b6270); }
+.period-tz-hint { font-size: 0.85em; color: var(--text-muted, #5b6270); }
 .period-info-stats {
     display: flex;
     flex-wrap: wrap;
@@ -166,7 +166,7 @@
 }
 .period-stat-item { display: flex; flex-direction: column; gap: 2px; }
 .period-stat-value { font-weight: 700; font-size: 1.1em; color: #2c3e50; }
-.period-stat-label { font-size: 0.8em; color: var(--text-secondary, #6b7280); }
+.period-stat-label { font-size: 0.8em; color: var(--text-secondary, #5b6270); }
 .mode-badge {
     display: inline-flex;
     align-items: center;
@@ -178,8 +178,8 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
-.mode-badge-historical { background: rgba(0, 139, 116, 0.12); color: #008B74; }
-.mode-badge-live { background: rgba(255, 99, 0, 0.14); color: #FF6300; }
+.mode-badge-historical { background: rgba(0, 139, 116, 0.12); color: var(--accent-primary, #007561); }
+.mode-badge-live { background: rgba(255, 99, 0, 0.14); color: var(--accent-secondary, #C24B00); }
 
 /* Filtre personnalisé (formulaire) */
 .custom-filter { margin-top: 1rem; }

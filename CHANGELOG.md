@@ -11,6 +11,24 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.74.0] - 2026-12-26
+
+### Améliorations — Interface, lot 2 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Nourrissage** : un appui n'envoie plus qu'une commande. Elle était renvoyée jusqu'à 3 fois quand la réponse se
+  perdait, soit jusqu'à 3 repas. Sans réponse, la page relit le compteur et dit si le repas est demandé, s'il ne l'est
+  pas, ou s'il faut vérifier le compteur.
+- **Pompe aquarium** : l'arrêt et « Forcer OFF » demandent confirmation ; la mise en marche et « Auto » restent directs.
+- **Niveaux d'eau** : l'axe est inversé et titré « Distance capteur → eau (cm) » ; la courbe monte quand l'eau monte.
+  Les cartes rappellent qu'une petite distance veut dire plus d'eau. Description et glossaire corrigés. Les valeurs,
+  les seuils, l'API et les données enregistrées ne changent pas.
+- **Contrastes** (WCAG AA) : vert `#007561` et orange `#C24B00` pour les textes en thème clair, textes secondaires plus
+  clairs en thème sombre, texte blanc lisible sur les boutons, les bandeaux, les en-têtes de tableau et le badge SYNC,
+  réglages de la Supervision lisibles en thème sombre. Les courbes gardent leurs couleurs. Nouvelles variables `--accent-solid` et `--focus-ring`.
+- **Clavier et lecteurs d'écran** : contour visible sur les interrupteurs, listes et champs ; nom sur les interrupteurs
+  de la Supervision, les réglages, « Mode Live », « Auto-scroll », « Intervalle » et le curseur du timelapse ; tableaux
+  larges défilables au clavier.
+- Tests : `UiAuditLot2Test`.
+
 ## [6.73.0] - 2026-12-26
 
 ### Corrections — Interface, lot 1 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)

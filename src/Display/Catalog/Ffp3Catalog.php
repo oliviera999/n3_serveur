@@ -98,6 +98,7 @@ final class Ffp3Catalog extends PageCatalog
         // Axe d'événements masqué (0–1) : les marqueurs « ON » s'y posent en bas du graphique,
         // sans déformer l'axe des mesures (cf. bande 5 % de l'ancienne page).
         $eventsAxis = ['title' => ['text' => ''], 'visible' => false, 'min' => 0, 'max' => 1, 'opposite' => true];
+        $distanceHint = 'distance capteur → eau : plus petite = plus d\'eau';
         $actuatorLanes = ['Pompe aquarium', 'Pompe réserve', 'Chauffage', 'Lumière', 'Nourriture petits', 'Nourriture gros'];
         $sheetBase = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTrF6mLbo5-qLN-uhd7J2LeeV7LvE9LEr9nkyXgh7KUUh7lL-Houdx3XpIQ_-3vJk50e7dTuUAvQ-dR/pubchart?oid=';
 
@@ -115,18 +116,18 @@ final class Ffp3Catalog extends PageCatalog
                 'title' => 'Niveaux d\'eau',
                 'icon' => 'fa-tint',
                 'cards' => [
-                    ['key' => 'EauAquarium', 'label' => 'Aquarium', 'icon' => 'fa-fish', 'color' => $aquarium, 'unit' => 'cm', 'decimals' => 1, 'css_class' => 'aquarium', 'stuck_check' => true],
-                    ['key' => 'EauReserve', 'label' => 'Réserve', 'icon' => 'fa-droplet', 'color' => $reserve, 'unit' => 'cm', 'decimals' => 1, 'css_class' => 'reserve'],
+                    ['key' => 'EauAquarium', 'label' => 'Aquarium', 'icon' => 'fa-fish', 'color' => $aquarium, 'unit' => 'cm', 'decimals' => 1, 'css_class' => 'aquarium', 'hint' => $distanceHint, 'stuck_check' => true],
+                    ['key' => 'EauReserve', 'label' => 'Réserve', 'icon' => 'fa-droplet', 'color' => $reserve, 'unit' => 'cm', 'decimals' => 1, 'css_class' => 'reserve', 'hint' => $distanceHint],
                     // Ultrason du bac potager FIXE (décision du 18/11/2026) : carte masquée par défaut
                     // (et donc dans « simple »), réactivable par un preset. Mesures toujours stockées.
-                    ['key' => 'EauPotager', 'label' => 'Potager', 'icon' => 'fa-seedling', 'color' => $potager, 'unit' => 'cm', 'decimals' => 1, 'css_class' => 'potager', 'default' => false],
+                    ['key' => 'EauPotager', 'label' => 'Potager', 'icon' => 'fa-seedling', 'color' => $potager, 'unit' => 'cm', 'decimals' => 1, 'css_class' => 'potager', 'hint' => $distanceHint, 'default' => false],
                 ],
                 'chart' => [
                     'id' => 'chart-ffp3-eau',
                     'yAxis' => [
                         // Axe cadré sur les courbes (pas de 0 forcé, cf. fit_to_data des séries), comme
-                        // la température ; minRange : un niveau quasi stable ne remplit pas toute la hauteur.
-                        ['title' => ['text' => 'Niveaux eau (cm)'], 'opposite' => false, 'minRange' => 5],
+                        // la température ; inversé : la mesure est une distance, la courbe monte avec l'eau ; minRange : un niveau quasi stable ne remplit pas toute la hauteur.
+                        ['title' => ['text' => 'Distance capteur → eau (cm)'], 'opposite' => false, 'reversed' => true, 'minRange' => 5],
                         $eventsAxis,
                     ],
                     'tooltip' => ['valueDecimals' => 1, 'valueSuffix' => ' cm'],

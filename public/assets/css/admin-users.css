@@ -7,12 +7,12 @@
 .admin-users-header h1 {
     font-size: 1.75rem;
     margin: 0 0 8px;
-    color: var(--accent-primary, #008B74);
+    color: var(--accent-primary, #007561);
 }
 
 .admin-users-header p {
     margin: 0;
-    color: var(--text-muted, #6c757d);
+    color: var(--text-muted, #5b6270);
 }
 
 .admin-users-header-row {
@@ -40,7 +40,7 @@
 }
 
 .btn-admin-primary {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     color: #fff;
 }
 .btn-admin-primary:hover {
@@ -149,10 +149,10 @@
     font-weight: 600;
 }
 .role-admin { background: #6f42c1; color: #fff; }
-.role-operator { background: #008B74; color: #fff; }
+.role-operator { background: var(--accent-solid, #007561); color: #fff; }
 .role-reader { background: #6c757d; color: #fff; }
 
-.status-active { color: #28a745; }
+.status-active { color: var(--status-success-text, #155724); }
 .status-inactive { color: #dc3545; }
 
 .actions-cell {
@@ -165,7 +165,7 @@
 
 .empty-row {
     text-align: center;
-    color: var(--text-muted, #6c757d);
+    color: var(--text-muted, #5b6270);
     padding: 32px !important;
 }
 
@@ -173,7 +173,7 @@
     margin-top: 24px;
 }
 .admin-users-back a {
-    color: var(--accent-primary, #008B74);
+    color: var(--accent-primary, #007561);
     text-decoration: none;
     font-weight: 500;
 }
@@ -210,7 +210,7 @@
 .admin-user-form small {
     display: block;
     margin-top: 4px;
-    color: var(--text-muted, #6c757d);
+    color: var(--text-muted, #5b6270);
     font-size: 0.85rem;
 }
 .required { color: #dc3545; }

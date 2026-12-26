@@ -289,7 +289,7 @@ class ControlSync {
                         const statusLabel = container.querySelector('[data-state-label]');
                         if (statusLabel) {
                             statusLabel.textContent = shouldBeChecked ? 'Activé' : 'Désactivé';
-                            statusLabel.style.color = shouldBeChecked ? '#27ae60' : '#7f8c8d';
+                            statusLabel.style.color = shouldBeChecked ? 'var(--status-success-text)' : 'var(--text-secondary)';
                             statusLabel.style.fontWeight = shouldBeChecked ? '600' : '400';
                         }
                     }
@@ -318,7 +318,7 @@ class ControlSync {
                         const statusLabel = container.querySelector('[data-state-label]');
                         if (statusLabel) {
                             statusLabel.textContent = shouldBeChecked ? 'Activé' : 'Désactivé';
-                            statusLabel.style.color = shouldBeChecked ? '#27ae60' : '#7f8c8d';
+                            statusLabel.style.color = shouldBeChecked ? 'var(--status-success-text)' : 'var(--text-secondary)';
                             statusLabel.style.fontWeight = shouldBeChecked ? '600' : '400';
                         }
                     }
