@@ -3,9 +3,9 @@
 {% block title %}Contrôle FFP3 | n³ IoT{% endblock %}
 
 {% block head_css %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/control-styles.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/control-styles.css?v={{ version|default('')|url_encode }}" />
     {% if display_presets is defined and display_presets %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/display-presets.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/display-presets.css?v={{ version|default('')|url_encode }}" />
     {% endif %}
 {% endblock %}
 
@@ -22,7 +22,7 @@
 {% block content %}
         {% set lastDataStates = lastDataStates|default({}) %}
         <div class="control-layout">
-            <aside class="control-sidebar panel" data-aos="fade-up">
+            <aside class="control-sidebar panel" data-aos="fade-up" tabindex="0" aria-label="État du système">
                 <section class="control-context">
                     <div class="context-badges">
                         <span class="context-badge {{ environment == 'test' or environment == 'test3' ? 'context-badge-test' : 'context-badge-prod' }}">
@@ -162,7 +162,7 @@
                                         <span data-state-label>{{ is_checked ? 'Activé' : 'Désactivé' }}</span>
                                         <span class="data-indicator data-indicator-{{ (lastDataStates[output.gpio] is defined and lastDataStates[output.gpio] is not null) ? (lastDataStates[output.gpio] == 1 ? 'on' : 'off') : 'unknown' }}" data-data-indicator data-gpio="{{ output.gpio }}" title="Dernier état enregistré (table data)"></span>
                                         <label class="modern-switch" title="{{ output.gpio == 16 ? 'Contrôle pompe aquarium' : 'Contrôle pompe réserve' }}">
-                                            <input type="checkbox" onchange="updateOutput(this)" data-id="{{ output.id }}" data-gpio="{{ output.gpio }}" data-inverted="{{ is_inverted ? '1' : '0' }}" {{ is_checked ? 'checked' : '' }} role="switch" aria-checked="{{ is_checked ? 'true' : 'false' }}" aria-label="{{ output.gpio == 16 ? 'Pompe aquarium' : 'Pompe réserve' }}">
+                                            <input type="checkbox" onchange="updateOutput(this)" data-id="{{ output.id }}" data-gpio="{{ output.gpio }}" data-inverted="{{ is_inverted ? '1' : '0' }}" {{ is_checked ? 'checked' : '' }} role="switch" aria-checked="{{ is_checked ? 'true' : 'false' }}" aria-label="{{ output.gpio == 16 ? 'Pompe aquarium' : 'Pompe réserve' }}"{% if output.gpio == 16 %} data-confirm-off="L'eau ne circulera plus entre l'aquarium et le potager tant que la pompe reste arrêtée."{% endif %}>
                                             <span class="modern-switch-slider"><span class="modern-switch-button"></span></span>
                                         </label>
                                     </footer>
@@ -188,7 +188,7 @@
                                     <p class="action-description">Pilotage de la pompe aquarium&nbsp;: <strong>Auto</strong> (l'ESP32 décide), <strong>Forcer ON</strong> (toujours allumée) ou <strong>Forcer OFF</strong> (toujours éteinte, ex.&nbsp;maintenance). En mode forcé, le serveur maintient l'état même si l'ESP32 renvoie l'inverse.</p>
                                     <footer>
                                         <span data-state-label data-pump-force-label>{{ pumpModeLabel }}</span>
-                                        <select class="pump-force-select" data-pump-force data-id="{{ forcedPumpOutput.id }}" data-gpio="{{ forcedPumpOutput.gpio }}" onchange="setPumpForceMode(this)" aria-label="Mode de forçage de la pompe aquarium" title="Mode de pilotage de la pompe aquarium">
+                                        <select class="pump-force-select" data-pump-force data-confirm-off="La pompe restera éteinte, même si l'ESP32 demande l'inverse, jusqu'à ce que ce mode soit changé ici." data-id="{{ forcedPumpOutput.id }}" data-gpio="{{ forcedPumpOutput.gpio }}" onchange="setPumpForceMode(this)" aria-label="Mode de forçage de la pompe aquarium" title="Mode de pilotage de la pompe aquarium">
                                             <option value="0" {{ forcedPumpOutput.state == 1 or forcedPumpOutput.state == 2 ? '' : 'selected' }}>Auto</option>
                                             <option value="1" {{ forcedPumpOutput.state == 1 ? 'selected' : '' }}>Forcer ON</option>
                                             <option value="2" {{ forcedPumpOutput.state == 2 ? 'selected' : '' }}>Forcer OFF</option>
@@ -438,9 +438,9 @@
                         </article>
                     </div>
                 </section>
-            </section>
 
-            {% include 'partials/_display_presets_editor.twig' %}
+                {% include 'partials/_display_presets_editor.twig' %}
+            </section>
 
             <section class="quick-actions panel">
                 <h3><i class="fas fa-bolt" aria-hidden="true"></i> Actions rapides</h3>
@@ -454,7 +454,7 @@
                         <span>Logs cron</span>
                     </a>
                 </div>
-                <p class="quick-actions-note" style="margin-top: 0.75rem; font-size: 0.9rem; opacity: 0.85;">
+                <p class="quick-actions-note" style="margin-top: 0.75rem; font-size: 0.9rem;">
                     Tâches CRON automatiques toutes les 5&nbsp;min (<code>run-cron.php</code>). Exécution manuelle&nbsp;: <code>php run-cron.php</code> (SSH).
                 </p>
             </section>
@@ -465,16 +465,16 @@
         <script>
             window.CONTROL_API_BASE = '{{ base_path|default("") }}{{ outputs_api_base|default("/api/outputs") }}';
         </script>
-        <script src="{{ base_path }}/assets/js/confirm-modal.js"></script>
-        <script src="{{ base_path }}/assets/js/control-sync.js"></script>
-        <script src="{{ base_path }}/assets/js/control-values-updater.js"></script>
-        <script src="{{ base_path }}/assets/js/toast-notifications.js"></script>
-        <script src="{{ base_path }}/assets/js/control-actions.js"></script>
-        <script src="{{ base_path }}/assets/js/notification-policy.js"></script>
-        <script src="{{ base_path }}/assets/js/control-auto-save.js"></script>
-        <script src="{{ base_path }}/assets/js/realtime-updater.js"></script>
+        <script src="{{ base_path }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/control-sync.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/control-values-updater.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/control-actions.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/notification-policy.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/control-auto-save.js?v={{ version|default('')|url_encode }}"></script>
+        <script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
         {% if display_presets is defined and display_presets %}
-        <script src="{{ base_path }}/assets/js/display-presets-editor.js" defer></script>
+        <script src="{{ base_path }}/assets/js/display-presets-editor.js?v={{ version|default('')|url_encode }}" defer></script>
         {% endif %}
 
         <script>

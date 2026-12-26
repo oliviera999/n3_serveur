@@ -45,34 +45,7 @@
 
     {% set showFilterForm = show_filter_form|default(true) %}
     {% if showFilterForm %}
-        {# Navigation par fenêtre temporelle (longues périodes) — rétro-compatible. #}
-        {% include 'partials/_period_nav.twig' %}
-
-        <div class="quick-filters">
-            <button class="quick-filter-btn" onclick="setPeriod(1, 'hours')">
-                <i class="far fa-clock"></i> 1 heure
-            </button>
-            <button class="quick-filter-btn" onclick="setPeriod(3, 'hours')">
-                <i class="far fa-clock"></i> 3 heures
-            </button>
-            <button class="quick-filter-btn" onclick="setPeriod(6, 'hours')">
-                <i class="far fa-clock"></i> 6 heures
-            </button>
-            <button class="quick-filter-btn" onclick="setPeriod(12, 'hours')">
-                <i class="far fa-clock"></i> 12 heures
-            </button>
-            <button class="quick-filter-btn" onclick="setPeriod(1, 'days')">
-                <i class="far fa-calendar"></i> 1 jour
-            </button>
-            <button class="quick-filter-btn" onclick="setPeriod(7, 'days')">
-                <i class="far fa-calendar-alt"></i> 1 semaine
-            </button>
-            <button class="quick-filter-btn" onclick="setPeriod(30, 'days')">
-                <i class="far fa-calendar-alt"></i> 1 mois
-            </button>
-        </div>
-
-        <div class="custom-filter">
+        <div class="custom-filter" id="periode">
             <div class="custom-filter-title">
                 <i class="fas fa-calendar-days"></i>
                 Période personnalisée
@@ -184,7 +157,7 @@
             <div class="live-control-item">
                 <span class="live-control-label">Mode Live</span>
                 <label class="live-toggle-switch">
-                    <input type="checkbox" id="live-mode-toggle" checked>
+                    <input type="checkbox" id="live-mode-toggle" aria-label="Mode Live" checked>
                     <span class="live-toggle-slider"></span>
                 </label>
             </div>
@@ -192,14 +165,14 @@
             <div class="live-control-item">
                 <span class="live-control-label">Auto-scroll</span>
                 <label class="live-toggle-switch">
-                    <input type="checkbox" id="auto-scroll-toggle" checked>
+                    <input type="checkbox" id="auto-scroll-toggle" aria-label="Auto-scroll" checked>
                     <span class="live-toggle-slider"></span>
                 </label>
             </div>
             
             <div class="live-control-item">
                 <span class="live-control-label">Intervalle</span>
-                <select id="update-interval-selector" class="live-interval-selector">
+                <select id="update-interval-selector" aria-label="Intervalle de mise à jour" class="live-interval-selector">
                     <option value="5000">5s</option>
                     <option value="10000">10s</option>
                     <option value="15000" selected>15s</option>

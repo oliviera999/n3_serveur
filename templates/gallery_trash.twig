@@ -7,7 +7,7 @@
 {% block wrapper_class %} gallery-page-wrapper{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/gallery-styles.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/gallery-styles.css?v={{ version|default('')|url_encode }}" />
 <style>
 .trash-toolbar {
     display: flex;
@@ -38,7 +38,7 @@
 }
 .trash-toolbar .btn:hover { transform: translateY(-1px); }
 .trash-toolbar .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-.btn-restore { background: #008B74; color: #fff; }
+.btn-restore { background: var(--accent-solid, #007561); color: #fff; }
 .btn-restore:hover:not(:disabled) { background: #00B794; }
 .btn-purge { background: #dc3545; color: #fff; }
 .btn-purge:hover:not(:disabled) { background: #c82333; }
@@ -74,8 +74,9 @@
     border-color: var(--accent-border);
     color: var(--text-primary);
 }
-.trash-nav a:hover { background: #008B74; color: #fff; border-color: #008B74; }
-.trash-nav a.active { background: #008B74; color: #fff; border-color: #008B74; font-weight: 700; }
+.trash-nav a:hover { background: var(--accent-solid, #007561); color: #fff !important; border-color: #008B74; }
+[data-theme="dark"] #wrapper:not(.control-wrapper) .trash-nav a.active { color: #fff !important; }
+.trash-nav a.active { background: var(--accent-solid, #007561); color: #fff !important; border-color: #008B74; font-weight: 700; }
 .trash-nav .badge {
     display: inline-flex;
     align-items: center;
@@ -141,7 +142,7 @@
     pointer-events: none;
 }
 .trash-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
-.trash-toast.success { background: #008B74; }
+.trash-toast.success { background: var(--accent-solid, #007561); }
 .trash-toast.error { background: #dc3545; }
 </style>
 {% endblock %}
@@ -182,7 +183,7 @@
         <div class="gallery-grid" data-aos="fade-up">
             {% for item in images %}
                 <div class="gallery-item" data-filename="{{ item.filename }}">
-                    <input type="checkbox" class="gallery-item-check" value="{{ item.filename }}" aria-label="Sélectionner {{ item.filename }}" />
+                    <input type="checkbox" class="gallery-item-check native-checkbox" value="{{ item.filename }}" aria-label="Sélectionner {{ item.filename }}" />
                     <a class="gallery-item-link" href="{{ base_path|default('') }}/admin/gallery/{{ gallery_slug }}/trash/files/{{ item.filename }}">
                         <img src="{{ base_path|default('') }}/admin/gallery/{{ gallery_slug }}/trash/files/{{ item.filename }}" alt="{{ item.filename }}" loading="lazy" />
                     </a>
@@ -236,7 +237,7 @@
 
 {% block scripts %}
 {{ parent() }}
-<script src="{{ base_path|default('') }}/assets/js/confirm-modal.js"></script>
+<script src="{{ base_path|default('') }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
 <script>
 (function() {
     var BASE = '{{ base_path|default("") }}';

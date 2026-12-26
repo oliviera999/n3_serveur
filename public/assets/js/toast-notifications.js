@@ -84,4 +84,6 @@ class ToastManager {
 
 // Instance globale
 const toastManager = new ToastManager();
+// `const` ne crée pas de propriété sur window, que testent control-actions.js et control-sync.js.
+window.toastManager = toastManager;
 

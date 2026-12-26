@@ -11,6 +11,58 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.75.0] - 2026-12-26
+
+### Améliorations — Lecture des données, lot 3 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Première mesure visible dès l'arrivée** sur les pages de suivi (aquaponie, potager, élevage, énergie, Raspberry,
+  Poissonglouton) : bandeau, titre et marges resserrés. Poissonglouton affiche ses compteurs avant l'état du système.
+- **Choix de la période au-dessus des graphiques** : 1 h à 30 j, « Avant » / « Après », dates affichées. Simples liens,
+  qui fonctionnent sans JavaScript et conservent l'affichage et le Raspberry choisis. Les durées partent de la dernière
+  mesure reçue, et non de l'heure actuelle : un module arrêté montre ses dernières données au lieu d'une page vide.
+  « Choisir les dates » mène au formulaire, resté en bas de page avec l'export CSV. Même principe sur `/tide-stats`.
+- **Période passée** : les mesures reçues en direct ne s'ajoutent plus à son graphique ; les cartes gardent la dernière valeur.
+- **Filtre de période** : boutons, dates et « Intervalle » ne sont plus coupés, sur ordinateur comme sur téléphone.
+- **Connexion** : texte du bouton en blanc (contraste oublié au lot 2).
+- Retirés : `period-nav.js` et `_set_period_js.twig`, devenus inutiles. Tests : `UiAuditLot3Test`.
+
+## [6.74.0] - 2026-12-26
+
+### Améliorations — Interface, lot 2 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Nourrissage** : un appui n'envoie plus qu'une commande. Elle était renvoyée jusqu'à 3 fois quand la réponse se
+  perdait, soit jusqu'à 3 repas. Sans réponse, la page relit le compteur et dit si le repas est demandé, s'il ne l'est
+  pas, ou s'il faut vérifier le compteur.
+- **Pompe aquarium** : l'arrêt et « Forcer OFF » demandent confirmation ; la mise en marche et « Auto » restent directs.
+- **Niveaux d'eau** : l'axe est inversé et titré « Distance capteur → eau (cm) » ; la courbe monte quand l'eau monte.
+  Les cartes rappellent qu'une petite distance veut dire plus d'eau. Description et glossaire corrigés. Les valeurs,
+  les seuils, l'API et les données enregistrées ne changent pas.
+- **Contrastes** (WCAG AA) : vert `#007561` et orange `#C24B00` pour les textes en thème clair, textes secondaires plus
+  clairs en thème sombre, texte blanc lisible sur les boutons, les bandeaux, les en-têtes de tableau et le badge SYNC,
+  réglages de la Supervision lisibles en thème sombre. Les courbes gardent leurs couleurs. Nouvelles variables `--accent-solid` et `--focus-ring`.
+- **Clavier et lecteurs d'écran** : contour visible sur les interrupteurs, listes et champs ; nom sur les interrupteurs
+  de la Supervision, les réglages, « Mode Live », « Auto-scroll », « Intervalle » et le curseur du timelapse ; tableaux
+  larges défilables au clavier.
+- Tests : `UiAuditLot2Test`.
+
+## [6.73.0] - 2026-12-26
+
+### Corrections — Interface, lot 1 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Cases à cocher invisibles** : catégories d'alertes, éditeur d'affichage, « Compte actif », corbeille des galeries.
+- **Interrupteurs de la page Supervision** : les trois réglages HMAC et les six réglages opérationnels étaient empilés
+  au même endroit et restaient gris même activés. Chacun est à sa place et montre son état.
+- **Pages de contrôle** : messages de réussite et d'échec du nourrissage, de changement détecté et de synchronisation
+  interrompue enfin affichés ; commandes placées avant l'éditeur d'affichage sur `/aquaponie-control` ; badge SYNC à
+  côté du bouton Menu et non plus dessus ; panneaux entiers sur téléphone.
+- **Thème sombre** : formulaires et liste des utilisateurs, vue active et Raspberry actif de nouveau lisibles.
+- **`/admin/hmac-audit`, page de vidage du cache, script de déploiement** : ces pages ne s'affichaient plus
+  (`block('nav_active')` inexistant) ; thème sombre et logo corrigés, y compris sur la page d'erreur 500.
+- **Page 404** : page du site avec retour à l'accueil pour un navigateur (`NotFoundController`) ; les cartes et les
+  robots reçoivent toujours le texte court `Not found.`.
+- **Connexion** : le bouton affiche « Connexion... » pendant l'envoi. **Timelapse** : barre de défilement visible en
+  thème clair.
+- **CSS et JS** : la version est ajoutée à toutes les adresses (`?v=`) ; un correctif s'affiche dès la mise à jour, sans
+  attendre la fin du cache d'un mois. Repli hors ligne du service worker adapté.
+- Tests : `UiAuditLot1Test`, `NotFoundControllerTest`.
+
 ## [6.72.1] - 2026-12-26
 
 ### Corrections — Application installée, page d'accueil, API temps réel

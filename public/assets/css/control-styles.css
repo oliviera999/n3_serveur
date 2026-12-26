@@ -3,7 +3,7 @@
    ======================================== */
 
 :root {
-    --control-primary: #008B74;
+    --control-primary: var(--accent-primary, #007561);
     --control-primary-light: #00A896;
     --control-primary-muted: rgba(0, 139, 116, 0.15);
     --control-primary-shadow: rgba(0, 139, 116, 0.3);
@@ -205,7 +205,7 @@ small {
 
 .context-badge-test {
     background: rgba(255, 174, 0, 0.15);
-    color: #b16b00;
+    color: var(--status-warning-text, #856404);
     border-color: rgba(255, 174, 0, 0.3);
 }
 
@@ -252,11 +252,11 @@ small {
 }
 
 .activity-badge.on {
-    background: #2ecc71;
+    background: #1e7e34;
 }
 
 .activity-badge.off {
-    background: #bdc3c7;
+    background: #5b6270;
 }
 
 /* Témoin "dernier état Data" (point à côté du label Activé/Désactivé) */
@@ -287,7 +287,7 @@ small {
 
 /* Banner d'informations système (cohérent avec aquaponie) */
 .system-info-banner {
-    background: linear-gradient(135deg, #008B74, #00A896);
+    background: linear-gradient(135deg, #007561, #008069);
     color: white;
     padding: var(--control-padding-xl);
     border-radius: var(--control-radius-md);
@@ -321,7 +321,7 @@ small {
 
 .section-header i {
     font-size: 1.4em;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
 }
 
 .section-header h2 {
@@ -449,7 +449,7 @@ small {
 
 .action-button-status {
     font-size: 0.8rem;
-    color: var(--text-secondary, #7f8c8d);
+    color: var(--text-secondary, #5b6270);
     font-weight: 500;
     transition: all var(--control-transition-base);
 }
@@ -468,7 +468,7 @@ small {
 .action-button-orange { color: #e67e22; }
 .action-button-pink { color: #e91e63; }
 .action-button-green { color: #27ae60; }
-.action-button-default { color: #008B74; }
+.action-button-default { color: var(--accent-primary, #007561); }
 
 /* Paramètres harmonisés */
 .param-box {
@@ -492,7 +492,7 @@ small {
 
 .param-box h4 {
     margin: 0 0 15px 0;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     font-size: 1.1em;
     display: flex;
     align-items: center;
@@ -567,35 +567,43 @@ small {
     cursor: default;
 }
 
+/* Menu mobile (≤ 980px, cf. main.css) : badge à gauche des boutons Thème et Menu, comme #live-badge. */
+@media screen and (max-width: 980px) {
+    #control-sync-badge {
+        top: 12px;
+        right: var(--nav-sandwich-clearance, calc(0.75rem + 44px + 12px));
+    }
+}
+
 #control-sync-badge.connecting {
-    background: linear-gradient(135deg, #ffa726, #fb8c00);
+    background: linear-gradient(135deg, #b45309, #a34708);
     color: white;
     animation: pulse var(--control-animation-pulse) var(--control-easing-standard) infinite;
 }
 
 #control-sync-badge.online {
-    background: linear-gradient(135deg, #66bb6a, #43a047);
+    background: linear-gradient(135deg, #2e7d32, #256b29);
     color: white;
 }
 
 #control-sync-badge.offline {
-    background: linear-gradient(135deg, #bdbdbd, #9e9e9e);
+    background: linear-gradient(135deg, #616161, #555555);
     color: white;
 }
 
 #control-sync-badge.error {
-    background: linear-gradient(135deg, #ef5350, #e53935);
+    background: linear-gradient(135deg, #c62828, #b71c1c);
     color: white;
 }
 
 #control-sync-badge.warning {
-    background: linear-gradient(135deg, #ffa726, #fb8c00);
+    background: linear-gradient(135deg, #b45309, #a34708);
     color: white;
     animation: pulse var(--control-animation-pulse) var(--control-easing-standard) infinite;
 }
 
 #control-sync-badge.paused {
-    background: linear-gradient(135deg, #78909c, #546e7a);
+    background: linear-gradient(135deg, #546e7a, #455a64);
     color: white;
 }
 
@@ -625,7 +633,7 @@ small {
 .action-link {
     padding: 12px 20px;
     font-size: 0.95em;
-    background: linear-gradient(135deg, #008B74, #00A896);
+    background: linear-gradient(135deg, #007561, #008069);
     color: white;
     border-radius: 8px;
     text-decoration: none;
@@ -698,8 +706,6 @@ small {
     }
     
     #control-sync-badge {
-        top: 10px;
-        right: 10px;
         padding: 8px 14px;
         font-size: 0.75em;
     }
@@ -844,10 +850,10 @@ small {
     animation: controlSpin 0.7s linear infinite;
 }
 .trigger-ota-btn.is-success {
-    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    background: linear-gradient(135deg, #1e7e34, #2e7d32);
 }
 .trigger-ota-btn.is-error {
-    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    background: linear-gradient(135deg, #c0392b, #b02a37);
 }
 
 /* Respect des préférences de réduction de mouvement */
@@ -911,7 +917,7 @@ small {
 }
 
 .live-toggle-switch input:checked + .live-toggle-slider {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
 }
 
 .live-toggle-switch input:checked + .live-toggle-slider .live-toggle-button {
@@ -950,7 +956,7 @@ small {
 /* Bouton de sync manuel */
 .live-control-btn {
     padding: 8px 12px;
-    background: linear-gradient(135deg, #008B74, #00A896);
+    background: linear-gradient(135deg, #007561, #008069);
     color: white;
     border: none;
     border-radius: 6px;
@@ -998,7 +1004,7 @@ small {
 /* Indicateur de dernière synchronisation ESP32 */
 .esp32-sync-info {
     font-size: 0.8em;
-    color: #6c757d;
+    color: var(--text-muted, #5b6270);
     margin-top: 5px;
     padding: 5px 10px;
     background: #f8f9fa;
@@ -1008,7 +1014,7 @@ small {
 
 .esp32-sync-info .sync-timestamp {
     font-weight: 600;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
 }
 
 /* Amélioration des cartes avec statut de sync */
@@ -1045,7 +1051,8 @@ small {
 
 .control-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    /* minmax(0, …) : sans lui, un contenu large élargit la colonne au-delà de l'écran. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--control-gap-2xl);
     align-items: flex-start;
 }
@@ -1265,8 +1272,8 @@ small {
     color: #ffffff;
 }
 
-.activity-badge.on { background: #2ecc71; }
-.activity-badge.off { background: #bdc3c7; }
+.activity-badge.on { background: #1e7e34; }
+.activity-badge.off { background: #5b6270; }
 
 .activity-meta {
     display: flex;
@@ -1445,7 +1452,7 @@ small {
     padding: 10px 16px;
     border: none;
     border-radius: var(--control-radius-sm);
-    background: linear-gradient(135deg, var(--control-primary), var(--control-primary-light));
+    background: linear-gradient(135deg, #007561, #008069);
     color: #fff;
     font-family: var(--control-font-family);
     font-size: var(--control-font-size-sm);
@@ -1603,7 +1610,7 @@ small {
     padding: var(--control-padding-md) var(--control-padding-xl);
     border-radius: var(--control-radius-md);
     border: none;
-    background: linear-gradient(135deg, var(--control-primary), var(--control-primary-light));
+    background: linear-gradient(135deg, #007561, #008069);
     color: #fff;
     font-weight: var(--control-font-weight-semibold);
     font-size: var(--control-font-size-base);
@@ -1657,6 +1664,26 @@ small {
     padding: 10px 12px;
     font-size: 0.95em;
     transition: border-color var(--control-transition-fast), box-shadow var(--control-transition-fast);
+}
+
+/* Libellés longs (« Environnement ») : sinon ils recouvrent la case voisine. */
+.notification-categories-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+
+/* Bouton de texte long : passe à la ligne au lieu d'élargir la carte. */
+.notification-test-btn {
+    height: auto;
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Case à cocher et son libellé sur une même ligne. */
+.parameter-item-checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
 }
 
 .parameter-item input:focus {
@@ -1814,6 +1841,7 @@ small {
 
 .control-sidebar { order: 1; }
 .control-main { order: 2; }
+.quick-actions { order: 3; }
 
 /* Header secondaire dans une colonne de contrôle (remplace inline style) */
 .controls-column-header-secondary {
@@ -1823,7 +1851,7 @@ small {
 /* Layout 2 colonnes sur grand écran */
 @media (min-width: 1200px) {
     .control-layout {
-        grid-template-columns: 300px 1fr;
+        grid-template-columns: 300px minmax(0, 1fr);
     }
     .control-sidebar {
         grid-column: 1;
@@ -1945,6 +1973,9 @@ small {
 [data-theme="dark"] .action-card h3,
 [data-theme="dark"] .action-card footer span[data-state-label] {
     color: var(--control-text, #f1f5f9);
+}
+[data-theme="dark"] .context-badge:not(.context-badge-test) {
+    color: var(--accent-primary-hover);
 }
 [data-theme="dark"] .action-card.warning {
     background: rgba(239, 68, 68, 0.15);

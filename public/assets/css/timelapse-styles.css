@@ -5,10 +5,16 @@
 .timelapse-page {
     --amber: #f59e0b;
     --red: #ef4444;
+    /* Alias des variables du thème utilisés par gallery_timelapse.twig. */
+    --accent: var(--accent-primary);
+    --accent-light: var(--accent-primary-hover);
+    --border: var(--border-color);
+    --surface: var(--border-color);
+    --text-dim: var(--text-secondary);
 }
 
 .timelapse-hero {
-    background: linear-gradient(135deg, #008B74 0%, #00B794 100%);
+    background: linear-gradient(135deg, #007561 0%, #008069 100%);
     color: #ffffff;
     padding: 2rem;
     border-radius: 16px;
@@ -82,7 +88,7 @@
     background: rgba(0, 139, 116, 0.08);
     border: 1px solid rgba(0, 139, 116, 0.15);
     border-radius: 8px;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     font-weight: 600;
     font-size: 0.9em;
     text-decoration: none;
@@ -90,7 +96,7 @@
 }
 
 .timelapse-page .gallery-back:hover {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     color: #ffffff;
 }
 
@@ -313,19 +319,19 @@
     border-radius: 8px;
     border: 1px solid rgba(0, 139, 116, 0.25);
     background: rgba(0, 139, 116, 0.08);
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     font-size: 0.72rem;
     font-weight: 600;
     cursor: pointer;
 }
 
 .timelapse-preset-btn:hover {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     color: #fff;
 }
 
 .timelapse-preset-btn.active {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     color: #fff;
     border-color: #008B74;
 }
@@ -372,7 +378,7 @@
 
 .timelapse-advice-title i {
     margin-right: 4px;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
 }
 
 .timelapse-export-advice.level-warn .timelapse-advice-title i {

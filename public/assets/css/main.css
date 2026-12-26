@@ -2400,6 +2400,27 @@ input, select, textarea {
  z-index: -1;
  }
 
+ /* Le thème masque la case et la dessine sur le <label> qui la SUIT. Case placée dans son label, ou
+    sans label : rien ne serait dessiné → apparence native (les interrupteurs gardent leur curseur). */
+ label:not(.modern-switch):not(.live-toggle-switch):not(.page-nav-toggle) > input[type="checkbox"],
+ label:not(.modern-switch):not(.live-toggle-switch):not(.page-nav-toggle) > input[type="radio"],
+ input[type="checkbox"].native-checkbox {
+ -moz-appearance: auto;
+ -webkit-appearance: auto;
+ appearance: auto;
+ accent-color: var(--accent-primary, #007561);
+ display: inline-block;
+ flex: none;
+ float: none;
+ height: 1.25rem;
+ margin: 0 0.35rem 0 0;
+ opacity: 1;
+ padding: 0;
+ vertical-align: middle;
+ width: 1.25rem;
+ z-index: auto;
+ }
+
  input[type="checkbox"] + label,
  input[type="radio"] + label {
  text-decoration: none;
@@ -3576,6 +3597,14 @@ width: 100%;
  visibility: visible;
  }
 
+ /* Ici et pas seulement dans realtime-styles.css : pages d'erreur et d'administration ne le chargent pas. */
+ #header .logo img {
+ display: inline-block;
+ height: 2rem;
+ vertical-align: middle;
+ width: auto;
+ }
+
  #header .logo:hover {
  border-color: #18bfef !important;
  color: #18bfef !important;
@@ -3953,13 +3982,13 @@ background-color: rgba(255, 255, 255, 0.16);
 /* Footer */
 
  #footer {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  display: -moz-flex;
  display: -webkit-flex;
  display: -ms-flex;
  display: flex;
  background-color: #f5f5f5;
- color: #909498;
+ color: var(--footer-color, #5b6270);
  cursor: default;
  position: relative;
  margin: 0 auto;
@@ -3969,11 +3998,11 @@ background-color: rgba(255, 255, 255, 0.16);
  }
 
  #footer input, #footer select, #footer textarea {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer a {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  border-bottom-color: rgba(113, 121, 129, 0.5);
  }
 
@@ -3983,11 +4012,11 @@ background-color: rgba(255, 255, 255, 0.16);
  }
 
  #footer strong, #footer b {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer h1, #footer h2, #footer h3, #footer h4, #footer h5, #footer h6 {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer blockquote {
@@ -4014,7 +4043,7 @@ background-color: rgba(255, 255, 255, 0.16);
  #footer .button {
  background-color: transparent;
  box-shadow: inset 0 0 0 2px #717981;
- color: #717981 !important;
+ color: var(--footer-color, #5b6270) !important;
  }
 
  #footer input[type="submit"]:hover,
@@ -4045,7 +4074,7 @@ background-color: rgba(255, 255, 255, 0.16);
  }
 
  #footer label {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer input[type="text"],
@@ -4070,7 +4099,7 @@ background-color: rgba(255, 255, 255, 0.16);
 
  #footer select option {
  background-color: #f5f5f5;
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer .select-wrapper:before {
@@ -4079,7 +4108,7 @@ background-color: rgba(255, 255, 255, 0.16);
 
  #footer input[type="checkbox"] + label,
  #footer input[type="radio"] + label {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer input[type="checkbox"] + label:before,
@@ -4148,7 +4177,7 @@ background-color: rgba(255, 255, 255, 0.16);
  }
 
  #footer table th {
- color: #717981;
+ color: var(--footer-color, #5b6270);
  }
 
  #footer table thead {
@@ -4168,7 +4197,7 @@ background-color: rgba(255, 255, 255, 0.16);
  }
 
  #footer .pagination a {
- color: #717981 !important;
+ color: var(--footer-color, #5b6270) !important;
  }
 
  #footer .pagination a:hover {

@@ -63,6 +63,7 @@ données (msp1, n3pp, ffp3, poissonglouton, banc énergie), contrôle des sortie
 | [DARK_MODE.md](DARK_MODE.md) | Implémentation du mode sombre. |
 | [CHECKLIST_QA_UI_ENTREES.md](CHECKLIST_QA_UI_ENTREES.md) | Checklist QA réutilisable pour les pages d’entrée. |
 | [AUDIT_UI_ACCUEIL_LOGIN_NAV.md](AUDIT_UI_ACCUEIL_LOGIN_NAV.md) | Audit UI accueil / login / navigation. |
+| [AUDIT_UI_UX_2026-12.md](AUDIT_UI_UX_2026-12.md) | Audit UI / UX complet (décembre 2026) : constats priorisés et lots de correction. |
 | [AUDIT_UI_MOBILE_LAPTOP_GLOBAL_2026-03.md](AUDIT_UI_MOBILE_LAPTOP_GLOBAL_2026-03.md) | Audit UI mobile / laptop (mars 2026). |
 | [AUDIT_GRAPHIQUES_HIGHCHARTS.md](AUDIT_GRAPHIQUES_HIGHCHARTS.md) | Audit des graphiques Highcharts. |
 | [AUDIT_PAGE_CONTROL_DISTANT.md](AUDIT_PAGE_CONTROL_DISTANT.md) | Audit de la page de contrôle distant. |

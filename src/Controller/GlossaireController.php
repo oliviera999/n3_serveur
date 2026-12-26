@@ -44,7 +44,7 @@ final class GlossaireController
                 ['term' => 'ESP32', 'definition' => "Petite carte électronique programmable (un microcontrôleur) avec Wi-Fi, qui lit les capteurs et commande le matériel. C'est le « cerveau » de chaque module."],
                 ['term' => 'Capteur', 'definition' => 'Composant qui mesure une grandeur physique : température, humidité, lumière, distance…'],
                 ['term' => 'Actionneur', 'definition' => 'Sortie pilotée par le module : pompe, chauffage, relais, moteur.'],
-                ['term' => 'Capteur à ultrasons', 'definition' => "Mesure une distance avec un son inaudible, comme une chauve-souris ; ici, la hauteur de l'eau dans les bacs."],
+                ['term' => 'Capteur à ultrasons', 'definition' => "Mesure une distance avec un son inaudible, comme une chauve-souris ; ici, celle qui sépare le capteur de l'eau : plus elle est petite, plus le bac est plein."],
                 ['term' => 'Photorésistance', 'definition' => "Un capteur dont la résistance électrique change avec la lumière reçue : il sert à mesurer l'ensoleillement."],
                 ['term' => 'Pont diviseur', 'definition' => 'Un montage électronique simple pour mesurer une tension, ici celle de la batterie.'],
                 ['term' => 'Tracker solaire', 'definition' => 'Un support motorisé qui suit le soleil pour capter le plus de lumière possible.'],

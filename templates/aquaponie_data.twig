@@ -7,13 +7,13 @@
 {% block meta_description %}Niveaux d'eau, températures, marées et bilan hydrique d'une ferme aquaponique pédagogique, mesurés en temps réel.{% endblock %}
 
 {% block page_css %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/aquaponie.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/aquaponie.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block scripts %}
     {{ parent() }}
     {% if measure_count > 0 and chart_payload.tideChartId is defined %}
-    <script src="{{ base_path }}/assets/js/aquaponie-tide-markers.js"></script>
+    <script src="{{ base_path }}/assets/js/aquaponie-tide-markers.js?v={{ version|default('')|url_encode }}"></script>
     <script>
     (function () {
         // Marqueurs pleine mer / basse mer : ajoutés APRÈS la création (différée) des graphiques,

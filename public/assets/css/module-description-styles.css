@@ -81,7 +81,7 @@
 }
 
 .header-more a:hover {
-    color: #FF6300 !important;
+    color: var(--accent-secondary, #C24B00) !important;
     background: rgba(255, 255, 255, 0.2);
     border-color: #FF6300;
     opacity: 1;
@@ -97,7 +97,7 @@
 }
 
 .desc-section h2 {
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     font-size: 1.35em;
     margin-bottom: 1em;
     padding-bottom: 0.4em;
@@ -122,7 +122,7 @@
     text-align: center;
     padding: 1.5rem 2rem 2rem;
     margin-top: 2rem;
-    color: #6c757d;
+    color: var(--text-muted, #5b6270);
     font-size: 0.9em;
     line-height: 1.5;
     border-top: 1px solid rgba(0, 139, 116, 0.15);
@@ -132,7 +132,7 @@
 #footer .footer-copyright {
     margin-top: 0;
     margin-bottom: 0;
-    color: #6c757d;
+    color: var(--text-muted, #5b6270);
 }
 
 @media (max-width: 768px) {

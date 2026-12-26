@@ -45,15 +45,21 @@
 }
 .preset-pill:hover,
 .preset-pill:focus-visible {
-    border-color: var(--accent-primary, #008B74);
+    border-color: var(--accent-primary, #007561);
 }
 .preset-pill.is-active {
-    background: var(--accent-primary, #008B74);
-    border-color: var(--accent-primary, #008B74);
+    background: var(--accent-primary, #007561);
+    border-color: var(--accent-primary, #007561);
     color: #fff;
+}
+/* Prioritaire sur la règle générale des liens en thème sombre (realtime-styles.css) : sinon accent sur accent. */
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.preset-pill.is-active,
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.preset-pill.is-active:hover {
+    color: var(--text-inverse) !important;
 }
 
 /* ---- Éditeur (page de contrôle) ---- */
+.dp-editor-section > header p { margin-top: 0.5rem; }
 .dp-editor {
     display: grid;
     gap: 1rem;
@@ -98,10 +104,10 @@
     cursor: pointer;
     font-size: 0.9rem;
 }
-.dp-btn:hover { border-color: var(--accent-primary, #008B74); }
+.dp-btn:hover { border-color: var(--accent-primary, #007561); }
 .dp-btn-primary {
-    background: var(--accent-primary, #008B74);
-    border-color: var(--accent-primary, #008B74);
+    background: var(--accent-solid, #007561);
+    border-color: var(--accent-solid, #007561);
     color: #fff;
 }
 .dp-btn-danger { color: #c62828; }
@@ -120,7 +126,7 @@
     background: var(--bg-card, #fff);
 }
 .dp-block.is-hidden { opacity: 0.55; }
-.dp-block.is-dragging { outline: 2px dashed var(--accent-primary, #008B74); }
+.dp-block.is-dragging { outline: 2px dashed var(--accent-primary, #007561); }
 .dp-block-head {
     display: flex;
     flex-wrap: wrap;
@@ -173,8 +179,8 @@
 }
 .dp-sortable-item.is-dragging {
     opacity: 0.7;
-    border-color: var(--accent-primary, #008B74);
-    outline: 1px dashed var(--accent-primary, #008B74);
+    border-color: var(--accent-primary, #007561);
+    outline: 1px dashed var(--accent-primary, #007561);
 }
 .dp-handle-sm {
     cursor: grab;
@@ -186,7 +192,6 @@
     text-transform: none;
     letter-spacing: 0;
     font-size: 0.75rem;
-    opacity: 0.75;
 }
 .dp-series-state { max-width: 9.5rem; }
 .dp-status { min-height: 1.2em; font-size: 0.9rem; }
@@ -203,7 +208,7 @@
 .aquaponie-glance {
     margin: 0.75rem 0 1.25rem;
     padding: 0.85rem 1.1rem;
-    border-left: 4px solid var(--accent-primary, #008B74);
+    border-left: 4px solid var(--accent-primary, #007561);
     border-radius: 6px;
     background: rgba(0, 139, 116, 0.07);
     font-size: 0.95rem;

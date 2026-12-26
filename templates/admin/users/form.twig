@@ -4,7 +4,7 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/admin-users.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/admin-users.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block content %}

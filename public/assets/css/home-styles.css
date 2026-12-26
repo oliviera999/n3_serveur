@@ -53,7 +53,7 @@
     font-size: 4em;
     margin-bottom: 20px;
     display: block;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
 }
 
 .project-title {
@@ -65,7 +65,7 @@
 
 .project-description {
     font-size: 0.95em;
-    color: var(--text-secondary, #6b7280);
+    color: var(--text-secondary, #5b6270);
     line-height: 1.6;
     margin: 15px 0;
 }
@@ -74,7 +74,7 @@
     display: inline-block;
     margin-top: 20px;
     padding: 12px 30px;
-    background: linear-gradient(135deg, #008B74 0%, #00B794 100%);
+    background: linear-gradient(135deg, #007561 0%, #008069 100%);
     color: white;
     border-radius: 8px;
     text-decoration: none;
@@ -96,7 +96,7 @@
 
 .project-link-desc {
     background: transparent !important;
-    color: #008B74 !important;
+    color: var(--accent-primary, #007561) !important;
     box-shadow: none !important;
     border: 2px solid #008B74;
     margin-top: 10px;
@@ -104,7 +104,7 @@
 
 .project-link-desc:hover {
     background: rgba(0,139,116,0.1) !important;
-    color: #008B74 !important;
+    color: var(--accent-primary, #007561) !important;
 }
 
 .project-link-desc:focus-visible {
@@ -114,11 +114,11 @@
 
 .home-hero-title {
     margin-bottom: 20px;
-    color: #ff6300;
+    color: var(--accent-secondary, #C24B00);
 }
 
 .home-hero-title i {
-    color: #ff6300;
+    color: var(--accent-secondary, #C24B00);
 }
 
 .home-intro-block {
@@ -134,7 +134,7 @@
 .home-intro-block p:last-child { margin-bottom: 0; }
 .home-intro-note {
     font-size: 0.95em;
-    color: var(--text-secondary, #6b7280);
+    color: var(--text-secondary, #5b6270);
 }
 
 .project-live-status {
@@ -182,7 +182,7 @@
 }
 
 .project-live-datetime {
-    color: #6c757d;
+    color: var(--text-muted, #5b6270);
     font-size: 0.75em;
 }
 
@@ -216,7 +216,7 @@
 
 .project-badge i {
     font-size: 0.8em;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     opacity: 0.85;
 }
 
@@ -264,26 +264,24 @@
 }
 
 .home-link-btn--n3 { background: #1a5276; }
-.home-link-btn--olution { background: #27BDA0; }
-.home-link-btn--farmflow { background: #FF6300; }
+.home-link-btn--olution { background: #007561; }
+.home-link-btn--farmflow { background: #C24B00; }
 .home-link-btn--lyautey { background: #0d47a1; }
 .home-link-btn--aefe { background: #002395; }
 
 .footer-tech {
     margin-top: 2px;
     font-size: 0.8em;
-    opacity: 0.85;
-    color: var(--footer-color, #6b7280);
+    color: var(--footer-color, #5b6270);
     letter-spacing: 0.5px;
 }
 
 .footer-tech-text { font-style: italic; }
 
 .footer-admin-link {
-    color: var(--footer-color, #6b7280);
+    color: var(--footer-color, #5b6270);
     text-decoration: none;
     font-size: 0.85em;
-    opacity: 0.85;
 }
 
 .footer-admin-link:hover { opacity: 1; }

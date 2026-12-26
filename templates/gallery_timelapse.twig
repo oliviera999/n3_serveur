@@ -8,7 +8,7 @@
 {% block wrapper_class %} gallery-timelapse-wrapper{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/common-data.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
 <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/timelapse-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
@@ -116,7 +116,7 @@
   }
   .timelapse-section-label {
     font-size: 0.95em;
-    color: #FF6300;
+    color: var(--accent-secondary, #C24B00);
     margin: 0 0 14px;
     font-weight: 600;
     display: flex;
@@ -125,7 +125,7 @@
     padding-bottom: 10px;
     border-bottom: 2px solid #008B74;
   }
-  .timelapse-section-label i { color: #008B74; font-size: 1.1em; }
+  .timelapse-section-label i { color: var(--accent-primary, #007561); font-size: 1.1em; }
   /* Plage / vitesse : mêmes boutons que filtrage aquaponie (quick-filter-btn, common-data.css) */
   .timelapse-section .quick-filters {
     margin-bottom: 12px;
@@ -189,7 +189,7 @@
     gap: 6px;
   }
   .timelapse-btn-primary {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     color: white;
   }
   .timelapse-btn-primary:hover { background: #00A896; }
@@ -290,11 +290,11 @@
     font-size: 0.9rem;
     transition: all 0.2s;
   }
-  .timelapse-ctrl-btn:hover { border-color: #008B74; color: #008B74; }
+  .timelapse-ctrl-btn:hover { border-color: #008B74; color: var(--accent-primary, #007561); }
   .timelapse-ctrl-btn.play-pause {
     width: 40px;
     height: 40px;
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     border-color: #008B74;
     color: white;
     font-size: 1rem;
@@ -308,7 +308,7 @@
     font-weight: 600;
     cursor: pointer;
     background: rgba(0,139,116,0.08);
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     border: 1px solid rgba(0,139,116,0.15);
     display: flex;
     align-items: center;
@@ -366,14 +366,14 @@
     background: rgba(0,139,116,0.1);
     border: 1px solid rgba(0,139,116,0.25);
     border-radius: 10px;
-    color: #008B74;
+    color: var(--accent-primary, #007561);
     font-size: 0.95em;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
   }
   .timelapse-params-toggle:hover {
-    background: #008B74;
+    background: var(--accent-solid, #007561);
     border-color: #008B74;
     color: #fff;
   }
@@ -593,7 +593,7 @@
           <div class="timelapse-scrubber-track">
             <div class="timelapse-scrubber-fill" id="scrubberFill" style="width:0%"></div>
           </div>
-          <input type="range" id="scrubber" min="0" max="100" value="0" step="1">
+          <input type="range" id="scrubber" aria-label="Position dans le timelapse" min="0" max="100" value="0" step="1">
         </div>
         <div class="timelapse-time-labels">
           <span id="timeStart">--</span>

@@ -6,10 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#008B74" />
     {% if csrf_token is defined and csrf_token %}<meta name="csrf-token" content="{{ csrf_token }}" />{% endif %}
-    <script src="{{ base_path|default('') }}/assets/js/theme-toggle.js"></script>
-    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/theme-variables.css" />
-    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/main.css" />
-    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/fontawesome.min.css" />
+    <script src="{{ base_path|default('') }}/assets/js/theme-toggle.js?v={{ version|default('')|url_encode }}"></script>
+    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/theme-variables.css?v={{ version|default('')|url_encode }}" />
+    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/main.css?v={{ version|default('')|url_encode }}" />
+    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/fontawesome.min.css?v={{ version|default('')|url_encode }}" />
     {# Pages admin sans temps réel : realtime-styles.css n'est pas chargé.
        Style minimal du lien d'évitement (défini ailleurs dans realtime-styles.css). #}
     <style>
@@ -34,7 +34,7 @@
         <header id="header">
             <a href="{{ base_path|default('') }}/" class="logo"><img src="{{ base_path|default('') }}/assets/logo.png" alt="n³ iot datas" /><span class="logo-text">IOT</span></a>
         </header>
-        {% include 'partials/_nav.twig' with { nav_active: block('nav_active')|trim, environment: environment|default('prod'), base_path: base_path|default('') } %}
+        {% include 'partials/_nav.twig' with { nav_active: nav_active|default('supervision'), environment: environment|default('prod'), base_path: base_path|default('') } %}
 
         <div id="main">
             {% block content %}{% endblock %}

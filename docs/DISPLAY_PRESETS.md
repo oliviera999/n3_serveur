@@ -54,7 +54,7 @@ comprises) quel que soit le preset, et un bloc graphique devenu vide. Utilisé p
    (1 an, `SameSite=Lax`), lu **côté serveur** : la visite suivante est directement rendue
    avec ce preset (pas de rechargement). L'ancien `localStorage` (`n3.preset.<page>`) est
    migré une fois vers le cookie.
-3. `period-nav.js` conserve le paramètre `preset` d'une fenêtre temporelle à l'autre.
+3. Les liens de la barre « Période » (`partials/_period_nav.twig`) conservent `preset` et `device`.
 4. Priorité : `?preset=` (ou preset forcé, ex. `/aquaponie-alt`) > cookie > défaut.
 
 ## Édition (opérateur+)

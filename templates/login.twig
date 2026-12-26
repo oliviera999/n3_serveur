@@ -5,7 +5,7 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path }}/assets/css/login-styles.css" />
+<link rel="stylesheet" href="{{ base_path }}/assets/css/login-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block body_tag %}<body class="is-preload login-page">{% endblock %}
@@ -106,7 +106,7 @@ document.querySelector('.login-form').addEventListener('submit', function() {
     if (btn) {
         btn.disabled = true;
         btn.querySelector('.btn-login-text').style.display = 'none';
-        btn.querySelector('.btn-login-loading').style.display = '';
+        btn.querySelector('.btn-login-loading').classList.remove('is-hidden');
     }
 });
 </script>

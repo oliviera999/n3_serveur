@@ -9,7 +9,7 @@
  * index est celui de la sensor map générée côté serveur (mise à jour live).
  *
  * - `step` : ligne en escalier (états 0/1).
- * - `fitToData` : aire remplie jusqu'au bas du graphique (threshold: null) au lieu de 0 —
+ * - `fitToData` : aire remplie jusqu'au bas du graphique (threshold) au lieu de 0 —
  *   l'axe Y se cadre sur les courbes au lieu d'inclure le zéro (niveaux d'eau).
  * - `onMarkers` { lane, symbol, radius } : un marqueur par mesure > 0, posé à la
  *   hauteur fixe `lane` (axe d'événements masqué 0–1, ou index de ligne d'un
@@ -114,7 +114,7 @@
         return out;
     }
 
-    function buildSeries(payload, s) {
+    function buildSeries(payload, s, reversed) {
         var data = s.onMarkers
             ? zipSeries(payload.readingTime || [], payload.columns[s.column] || [])
             : columnData(payload, s.column || s.trendOf);
@@ -138,7 +138,8 @@
         if (s.tooltip) out.tooltip = s.tooltip;
         if (s.opacity != null) out.opacity = s.opacity;
         if (s.step) out.step = s.step;
-        if (s.fitToData) out.threshold = null;
+        // null = remplir jusqu'au minimum de l'axe ; sur un axe inversé, le bas du graphique est le maximum.
+        if (s.fitToData) out.threshold = reversed ? Infinity : null;
         if (s.onMarkers) {
             out.type = 'scatter';
             out.data = onMarkerPoints(data, s.onMarkers.lane || 0);
@@ -203,7 +204,7 @@
                 var cfg = {
                     // showEmpty:false : un axe dont toutes les séries sont masquées par le preset disparaît.
                     yAxis: (c.yAxis || []).map(function (axis) { return Object.assign({ showEmpty: false }, axis); }),
-                    series: c.series.map(function (s) { return buildSeries(payload, s); })
+                    series: c.series.map(function (s) { return buildSeries(payload, s, !!((c.yAxis || [])[s.yAxis || 0] || {}).reversed); })
                 };
                 var trends = trendSources(payload, c);
                 if (trends.length > 0) {

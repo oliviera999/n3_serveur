@@ -324,6 +324,7 @@
         if (groupKind === 'cards') {
             var check = document.createElement('input');
             check.type = 'checkbox';
+            check.className = 'native-checkbox';
             check.checked = meta.state === 'shown';
             check.setAttribute('aria-label', 'Afficher ' + meta.label);
             check.addEventListener('change', function () {

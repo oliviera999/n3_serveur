@@ -14,14 +14,18 @@
     
     /* Texte (WCAG AA : contrast ratio ≥ 4,5:1 sur fond clair) */
     --text-primary: #2c3e50;
-    --text-secondary: #6b7280;
-    --text-muted: #6b7280;
+    --text-secondary: #5b6270;
+    --text-muted: #5b6270;
     --text-inverse: #ffffff;
     
     /* Accents */
-    --accent-primary: #008B74;
+    /* Teintes n³ assombries pour rester lisibles (WCAG AA ≥ 4,5:1) ; les courbes gardent
+       #008B74 / #FF6300. --accent-solid : fond d'un texte blanc, identique dans les deux thèmes. */
+    --accent-primary: #007561;
     --accent-primary-hover: #00A896;
-    --accent-secondary: #FF6300;
+    --accent-secondary: #C24B00;
+    --accent-solid: #007561;
+    --focus-ring: #005f4f;
     --accent-muted: rgba(0, 139, 116, 0.15);
     --accent-border: rgba(0, 139, 116, 0.2);
     
@@ -40,7 +44,7 @@
     --border-light: #f0f0f0;
     
     /* Footer (WCAG AA) */
-    --footer-color: #6b7280;
+    --footer-color: #5b6270;
     --footer-bg-elevated: rgba(255, 255, 255, 0.92);
     --footer-border-elevated: rgba(0, 139, 116, 0.15);
     
@@ -94,13 +98,14 @@
     --bg-input: #334155;
     
     --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
+    --text-secondary: #a9b5c6;
+    --text-muted: #a9b5c6;
     --text-inverse: #0f172a;
     
     --accent-primary: #2dd4bf;
     --accent-primary-hover: #5eead4;
     --accent-secondary: #fb923c;
+    --focus-ring: #5eead4;
     --accent-muted: rgba(45, 212, 191, 0.2);
     --accent-border: rgba(45, 212, 191, 0.35);
     
@@ -113,7 +118,7 @@
     --border-color: #475569;
     --border-light: #334155;
     
-    --footer-color: #94a3b8;
+    --footer-color: #a9b5c6;
     --footer-bg-elevated: rgba(30, 41, 59, 0.95);
     --footer-border-elevated: rgba(45, 212, 191, 0.2);
     
@@ -145,6 +150,36 @@
     /* Ombres cartes (dark) — teinte accent */
     --shadow-card: 0 10px 29px 0 rgba(0, 0, 0, 0.25);
     --shadow-card-hover: 0 16px 40px 0 rgba(45, 212, 191, 0.15);
+}
+
+/* -----------------------------------------------------------------
+   Focus clavier : l'interrupteur dessiné est un <span>, la case est invisible ;
+   main.css retire le contour des champs (outline: 0).
+----------------------------------------------------------------- */
+.modern-switch input:focus-visible + .modern-switch-slider,
+.live-toggle-switch input:focus-visible + .live-toggle-slider,
+.page-nav-toggle input:focus-visible + .page-nav-slider,
+#wrapper select:focus-visible,
+#wrapper textarea:focus-visible,
+#wrapper input:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* -----------------------------------------------------------------
+   Boutons pleins : texte blanc. main.css impose à tout <button> la couleur du texte
+   courant (!important), sombre sur vert ou claire sur turquoise.
+----------------------------------------------------------------- */
+#wrapper .btn-primary,
+#wrapper .btn-cache,
+#wrapper .btn-admin-primary,
+#wrapper .dp-btn-primary,
+#wrapper .live-refresh-button,
+#wrapper .feed-trigger-btn,
+#wrapper .trigger-ota-btn,
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.btn-cache {
+    background-color: var(--accent-solid);
+    color: #ffffff !important;
 }
 
 /* -----------------------------------------------------------------
@@ -336,12 +371,13 @@
         --bg-secondary: #334155;
         --bg-input: #334155;
         --text-primary: #f1f5f9;
-        --text-secondary: #94a3b8;
-        --text-muted: #64748b;
+        --text-secondary: #a9b5c6;
+        --text-muted: #a9b5c6;
         --text-inverse: #0f172a;
         --accent-primary: #2dd4bf;
         --accent-primary-hover: #5eead4;
         --accent-secondary: #fb923c;
+        --focus-ring: #5eead4;
         --accent-muted: rgba(45, 212, 191, 0.2);
         --accent-border: rgba(45, 212, 191, 0.35);
         --header-nav-bg: #0f172a;
@@ -351,7 +387,7 @@
         --header-nav-hover: #2dd4bf;
         --border-color: #475569;
         --border-light: #334155;
-        --footer-color: #94a3b8;
+        --footer-color: #a9b5c6;
         --footer-bg-elevated: rgba(30, 41, 59, 0.95);
         --footer-border-elevated: rgba(45, 212, 191, 0.2);
         --page-bg-color: #0f172a;
@@ -370,7 +406,7 @@
         --status-warning-bg: rgba(251, 191, 36, 0.2);
         --status-warning-text: #fcd34d;
         --status-loading-bg: #334155;
-        --status-loading-text: #64748b;
+        --status-loading-text: #a9b5c6;
         --shadow-card: 0 10px 29px 0 rgba(0, 0, 0, 0.25);
         --shadow-card-hover: 0 16px 40px 0 rgba(45, 212, 191, 0.15);
     }
