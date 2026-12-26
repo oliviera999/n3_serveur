@@ -230,7 +230,7 @@ return [
         'back-to-top.js', 'balance-reveal.js', 'breakpoints.min.js', 'browser.min.js',
         'chart-helpers.js', 'chart-updater-generic.js', 'chart-updater.js', 'chartjs-theme.js',
         'control-actions.js', 'control-auto-save.js', 'control-sync.js', 'control-values-updater.js', 'gallery-lightbox.js', 'timelapse.js', 'notification-policy.js',
-        'confirm-modal.js', 'admin-users.js', 'display-presets-editor.js', 'n3-layout-charts.js', 'preset-selector.js',
+        'confirm-modal.js', 'supervision-sections.js', 'admin-users.js', 'display-presets-editor.js', 'n3-layout-charts.js', 'preset-selector.js',
         'highstock.js', 'exporting.js', 'export-data.js', 'accessibility.js',
         'highcharts-defaults.js', 'highcharts-theme.js', 'n3-stock-chart-layout.js', 'n3-stock-chart-bootstrap.js', 'aquaponie-chart-layout.js', 'aquaponie-tide-markers.js', 'jquery.min.js', 'jquery.scrollex.min.js',
         'jquery.scrolly.min.js', 'main.js', 'page-nav-toggles.js', 'pwa-init.js',
@@ -239,7 +239,7 @@ return [
         'moment.min.js', 'moment-timezone-with-data.min.js',
     ],
     'asset_css' => [
-        'aquaponie.css', 'aquaponie-description-styles.css', 'common-data.css', 'control-styles.css',
+        'aquaponie.css', 'aquaponie-description-styles.css', 'common-data.css', 'confirm-modal.css', 'control-styles.css',
         'display-presets.css', 'fontawesome.min.css',
         'gallery-styles.css', 'home-styles.css', 'login-styles.css', 'main.css', 'admin-users.css',
         'module-description-styles.css', 'msp1-sheet-styles.css', 'noscript.css', 'realtime-styles.css', 'supervision-styles.css',

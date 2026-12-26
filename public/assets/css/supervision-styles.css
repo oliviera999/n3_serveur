@@ -53,7 +53,60 @@
     border-bottom: 3px solid #008B74;
 }
 .section-header h2 { margin: 0; color: var(--accent-secondary, #C24B00); font-size: 2em; }
+.section-header h3 { margin: 0; color: var(--accent-secondary, #C24B00); font-size: 1.25em; }
+.section-header:has(h3) { gap: 10px; margin: 32px 0 14px; padding-bottom: 6px; border-bottom-width: 2px; }
+.section-header:has(h3) i { font-size: 1.25em; }
 .section-header i { font-size: 2em; color: var(--accent-secondary, #C24B00); }
+
+/* ----- Rubriques (supervision-sections.js) ----- */
+/* `hidden` laisse #wrapper défiler par script : une ancre arrêtait la page au mauvais endroit. */
+#wrapper.supervision-wrapper { overflow: clip; }
+
+.sup-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 0 0 28px;
+}
+.sup-nav a {
+    padding: 8px 18px;
+    line-height: 1.5;
+    border: 1px solid var(--accent-primary, #007561);
+    border-radius: 999px;
+    color: var(--accent-primary, #007561);
+    font-weight: 600;
+    text-decoration: none;
+}
+.sup-nav a:hover { background: var(--accent-light, rgba(0, 139, 116, 0.1)); }
+.sup-nav a:focus-visible { outline: 3px solid var(--accent-secondary, #C24B00); outline-offset: 2px; }
+.sup-nav a[aria-current],
+.sup-nav a[aria-current]:hover,
+[data-theme="dark"] #wrapper .sup-nav a[aria-current] { background: var(--accent-solid, #007561); color: #fff !important; }
+
+.sup-panel { margin: 0 0 40px; scroll-margin-top: 9rem; /* le sommaire reste visible à l'arrivée sur #rubrique */ }
+.sup-panel[hidden] { display: none; }
+.sup-panel > h2 { margin: 0; text-align: center; font-size: 1.6em; }
+.sup-panel-intro { margin: 4px 0 0; text-align: center; color: var(--text-muted, #5b6270); }
+.sup-panel [id] { scroll-margin-top: 5rem; }
+
+.sup-test-pages { margin: 0 0 20px; }
+.sup-test-pages > summary {
+    width: max-content;
+    padding: 6px 4px;
+    color: var(--accent-primary, #007561);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sup-table { width: 100%; margin: 0; border-collapse: collapse; font-size: 13px; }
+.sup-table th,
+.sup-table td { padding: 6px; text-align: left; border-bottom: 1px solid var(--border-color, #ddd); }
+
+@media (max-width: 736px) {
+    .sup-nav { gap: 6px; margin-bottom: 20px; }
+    .sup-nav a { padding: 8px 13px; font-size: 0.95em; }
+}
 
 .links-grid {
     display: grid;
@@ -176,6 +229,7 @@
 
 [data-theme="dark"] .section-header { border-bottom-color: var(--accent-primary); }
 [data-theme="dark"] .section-header h2,
+[data-theme="dark"] .section-header h3,
 [data-theme="dark"] .section-header i { color: var(--accent-secondary, #fb923c); }
 
 [data-theme="dark"] .link-card {
@@ -226,11 +280,12 @@
 
 .link-card-wrap {
     position: relative;
+    align-self: start; /* l'interrupteur reste centré sur la carte, pas sur la rangée */
 }
 
 /* La tuile prend un peu plus de padding à droite pour le toggle */
 .link-card-wrap > .link-card {
-    padding-right: 52px;
+    padding-right: 60px;
 }
 
 /* Indicateur visuel quand la page est activée dans le menu */

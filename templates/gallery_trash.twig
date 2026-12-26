@@ -237,7 +237,6 @@
 
 {% block scripts %}
 {{ parent() }}
-<script src="{{ base_path|default('') }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
 <script>
 (function() {
     var BASE = '{{ base_path|default("") }}';

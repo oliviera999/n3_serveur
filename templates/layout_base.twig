@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/theme-variables.css?v={{ version|default('')|url_encode }}" />
     <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/main.css?v={{ version|default('')|url_encode }}" />
     <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/fontawesome.min.css?v={{ version|default('')|url_encode }}" />
+    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/confirm-modal.css?v={{ version|default('')|url_encode }}" />
     {# Pages admin sans temps réel : realtime-styles.css n'est pas chargé.
        Style minimal du lien d'évitement (défini ailleurs dans realtime-styles.css). #}
     <style>
@@ -45,6 +46,15 @@
             <p>n³ IoT — Données et contrôle</p>
         </footer>
     </div>
+    {# Menu mobile : main.js et ses dépendances (sans lui, aucun menu sous 980 px). #}
+    <script src="{{ base_path|default('') }}/assets/js/jquery.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/jquery.scrollex.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/jquery.scrolly.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/browser.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/breakpoints.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/util.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/main.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path|default('') }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

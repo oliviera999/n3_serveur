@@ -465,7 +465,6 @@
         <script>
             window.CONTROL_API_BASE = '{{ base_path|default("") }}{{ outputs_api_base|default("/api/outputs") }}';
         </script>
-        <script src="{{ base_path }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
         <script src="{{ base_path }}/assets/js/control-sync.js?v={{ version|default('')|url_encode }}"></script>
         <script src="{{ base_path }}/assets/js/control-values-updater.js?v={{ version|default('')|url_encode }}"></script>
         <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
