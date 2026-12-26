@@ -5,6 +5,12 @@
 .timelapse-page {
     --amber: #f59e0b;
     --red: #ef4444;
+    /* Alias des variables du thème utilisés par gallery_timelapse.twig. */
+    --accent: var(--accent-primary);
+    --accent-light: var(--accent-primary-hover);
+    --border: var(--border-color);
+    --surface: var(--border-color);
+    --text-dim: var(--text-secondary);
 }
 
 .timelapse-hero {

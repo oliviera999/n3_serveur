@@ -258,10 +258,20 @@
     border-radius: 4px;
 }
 
+/* Interrupteur dans le texte (HMAC, réglages) : à sa place, pas au bord droit de la carte. */
+.page-nav-toggle--inline {
+    position: relative;
+    top: auto;
+    right: auto;
+    transform: none;
+    flex: none;
+}
+
 .page-nav-toggle:hover {
     opacity: 0.85;
 }
 
+.page-nav-toggle input,
 .page-nav-cb {
     position: absolute;
     opacity: 0;
@@ -294,11 +304,11 @@
     box-shadow: 0 1px 3px rgba(0,0,0,0.25);
 }
 
-.page-nav-cb:checked + .page-nav-slider {
+.page-nav-toggle input:checked + .page-nav-slider {
     background: #008B74;
 }
 
-.page-nav-cb:checked + .page-nav-slider::before {
+.page-nav-toggle input:checked + .page-nav-slider::before {
     transform: translateX(15px);
 }
 
@@ -306,7 +316,7 @@
     background: var(--text-muted);
 }
 
-[data-theme="dark"] .page-nav-cb:checked + .page-nav-slider {
+[data-theme="dark"] .page-nav-toggle input:checked + .page-nav-slider {
     background: var(--accent-primary, #2dd4bf);
 }
 

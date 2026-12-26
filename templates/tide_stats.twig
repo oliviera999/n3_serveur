@@ -3,12 +3,12 @@
 {% block title %}Statistiques marée – Aquaponie{% endblock %}
 
 {% block head_css %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block head_scripts %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="{{ base_path }}/assets/js/chartjs-theme.js"></script>
+    <script src="{{ base_path }}/assets/js/chartjs-theme.js?v={{ version|default('')|url_encode }}"></script>
 {% endblock %}
 
 {% block styles %}{% endblock %}
@@ -227,10 +227,10 @@
 
 {% block scripts %}
     {% include 'partials/_live_badge.twig' %}
-    <script src="{{ base_path }}/assets/js/chart-helpers.js"></script>
-    <script src="{{ base_path }}/assets/js/toast-notifications.js"></script>
-    <script src="{{ base_path }}/assets/js/realtime-updater.js"></script>
-    <script src="{{ base_path }}/assets/js/pwa-init.js"></script>
+    <script src="{{ base_path }}/assets/js/chart-helpers.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/pwa-init.js?v={{ version|default('')|url_encode }}"></script>
     <script>
     function setPeriod(value, unit) {
         var now = new Date();

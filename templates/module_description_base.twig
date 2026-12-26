@@ -3,7 +3,7 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block head_css %}
-    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/module-description-styles.css" />
+    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/module-description-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block styles %}

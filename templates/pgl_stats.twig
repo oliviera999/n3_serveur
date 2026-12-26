@@ -5,20 +5,20 @@
 {% block meta_description %}Compteur recyclage plastique des bouteilles recyclées — suivi en temps réel (poisson glouton).{% endblock %}
 
 {% block head_css %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block head_scripts %}
-    <script src="{{ base_path }}/assets/js/moment.min.js"></script>
-    <script src="{{ base_path }}/assets/js/moment-timezone-with-data.min.js"></script>
-    <script src="{{ base_path }}/assets/js/highstock.js"></script>
-    <script src="{{ base_path }}/assets/js/exporting.js"></script>
-    <script src="{{ base_path }}/assets/js/export-data.js"></script>
-    <script src="{{ base_path }}/assets/js/accessibility.js"></script>
-    <script src="{{ base_path }}/assets/js/highcharts-defaults.js"></script>
-    <script src="{{ base_path }}/assets/js/chart-helpers.js"></script>
-    <script src="{{ base_path }}/assets/js/n3-stock-chart-layout.js"></script>
-    <script src="{{ base_path }}/assets/js/n3-stock-chart-bootstrap.js"></script>
+    <script src="{{ base_path }}/assets/js/moment.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/moment-timezone-with-data.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/highstock.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/exporting.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/export-data.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/accessibility.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/highcharts-defaults.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/chart-helpers.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/n3-stock-chart-layout.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/n3-stock-chart-bootstrap.js?v={{ version|default('')|url_encode }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -108,9 +108,9 @@
     })();
     </script>
 
-    <script src="{{ base_path }}/assets/js/toast-notifications.js"></script>
-    <script src="{{ base_path }}/assets/js/chart-updater-generic.js"></script>
-    <script src="{{ base_path }}/assets/js/realtime-updater.js"></script>
+    <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/chart-updater-generic.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
 
     {% include 'partials/_chart_init_js.twig' with {
         chart_ids_json: chart_ids_json,

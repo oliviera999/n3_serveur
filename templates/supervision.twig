@@ -6,7 +6,7 @@
 {% block wrapper_class %}supervision-wrapper{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/supervision-styles.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/supervision-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block content %}
@@ -626,7 +626,7 @@
             <div><i class="fas fa-shield-alt"></i><span class="label">Sécurité HMAC</span></div>
             <div class="hint">Journal des tentatives et politique de validation. Le <code>.env</code> reste la valeur par défaut ; les switchs ci-dessous appliquent un override immédiat (BDD, sans modifier le fichier).</div>
             <div class="hmac-audit-supervision-row" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-top:10px;">
-                <label class="page-nav-toggle" title="Activer ou désactiver le journal audit HMAC">
+                <label class="page-nav-toggle page-nav-toggle--inline" title="Activer ou désactiver le journal audit HMAC">
                     <input type="checkbox" id="hmacAuditSupervisionCb" {% if hmac_audit_enabled|default(false) %}checked{% endif %}>
                     <span class="page-nav-slider"></span>
                 </label>
@@ -641,7 +641,7 @@
             <div class="hmac-policy-supervision" style="margin-top:14px;padding-top:12px;border-top:1px solid #e9ecef;">
                 <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Validation HMAC</div>
                 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;margin-bottom:8px;">
-                    <label class="page-nav-toggle" title="Refuser les POST sans signature HMAC (plus de repli api_key)">
+                    <label class="page-nav-toggle page-nav-toggle--inline" title="Refuser les POST sans signature HMAC (plus de repli api_key)">
                         <input type="checkbox" id="hmacStrictSupervisionCb" {% if hmac_policy.strict|default(false) %}checked{% endif %}>
                         <span class="page-nav-slider"></span>
                     </label>
@@ -652,7 +652,7 @@
                     <span id="hmacStrictSource" style="font-size:11px;color:#666;white-space:nowrap;">({{ hmac_policy.strict_source|default('env') == 'database' ? 'supervision' : '.env' }} : {{ hmac_policy.env_strict|default(false) ? 'true' : 'false' }})</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;">
-                    <label class="page-nav-toggle" title="Exiger post_id et signature avec nonce">
+                    <label class="page-nav-toggle page-nav-toggle--inline" title="Exiger post_id et signature avec nonce">
                         <input type="checkbox" id="hmacNonceSupervisionCb" {% if hmac_policy.nonce_required|default(false) %}checked{% endif %}>
                         <span class="page-nav-slider"></span>
                     </label>
@@ -742,13 +742,13 @@
 {% endblock %}
 
 {% block scripts_vendor %}
-<script src="{{ base_path }}/assets/js/jquery.min.js"></script>
-<script src="{{ base_path }}/assets/js/jquery.scrollex.min.js"></script>
-<script src="{{ base_path }}/assets/js/jquery.scrolly.min.js"></script>
-<script src="{{ base_path }}/assets/js/browser.min.js"></script>
-<script src="{{ base_path }}/assets/js/breakpoints.min.js"></script>
-<script src="{{ base_path }}/assets/js/util.js"></script>
-<script src="{{ base_path }}/assets/js/main.js"></script>
+<script src="{{ base_path }}/assets/js/jquery.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/jquery.scrollex.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/jquery.scrolly.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/browser.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/breakpoints.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/util.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/main.js?v={{ version|default('')|url_encode }}"></script>
 {% endblock %}
 
 {% block scripts %}
@@ -1211,7 +1211,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
         html += '</div><div class="op-field-control">';
         var disabled = CAN_EDIT ? '' : ' disabled';
         if (type === 'bool') {
-            html += '<label class="page-nav-toggle"><input type="checkbox" data-key="' + key + '" id="' + fieldId(key) + '"' + (val ? ' checked' : '') + disabled + '><span class="page-nav-slider"></span></label>';
+            html += '<label class="page-nav-toggle page-nav-toggle--inline"><input type="checkbox" data-key="' + key + '" id="' + fieldId(key) + '"' + (val ? ' checked' : '') + disabled + '><span class="page-nav-slider"></span></label>';
         } else if (type === 'enum' && s.options) {
             html += '<select data-key="' + key + '" id="' + fieldId(key) + '"' + disabled + ' style="max-width:220px;padding:4px;">';
             s.options.forEach(function (o) {

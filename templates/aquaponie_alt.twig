@@ -6,8 +6,8 @@
 {% block body_tag %}<body class="is-preload aquaponie-alt">{% endblock %}
 
 {% block head_css %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css" />
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/aquaponie.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/aquaponie.css?v={{ version|default('')|url_encode }}" />
     <link rel="preload" href="{{ base_path }}/assets/bg-aquaponie.png" as="image" />
     <style id="page-bg-override">
         body { background: transparent !important; }
@@ -32,19 +32,19 @@
 {% endblock %}
 
 {% block head_scripts %}
-    <script src="{{ base_path }}/assets/js/moment.min.js"></script>
-    <script src="{{ base_path }}/assets/js/moment-timezone-with-data.min.js"></script>
-    <script src="{{ base_path }}/assets/js/highstock.js"></script>
+    <script src="{{ base_path }}/assets/js/moment.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/moment-timezone-with-data.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/highstock.js?v={{ version|default('')|url_encode }}"></script>
     {# boost.js supprimé : WebGL cause des problèmes sur mobile (graphiques invisibles) et laptop (colonnes au lieu de courbes) #}
-    <script src="{{ base_path }}/assets/js/exporting.js"></script>
-    <script src="{{ base_path }}/assets/js/export-data.js"></script>
-    <script src="{{ base_path }}/assets/js/accessibility.js"></script>
-    <script src="{{ base_path }}/assets/js/highcharts-defaults.js"></script>
-    <script src="{{ base_path }}/assets/js/chart-helpers.js"></script>
-    <script src="{{ base_path }}/assets/js/n3-stock-chart-layout.js"></script>
-    <script src="{{ base_path }}/assets/js/aquaponie-chart-layout.js"></script>
-    <script src="{{ base_path }}/assets/js/aquaponie-tide-markers.js"></script>
-    <script src="{{ base_path }}/assets/js/period-nav.js" defer></script>
+    <script src="{{ base_path }}/assets/js/exporting.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/export-data.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/accessibility.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/highcharts-defaults.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/chart-helpers.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/n3-stock-chart-layout.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/aquaponie-chart-layout.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/aquaponie-tide-markers.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/period-nav.js?v={{ version|default('')|url_encode }}" defer></script>
 {% endblock %}
 
 {% block styles %}{% endblock %}
@@ -1748,12 +1748,12 @@
 {% block scripts %}
     {% include 'partials/_live_badge.twig' %}
     <!-- Scripts PWA et Temps Réel -->
-    <script src="{{ base_path }}/assets/js/toast-notifications.js"></script>
-    <script src="{{ base_path }}/assets/js/chart-updater.js"></script>
-    <script src="{{ base_path }}/assets/js/stats-updater.js"></script>
-    <script src="{{ base_path }}/assets/js/realtime-updater.js"></script>
-    <script src="{{ base_path }}/assets/js/pwa-init.js"></script>
-    <script src="{{ base_path }}/assets/js/balance-reveal.js"></script>
+    <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/chart-updater.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/stats-updater.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/pwa-init.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/balance-reveal.js?v={{ version|default('')|url_encode }}"></script>
         
     <script>
         // Variables globales pour les modules

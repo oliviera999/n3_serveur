@@ -7,7 +7,7 @@
 {% block wrapper_class %} gallery-page-wrapper{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/gallery-styles.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/gallery-styles.css?v={{ version|default('')|url_encode }}" />
 <style>
 .trash-toolbar {
     display: flex;
@@ -182,7 +182,7 @@
         <div class="gallery-grid" data-aos="fade-up">
             {% for item in images %}
                 <div class="gallery-item" data-filename="{{ item.filename }}">
-                    <input type="checkbox" class="gallery-item-check" value="{{ item.filename }}" aria-label="Sélectionner {{ item.filename }}" />
+                    <input type="checkbox" class="gallery-item-check native-checkbox" value="{{ item.filename }}" aria-label="Sélectionner {{ item.filename }}" />
                     <a class="gallery-item-link" href="{{ base_path|default('') }}/admin/gallery/{{ gallery_slug }}/trash/files/{{ item.filename }}">
                         <img src="{{ base_path|default('') }}/admin/gallery/{{ gallery_slug }}/trash/files/{{ item.filename }}" alt="{{ item.filename }}" loading="lazy" />
                     </a>
@@ -236,7 +236,7 @@
 
 {% block scripts %}
 {{ parent() }}
-<script src="{{ base_path|default('') }}/assets/js/confirm-modal.js"></script>
+<script src="{{ base_path|default('') }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
 <script>
 (function() {
     var BASE = '{{ base_path|default("") }}';

@@ -3,7 +3,7 @@
 {% block title %}Dashboard Capteurs - n³ iot datas{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css" />
+<link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block styles %}{% endblock %}
@@ -234,21 +234,21 @@
 {% endblock %}
 
 {% block scripts_vendor %}
-<script src="{{ base_path }}/assets/js/jquery.min.js"></script>
-<script src="{{ base_path }}/assets/js/jquery.scrollex.min.js"></script>
-<script src="{{ base_path }}/assets/js/jquery.scrolly.min.js"></script>
-<script src="{{ base_path }}/assets/js/browser.min.js"></script>
-<script src="{{ base_path }}/assets/js/breakpoints.min.js"></script>
-<script src="{{ base_path }}/assets/js/util.js"></script>
-<script src="{{ base_path }}/assets/js/main.js"></script>
+<script src="{{ base_path }}/assets/js/jquery.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/jquery.scrollex.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/jquery.scrolly.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/browser.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/breakpoints.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/util.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/main.js?v={{ version|default('')|url_encode }}"></script>
 {% endblock %}
 
 {% block scripts %}
     {% include 'partials/_live_badge.twig' %}
-<script src="{{ base_path }}/assets/js/toast-notifications.js"></script>
-<script src="{{ base_path }}/assets/js/stats-updater.js"></script>
-<script src="{{ base_path }}/assets/js/realtime-updater.js"></script>
-<script src="{{ base_path }}/assets/js/pwa-init.js"></script>
+<script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/stats-updater.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/pwa-init.js?v={{ version|default('')|url_encode }}"></script>
 
 <script>
     // Variables globales

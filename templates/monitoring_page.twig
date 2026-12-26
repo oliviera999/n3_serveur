@@ -10,23 +10,23 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block head_css %}
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css" />
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/display-presets.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/common-data.css?v={{ version|default('')|url_encode }}" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/display-presets.css?v={{ version|default('')|url_encode }}" />
     {% block page_css %}{% endblock %}
 {% endblock %}
 
 {% block head_scripts %}
-    <script src="{{ base_path }}/assets/js/moment.min.js"></script>
-    <script src="{{ base_path }}/assets/js/moment-timezone-with-data.min.js"></script>
-    <script src="{{ base_path }}/assets/js/highstock.js"></script>
-    <script src="{{ base_path }}/assets/js/exporting.js"></script>
-    <script src="{{ base_path }}/assets/js/export-data.js"></script>
-    <script src="{{ base_path }}/assets/js/accessibility.js"></script>
-    <script src="{{ base_path }}/assets/js/highcharts-defaults.js"></script>
-    <script src="{{ base_path }}/assets/js/chart-helpers.js"></script>
-    <script src="{{ base_path }}/assets/js/n3-stock-chart-layout.js"></script>
-    <script src="{{ base_path }}/assets/js/n3-stock-chart-bootstrap.js"></script>
-    <script src="{{ base_path }}/assets/js/n3-layout-charts.js"></script>
+    <script src="{{ base_path }}/assets/js/moment.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/moment-timezone-with-data.min.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/highstock.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/exporting.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/export-data.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/accessibility.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/highcharts-defaults.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/chart-helpers.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/n3-stock-chart-layout.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/n3-stock-chart-bootstrap.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/n3-layout-charts.js?v={{ version|default('')|url_encode }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -64,8 +64,8 @@
 {% block scripts %}
     {% include 'partials/_live_badge.twig' %}
     {% include 'partials/_set_period_js.twig' with { form_id: data_config.form_id } %}
-    <script src="{{ base_path }}/assets/js/period-nav.js" defer></script>
-    <script src="{{ base_path }}/assets/js/preset-selector.js" defer></script>
+    <script src="{{ base_path }}/assets/js/period-nav.js?v={{ version|default('')|url_encode }}" defer></script>
+    <script src="{{ base_path }}/assets/js/preset-selector.js?v={{ version|default('')|url_encode }}" defer></script>
 
     {% if measure_count > 0 and layout.charts|length > 0 %}
     {# JSON_HEX_TAG(1)|HEX_AMP(2)|HEX_APOS(4)|HEX_QUOT(8) = 15 — anti-XSS dans bloc <script> #}
@@ -74,9 +74,9 @@
     </script>
     {% endif %}
 
-    <script src="{{ base_path }}/assets/js/toast-notifications.js"></script>
-    <script src="{{ base_path }}/assets/js/chart-updater-generic.js"></script>
-    <script src="{{ base_path }}/assets/js/realtime-updater.js"></script>
+    <script src="{{ base_path }}/assets/js/toast-notifications.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/chart-updater-generic.js?v={{ version|default('')|url_encode }}"></script>
+    <script src="{{ base_path }}/assets/js/realtime-updater.js?v={{ version|default('')|url_encode }}"></script>
     {% if measure_count > 0 and layout.charts|length > 0 %}
     {% include 'partials/_chart_init_js.twig' with {
         chart_ids_json: chart_ids_json,

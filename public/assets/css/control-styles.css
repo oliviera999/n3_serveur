@@ -567,6 +567,14 @@ small {
     cursor: default;
 }
 
+/* Menu mobile (≤ 980px, cf. main.css) : badge à gauche des boutons Thème et Menu, comme #live-badge. */
+@media screen and (max-width: 980px) {
+    #control-sync-badge {
+        top: 12px;
+        right: var(--nav-sandwich-clearance, calc(0.75rem + 44px + 12px));
+    }
+}
+
 #control-sync-badge.connecting {
     background: linear-gradient(135deg, #ffa726, #fb8c00);
     color: white;
@@ -698,8 +706,6 @@ small {
     }
     
     #control-sync-badge {
-        top: 10px;
-        right: 10px;
         padding: 8px 14px;
         font-size: 0.75em;
     }
@@ -1045,7 +1051,8 @@ small {
 
 .control-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    /* minmax(0, …) : sans lui, un contenu large élargit la colonne au-delà de l'écran. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--control-gap-2xl);
     align-items: flex-start;
 }
@@ -1659,6 +1666,26 @@ small {
     transition: border-color var(--control-transition-fast), box-shadow var(--control-transition-fast);
 }
 
+/* Libellés longs (« Environnement ») : sinon ils recouvrent la case voisine. */
+.notification-categories-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+
+/* Bouton de texte long : passe à la ligne au lieu d'élargir la carte. */
+.notification-test-btn {
+    height: auto;
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Case à cocher et son libellé sur une même ligne. */
+.parameter-item-checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
 .parameter-item input:focus {
     outline: none;
     border-color: var(--control-primary);
@@ -1814,6 +1841,7 @@ small {
 
 .control-sidebar { order: 1; }
 .control-main { order: 2; }
+.quick-actions { order: 3; }
 
 /* Header secondaire dans une colonne de contrôle (remplace inline style) */
 .controls-column-header-secondary {
@@ -1823,7 +1851,7 @@ small {
 /* Layout 2 colonnes sur grand écran */
 @media (min-width: 1200px) {
     .control-layout {
-        grid-template-columns: 300px 1fr;
+        grid-template-columns: 300px minmax(0, 1fr);
     }
     .control-sidebar {
         grid-column: 1;

@@ -7,7 +7,7 @@
 {% block meta_description %}Les capteurs de la salle n³ du lycée Lyautey de Casablanca, installés, programmés et suivis en direct par les élèves.{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/home-styles.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/home-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block styles %}{% endblock %}
@@ -245,13 +245,13 @@
 {% endblock %}
 
 {% block scripts_vendor %}
-<script src="{{ base_path }}/assets/js/jquery.min.js"></script>
-<script src="{{ base_path }}/assets/js/jquery.scrollex.min.js"></script>
-<script src="{{ base_path }}/assets/js/jquery.scrolly.min.js"></script>
-<script src="{{ base_path }}/assets/js/browser.min.js"></script>
-<script src="{{ base_path }}/assets/js/breakpoints.min.js"></script>
-<script src="{{ base_path }}/assets/js/util.js"></script>
-<script src="{{ base_path }}/assets/js/main.js"></script>
+<script src="{{ base_path }}/assets/js/jquery.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/jquery.scrollex.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/jquery.scrolly.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/browser.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/breakpoints.min.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/util.js?v={{ version|default('')|url_encode }}"></script>
+<script src="{{ base_path }}/assets/js/main.js?v={{ version|default('')|url_encode }}"></script>
 {% endblock %}
 
 {% block scripts %}
