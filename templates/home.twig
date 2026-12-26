@@ -4,7 +4,7 @@
 {% set page_family = 'entry' %}
 
 {% block title %}n³ IoT — Les capteurs de la salle aérée | olution{% endblock %}
-{% block meta_description %}Trois écosystèmes vivants du lycée Lyautey, équipés et suivis en direct par les élèves : aquaponie, potager connecté, élevage d'insectes.{% endblock %}
+{% block meta_description %}Les capteurs de la salle n³ du lycée Lyautey de Casablanca, installés, programmés et suivis en direct par les élèves.{% endblock %}
 
 {% block head_css %}
 <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/home-styles.css" />
@@ -21,7 +21,7 @@
             <i class="icon solid fa-microchip"></i>
         </h1>
         <p class="home-hero-subtitle">
-            Ici, les capteurs parlent. Trois écosystèmes vivants du <a href="https://www.lyceelyautey.org/" target="_blank" rel="noopener noreferrer">lycée Lyautey</a> — une ferme aquaponique, un potager et un élevage d'insectes — sont équipés, programmés et suivis par les élèves. Les chiffres que vous voyez sont réels et mis à jour en direct.
+            Ici, les capteurs parlent : les élèves du <a href="https://www.lyceelyautey.org/" target="_blank" rel="noopener noreferrer">lycée Lyautey</a> les installent, les programment et suivent leurs mesures en direct.
         </p>
         <hr />
     </header>
@@ -29,16 +29,13 @@
     <!-- Intro (titre principal dans le hero ci-dessus) -->
     <div class="home-intro-block" data-aos="fade-up">
         <p>
-            <a href="https://n3.olution.info" target="_blank" rel="noopener noreferrer">n<sup>3</sup></a> — pour Nature, Numérique, Nomade — est une salle de cours en plein air, au lycée Lyautey de Casablanca. On y fait cours dehors, et bien plus. Tout ce que vous trouverez ici a été construit par et pour les élèves, avec d'autres usagers de l'établissement. C'est expérimental, et c'est exactement le but : apprendre en fabriquant.
-        </p>
-        <p>
-            Concrètement, les élèves apprennent à brancher des capteurs, à les programmer et à lire ce qu'ils mesurent. Cette plateforme rassemble toutes ces données en un seul endroit.
+            <a href="https://n3.olution.info" target="_blank" rel="noopener noreferrer">n<sup>3</sup></a> (Nature, Numérique, Nomade) est une salle de cours en plein air, à Casablanca. Tout ce que vous trouverez ici est construit par et pour les élèves.
         </p>
         <p class="home-intro-note">
-            <strong>Comment lire ce site ?</strong> Chaque projet a deux pages : les données (ce que les capteurs mesurent maintenant) et la description (comment c'est fabriqué). Un point de couleur indique si le module envoie des données fraîches 🟢, dort un peu 🟠, ou est hors ligne 🔴.
+            <strong>LIVE</strong> : le projet envoie des mesures. <strong>HORS LIGNE</strong> : il n'en envoie plus.
         </p>
         <p>
-            Une question ? Écrivez à <a href="mailto:oarnould@lyceelyautey.org">Olivier Arnould-Laurent</a> ou <a href="mailto:abesteiro@lyceelyautey.org">Anne Besteiro</a> (professeurs au lycée Lyautey).
+            Une question ? Écrivez à <a href="mailto:oarnould@lyceelyautey.org">Olivier Arnould-Laurent</a> ou <a href="mailto:abesteiro@lyceelyautey.org">Anne Besteiro</a>.
         </p>
     </div>
 
@@ -272,12 +269,15 @@
     ];
     var POLL_INTERVAL_MS = 15000;
 
-    function formatDatetime(str) {
-        if (!str) return '—';
-        var d = new Date(str.replace(' ', 'T'));
-        if (isNaN(d.getTime())) return str;
-        var pad = function(n) { return (n < 10 ? '0' : '') + n; };
-        return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    // Heure de Casablanca (comme les autres pages), depuis l'epoch serveur : `last_reading` est
+    // une chaîne en heure serveur (Paris).
+    function formatDatetime(epochSeconds) {
+        if (!epochSeconds) return '—';
+        return new Date(epochSeconds * 1000).toLocaleString('fr-FR', {
+            timeZone: 'Africa/Casablanca',
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
     }
 
     function updateCard(moduleId, health) {
@@ -298,7 +298,7 @@
         var online = health.online === true;
         badge.className = 'project-live-badge ' + (online ? 'online' : 'offline');
         badge.innerHTML = '<i class="fas fa-circle"></i> ' + (online ? 'LIVE' : 'HORS LIGNE');
-        datetimeEl.textContent = formatDatetime(health.last_reading || null) || '—';
+        datetimeEl.textContent = formatDatetime(health.last_reading_ts);
     }
 
     function setLoading(moduleId) {
@@ -319,9 +319,9 @@
         list.devices.forEach(function(d) {
             var h = d.health || {};
             if (h.online === true) online = true;
-            if (h.last_reading && (last === null || h.last_reading > last)) last = h.last_reading;
+            if (h.last_reading_ts && (last === null || h.last_reading_ts > last)) last = h.last_reading_ts;
         });
-        return { online: online, last_reading: last };
+        return { online: online, last_reading_ts: last };
     }
 
     function fetchOne(mod) {

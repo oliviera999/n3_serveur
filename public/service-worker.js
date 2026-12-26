@@ -3,10 +3,10 @@
  * Gère le cache offline et les notifications push
  */
 
-const CACHE_NAME = 'n3-iot-v5.1.9';
+const CACHE_NAME = 'n3-iot-v6.72.1';
 // Cache runtime versionné (aligné sur CACHE_NAME) : les anciens caches runtime
 // non versionnés / d'anciennes versions sont purgés à l'activation.
-const RUNTIME_CACHE = 'n3-iot-runtime-v5.1.9';
+const RUNTIME_CACHE = 'n3-iot-runtime-v6.72.1';
 // Borne la croissance du cache runtime (éviction FIFO à l'ajout).
 const RUNTIME_MAX_ENTRIES = 60;
 
@@ -25,12 +25,9 @@ async function trimCache(cacheName, maxEntries) {
     }
 }
 
-// Assets à mettre en cache lors de l'installation (shell minimal)
+// Assets à mettre en cache lors de l'installation. Aucune page HTML : une page de supervision
+// ressortie du cache montre un état ancien comme s'il était actuel (incident du 26/12/2026).
 const STATIC_ASSETS = [
-    '/',
-    '/aquaponie',
-    '/aquaponie-description',
-    '/aquaponie-control',
     '/assets/css/main.css',
     '/assets/css/theme-variables.css',
     '/assets/css/realtime-styles.css',
@@ -43,6 +40,38 @@ const STATIC_ASSETS = [
     '/assets/js/pwa-init.js',
     '/manifest.json',
 ];
+
+// Page servie quand le serveur est injoignable (lien href="" = même adresse, sans script).
+const OFFLINE_HTML = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serveur injoignable | n³ IoT</title>
+<style>
+body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #008B74; color: #212931; font: 1rem/1.6 system-ui, sans-serif; }
+main { max-width: 26rem; margin: 1rem; padding: 2rem; border-radius: 12px; background: #fff; text-align: center; }
+h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+a { display: inline-block; margin-top: 1rem; padding: .8rem 1.6rem; border-radius: 8px;
+    background: #007561; color: #fff; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Serveur injoignable</h1>
+<p>Cet appareil n'arrive pas à joindre le site n³ IoT. Vérifiez la connexion, ou essayez un autre réseau (Wi-Fi ou données mobiles).</p>
+<a href="">Réessayer</a>
+</main>
+</body>
+</html>`;
+
+function offlineResponse() {
+    return new Response(OFFLINE_HTML, {
+        status: 503,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+    });
+}
 
 // URLs d'API à ne jamais cacher (toujours réseau)
 const API_URLS = [
@@ -103,7 +132,7 @@ self.addEventListener('activate', event => {
 
 /**
  * Interception des requêtes réseau
- * Stratégie : Network First, Cache Fallback
+ * Assets : réseau d'abord, cache en repli. Pages : réseau, sinon page « Serveur injoignable ».
  */
 self.addEventListener('fetch', event => {
     const { request } = event;
@@ -111,6 +140,11 @@ self.addEventListener('fetch', event => {
 
     // Laisser le navigateur gérer OAuth/MCP sans SW (évite CSP / erreurs réseau sur /oauth/authorize).
     if (BYPASS_PATH_PREFIXES.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix))) {
+        return;
+    }
+
+    // Autres domaines (Google Fonts, CDN) : la CSP du worker (connect-src 'self') refuserait le fetch.
+    if (url.origin !== self.location.origin) {
         return;
     }
 
@@ -125,10 +159,7 @@ self.addEventListener('fetch', event => {
     }
 
     // Navigation HTML : détectée via request.mode ou l'en-tête Accept.
-    // Stratégie network-first (toujours frais en ligne) SANS stockage runtime
-    // du HTML — on évite d'accumuler des variantes de pages et de servir du
-    // HTML périmé indéfiniment. Le repli hors ligne s'appuie sur le shell
-    // pré-caché (STATIC_ASSETS) dans CACHE_NAME.
+    // Jamais mise en cache ni ressortie du cache.
     const isHtmlNav = request.mode === 'navigate'
         || (request.headers.get('accept') || '').includes('text/html');
 
@@ -147,19 +178,15 @@ self.addEventListener('fetch', event => {
                 return response;
             })
             .catch(() => {
+                if (isHtmlNav) {
+                    return offlineResponse();
+                }
+
                 return caches.match(request)
                     .then(cachedResponse => {
                         if (cachedResponse) {
                             console.log('[SW] Serving from cache:', request.url);
                             return cachedResponse;
-                        }
-
-                        if (isHtmlNav) {
-                            return caches.match('/')
-                                .then(fallback => fallback || new Response(
-                                    '<h1>Hors ligne</h1><p>Aucune connexion disponible.</p>',
-                                    { headers: { 'Content-Type': 'text/html' } }
-                                ));
                         }
 
                         return Response.error();

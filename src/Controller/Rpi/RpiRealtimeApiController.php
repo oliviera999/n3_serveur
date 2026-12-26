@@ -52,7 +52,7 @@ class RpiRealtimeApiController extends AbstractRealtimeApiController
         }
 
         return $this->withDevice($request, $response, function (string $key, RpiRealtimeDataProvider $provider) use ($response, $timestamp): Response {
-            $readings = $provider->getReadingsSince($timestamp);
+            $readings = $provider->getReadingsSince(self::boundSince($timestamp));
 
             return ResponseHelper::json($response, [
                 'count' => count($readings),

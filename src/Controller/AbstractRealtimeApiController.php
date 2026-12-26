@@ -18,6 +18,13 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  */
 abstract class AbstractRealtimeApiController
 {
+    /**
+     * Fenêtre maximale de `sensors/since/{timestamp}`, route publique : sans borne, un timestamp
+     * ancien charge toute la table et épuise la mémoire PHP. L'UI ne demande que l'intervalle
+     * écoulé depuis son dernier appel (onglet en pause compris).
+     */
+    public const SINCE_MAX_WINDOW_SECONDS = 172800;
+
     protected FirmwareStateCompat $firmwareStateCompat;
 
     public function __construct(
@@ -47,6 +54,14 @@ abstract class AbstractRealtimeApiController
         }
     }
 
+    /**
+     * Ramène un timestamp trop ancien au début de la fenêtre autorisée.
+     */
+    protected static function boundSince(int $timestamp): int
+    {
+        return max($timestamp, time() - self::SINCE_MAX_WINDOW_SECONDS);
+    }
+
     public function getSensorsSince(Request $request, Response $response, array $args = []): Response
     {
         try {
@@ -56,7 +71,7 @@ abstract class AbstractRealtimeApiController
                 return ResponseHelper::json($response, ['error' => 'Timestamp invalide'], 400);
             }
 
-            $data = $this->provider->getReadingsSince($timestamp);
+            $data = $this->provider->getReadingsSince(self::boundSince($timestamp));
             return ResponseHelper::json($response, [
                 'count' => count($data),
                 'readings' => $data,
