@@ -7,7 +7,6 @@ namespace Tests\Util;
 use App\Service\LogService;
 use App\Service\TemplateRenderer;
 use App\Util\TolerantTwigCache;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -63,10 +62,9 @@ final class TolerantTwigCacheTest extends TestCase
      * Bout en bout avec le vrai TemplateRenderer : chaque sous-dossier de hachage possible est
      * bloqué (fichier au lieu d'un dossier) — la page d'erreur se rend quand même.
      *
-     * Processus séparé : si un autre test a déjà rendu error_page.twig, sa classe compilée est en
-     * mémoire et Twig n'écrit plus de cache.
+     * Copie des modèles : si un autre test a déjà rendu error_page.twig, sa classe compilée est en
+     * mémoire et Twig n'écrit plus de cache. Un autre chemin donne d'autres classes.
      */
-    #[RunInSeparateProcess]
     public function testTemplateRendererSurvivesUnwritableHashSubdirectory(): void
     {
         $cacheDir = $this->tmp . '/twig';
@@ -74,12 +72,14 @@ final class TolerantTwigCacheTest extends TestCase
         for ($i = 0; $i < 256; $i++) {
             file_put_contents($cacheDir . '/' . sprintf('%02x', $i), '');
         }
+        $templates = $this->tmp . '/templates';
+        $this->copyDir(dirname(__DIR__, 2) . '/templates', $templates);
         $previous = $_ENV['TWIG_CACHE_DIR'] ?? null;
         $_ENV['TWIG_CACHE_DIR'] = $cacheDir;
         try {
             $logger = $this->createMock(LogService::class);
             $logger->expects($this->atLeastOnce())->method('warning');
-            $renderer = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', true, null, null, null, $logger);
+            $renderer = new TemplateRenderer($templates, true, null, null, null, $logger);
             $html = $renderer->render('error_page.twig', ['heading' => 'Titre test', 'message' => 'Corps', 'nav_active' => 'home']);
         } finally {
             if ($previous === null) {
@@ -89,6 +89,19 @@ final class TolerantTwigCacheTest extends TestCase
             }
         }
         $this->assertStringContainsString('Titre test', $html);
+    }
+
+    private function copyDir(string $from, string $to): void
+    {
+        mkdir($to);
+        foreach (scandir($from) ?: [] as $name) {
+            if ($name === '.' || $name === '..') {
+                continue;
+            }
+            is_dir($from . '/' . $name)
+                ? $this->copyDir($from . '/' . $name, $to . '/' . $name)
+                : copy($from . '/' . $name, $to . '/' . $name);
+        }
     }
 
     private function rm(string $path): void
