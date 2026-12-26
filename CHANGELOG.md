@@ -11,6 +11,20 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.72.1] - 2026-12-26
+
+### Corrections — Application installée, page d'accueil, API temps réel
+- **Application installée (service worker)** : quand le serveur était injoignable, une page d'accueil enregistrée des
+  semaines plus tôt s'affichait comme si elle était à jour, avec le statut « Erreur ». Aucune page HTML n'est plus mise
+  en cache : une page « Serveur injoignable » avec un bouton « Réessayer » s'affiche à la place. Les polices Google
+  ne sont plus bloquées. Les téléphones se mettent à jour seuls à la prochaine ouverture en ligne.
+- **Accueil** : texte raccourci, valable quelles que soient les cartes masquées ; heures affichées à Casablanca
+  (elles étaient en heure de Paris) ; mention du point orange, jamais affiché, retirée.
+- **Thème sombre** : icône du bouton de thème de nouveau visible sur ordinateur.
+- **API** : `…/sensors/since/{timestamp}` (publique) est limitée aux dernières 48 h. Un timestamp très ancien chargeait
+  toute la table, origine probable de l'épuisement mémoire (2 Go) du 26/12 à 12 h 08.
+- Tests : `ServiceWorkerTest`, `HomePageTest`, `RealtimeSensorsSinceWindowTest`.
+
 ## [6.72.0] - 2026-12-25
 
 ### Ajout — Carte SD de caméra qui n'enregistre pas

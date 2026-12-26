@@ -49,6 +49,9 @@ Les trois domaines (FFP3, MSP1, N3PP) exposent le **même contrat** pour que le 
 
 #### GET `sensors/since/{timestamp}`
 
+Fenêtre bornée à **48 h** (6.72.1) : un timestamp plus ancien est ramené à « maintenant − 48 h ». Pour un
+historique plus long, utiliser l'export CSV.
+
 ```json
 {
   "count": 2,
