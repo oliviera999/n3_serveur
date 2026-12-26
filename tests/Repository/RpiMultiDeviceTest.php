@@ -246,6 +246,70 @@ final class RpiMultiDeviceTest extends TestCase
         self::assertSame(RpiDeviceDirectory::PRINCIPAL, RpiDeviceDirectory::defaultKeyOf([]));
     }
 
+    public function testMergeFoldsDeviceCaseOntoTheDeclaredBoard(): void
+    {
+        $declared = [
+            ['device_id' => 'n3-rpi-raspn3-6d1d', 'family' => 'rpi', 'board' => 'raspn3-6d1d', 'label' => 'Raspberry établi', 'env' => 'prod', 'notes' => 'Établi', 'active' => 1],
+        ];
+        $observed = [
+            ['device' => 'raspN3-6d1d', 'last_reading' => '2026-12-09 12:05:06', 'last_received' => '2026-12-09 12:05:06', 'readings_24h' => 141],
+            ['device' => 'RASPN3-6d1d', 'last_reading' => '2026-12-09 11:00:00', 'last_received' => '2026-12-09 11:00:00', 'readings_24h' => 10],
+        ];
+
+        $entries = RpiDeviceDirectory::merge($declared, $observed, 'prod');
+
+        self::assertCount(1, $entries);
+        self::assertSame('raspn3-6d1d', $entries[0]['key'], 'graphie du Board déclaré');
+        self::assertTrue($entries[0]['declared']);
+        self::assertSame('Raspberry établi', $entries[0]['label']);
+        self::assertSame('2026-12-09 12:05:06', $entries[0]['last_reading']);
+        self::assertSame('2026-12-09 12:05:06', $entries[0]['last_received']);
+        self::assertSame(151, $entries[0]['readings_24h']);
+    }
+
+    public function testMergeFoldsUndeclaredCaseVariantsIntoOneDevice(): void
+    {
+        $entries = RpiDeviceDirectory::merge([], [
+            ['device' => 'raspN3-f873', 'last_reading' => '2026-12-09 07:45:51', 'last_received' => '2026-12-09 07:45:59', 'readings_24h' => 100],
+            ['device' => 'raspn3-f873', 'last_reading' => '2026-12-09 08:00:00', 'last_received' => '2026-12-09 08:00:00', 'readings_24h' => 4],
+        ], 'prod');
+
+        self::assertCount(1, $entries);
+        self::assertSame('raspn3-f873', $entries[0]['key'], 'graphie de la réception la plus récente');
+        self::assertFalse($entries[0]['declared']);
+        self::assertSame('2026-12-09 08:00:00', $entries[0]['last_reading']);
+        self::assertSame(104, $entries[0]['readings_24h']);
+    }
+
+    public function testMergeKeepsTheAdminOnlyRestrictionAcrossLetterCase(): void
+    {
+        $observed = [['device' => 'raspN3-aaaa', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 5]];
+        foreach ([1, 0] as $active) {
+            $entries = RpiDeviceDirectory::merge([
+                ['device_id' => 'n3-rpi-a', 'family' => 'rpi', 'board' => 'raspn3-aaaa', 'label' => 'Privé', 'env' => 'prod', 'active' => $active, 'admin_only' => 1],
+            ], $observed, 'prod');
+
+            self::assertCount(1, $entries);
+            self::assertTrue($entries[0]['admin_only']);
+            self::assertSame(5, $entries[0]['readings_24h']);
+            self::assertSame([], RpiDeviceDirectory::visibleOf($entries, false));
+        }
+    }
+
+    /** PHP convertit une clé de tableau « 1234 » en entier : l'identifiant doit rester une chaîne. */
+    public function testMergeAcceptsAnAllDigitsDevice(): void
+    {
+        $entries = RpiDeviceDirectory::merge(
+            [['device_id' => 'n3-rpi-1234', 'family' => 'rpi', 'board' => '1234', 'label' => 'Salle 12', 'env' => 'prod', 'active' => 1]],
+            [['device' => '1234', 'last_reading' => '2026-12-08 10:00:00', 'last_received' => '2026-12-08 10:00:00', 'readings_24h' => 5]],
+            'prod',
+        );
+
+        self::assertCount(1, $entries);
+        self::assertSame('1234', $entries[0]['key']);
+        self::assertSame(5, $entries[0]['readings_24h']);
+    }
+
     public function testDirectoryReadsCatalogAndTable(): void
     {
         RpiSqliteSchema::create($this->pdo);
@@ -259,6 +323,7 @@ final class RpiMultiDeviceTest extends TestCase
 
         self::assertSame('raspN3-f873', $directory->defaultKey());
         self::assertSame('Salle n³', $directory->entry('raspN3-f873')['label']);
+        self::assertSame('Salle n³', $directory->entry('RASPN3-F873')['label'], 'entry() ignore la casse');
         self::assertFalse($directory->entry('autre')['declared']);
         self::assertNull($directory->entry('autre')['last_reading']);
     }

@@ -11,6 +11,16 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.75.1] - 2026-12-26
+
+### Correctif — un Raspberry n'est plus dédoublé selon les majuscules de `device`
+- L'annuaire (`RpiDeviceDirectory::merge()`, `entry()`) et la recherche du connecteur MCP distinguaient `raspn3-6d1d`
+  (fiche déclarée) de `raspN3-6d1d` (valeur envoyée) : la fiche passait « hors ligne » et un doublon « appareil non
+  déclaré » recevait les mesures. Les deux graphies désignent désormais le même Pi ; celle du catalogue est affichée et
+  la restriction « réservé aux admins » suit. Les mesures en base ne sont pas modifiées. Reprend la PR #126.
+- Un identifiant déclaré composé uniquement de chiffres (« 1234 ») ne fait plus planter l'annuaire.
+- Tests : `RpiMultiDeviceTest`, `RpiMultiDeviceMcpTest`. Doc : `docs/API_RPI.md` §§ 6.1 et 6.3.
+
 ## [6.75.0] - 2026-12-26
 
 ### Améliorations — Lecture des données, lot 3 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
