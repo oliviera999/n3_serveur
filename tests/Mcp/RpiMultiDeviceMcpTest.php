@@ -142,6 +142,14 @@ final class RpiMultiDeviceMcpTest extends TestCase
         self::assertArrayNotHasKey('per_device', $result['data']);
     }
 
+    public function testDeviceArgumentIgnoresLetterCase(): void
+    {
+        $result = $this->call('iot_latest', ['family' => 'rpi', 'device' => 'RASPN3-F873']);
+
+        self::assertFalse($result['isError']);
+        self::assertSame('raspN3-f873', $result['data']['device'], "graphie de l'annuaire");
+    }
+
     public function testInvalidDeviceArgumentIsRefused(): void
     {
         self::assertTrue($this->call('iot_latest', ['family' => 'rpi', 'device' => 'a b'])['isError']);

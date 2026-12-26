@@ -92,7 +92,7 @@ final class RpiDevices
     private function find(string $key): ?array
     {
         foreach ($this->entries() as $entry) {
-            if ($entry['key'] === $key) {
+            if (strcasecmp($entry['key'], $key) === 0) {
                 return $entry;
             }
         }

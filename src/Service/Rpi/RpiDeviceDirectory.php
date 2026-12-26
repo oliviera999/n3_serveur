@@ -16,6 +16,8 @@ use App\Repository\RpiSensorRepository;
  *   - la valeur `device` envoyée par le Pi (ex. `raspN3-f873`) ;
  *   - {@see self::PRINCIPAL} pour les mesures sans `device` (client 1.0.0, colonne NULL) —
  *     « Raspberry principal (sans identifiant) ».
+ * La casse n'est pas distinctive (comme la colonne `device` en MySQL) : `raspN3-6d1d` et
+ * `raspn3-6d1d` sont le même Pi ; s'il est déclaré, la graphie du catalogue est conservée.
  *
  * L'annuaire fusionne :
  *   - les appareils DÉCLARÉS dans `iotDevices` (famille `rpi`, actifs) : colonne `board` = valeur
@@ -198,7 +200,7 @@ class RpiDeviceDirectory
     public function entry(string $key): array
     {
         foreach ($this->all() as $entry) {
-            if ($entry['key'] === $key) {
+            if (strcasecmp($entry['key'], $key) === 0) {
                 return $entry;
             }
         }
@@ -215,7 +217,7 @@ class RpiDeviceDirectory
      */
     public static function merge(array $declaredRows, array $observed, string $env): array
     {
-        $declared = [];
+        $declared = []; // indexé par clé en minuscules ; la graphie d'origine reste dans `key`
         $restricted = []; // clés (minuscules) réservées aux admins, fiches inactives comprises
         foreach ($declaredRows as $row) {
             if (($row['family'] ?? null) !== 'rpi') {
@@ -232,10 +234,12 @@ class RpiDeviceDirectory
                 continue; // board non conforme (ne peut correspondre à aucun envoi) : ignoré
             }
             $key = self::keyOf($board);
-            if (isset($declared[$key]) && $declared[$key]['env'] === $env) {
+            $fold = strtolower($key);
+            if (isset($declared[$fold]) && $declared[$fold]['env'] === $env) {
                 continue; // déjà déclaré pour l'environnement courant : prioritaire
             }
-            $declared[$key] = [
+            $declared[$fold] = [
+                'key' => $key,
                 'env' => (string) ($row['env'] ?? ''),
                 'device_id' => isset($row['device_id']) ? (string) $row['device_id'] : null,
                 'label' => trim((string) ($row['label'] ?? '')),
@@ -247,12 +251,14 @@ class RpiDeviceDirectory
 
         $seen = [];
         foreach ($observed as $row) {
-            $seen[self::keyOf($row['device'])] = $row;
+            $fold = strtolower(self::keyOf($row['device']));
+            $seen[$fold] = isset($seen[$fold]) ? self::combineObserved($seen[$fold], $row) : $row;
         }
 
         $entries = [];
-        foreach ($declared as $key => $d) {
-            $obs = $seen[$key] ?? null;
+        foreach ($declared as $fold => $d) {
+            $key = $d['key'];
+            $obs = $seen[$fold] ?? null;
             $entries[] = [
                 'key' => $key,
                 'device' => self::deviceOf($key),
@@ -265,7 +271,7 @@ class RpiDeviceDirectory
                 'last_received' => $obs['last_received'] ?? null,
                 'readings_24h' => (int) ($obs['readings_24h'] ?? 0),
             ];
-            unset($seen[$key]);
+            unset($seen[$fold]);
         }
 
         $undeclared = array_values($seen);
@@ -314,6 +320,27 @@ class RpiDeviceDirectory
         }
 
         return $entries[0]['key'] ?? self::PRINCIPAL;
+    }
+
+    /**
+     * Réunit deux lignes observées du même Pi : la graphie reçue en dernier l'emporte, les
+     * décomptes s'additionnent. Même `device` (groupes NULL et vide, comptés avec la même
+     * condition SQL) : décompte le plus élevé, pour ne pas compter deux fois les mêmes mesures.
+     *
+     * @param array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int} $a
+     * @param array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int} $b
+     * @return array{device: string|null, last_reading: string|null, last_received: string|null, readings_24h: int}
+     */
+    private static function combineObserved(array $a, array $b): array
+    {
+        return [
+            'device' => (string) $b['last_received'] >= (string) $a['last_received'] ? $b['device'] : $a['device'],
+            'last_reading' => max($a['last_reading'], $b['last_reading']),
+            'last_received' => max($a['last_received'], $b['last_received']),
+            'readings_24h' => $a['device'] === $b['device']
+                ? max($a['readings_24h'], $b['readings_24h'])
+                : $a['readings_24h'] + $b['readings_24h'],
+        ];
     }
 
     /** Libellé d'un appareil non déclaré. */
