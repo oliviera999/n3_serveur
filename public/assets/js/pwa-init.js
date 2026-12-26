@@ -32,9 +32,13 @@ if ('serviceWorker' in navigator) {
                                     0
                                 );
                             } else {
-                                if (confirm('Nouvelle version disponible. Recharger maintenant ?')) {
-                                    window.location.reload();
-                                }
+                                confirmModal({
+                                    title: 'Nouvelle version disponible',
+                                    message: 'Recharger la page maintenant ?',
+                                    confirmLabel: 'Recharger',
+                                    danger: false,
+                                    onConfirm: () => window.location.reload()
+                                });
                             }
                         }
                     });
@@ -131,7 +135,7 @@ window.PWA = {
         if (deferredPrompt) {
             deferredPrompt.prompt();
         } else {
-            alert('L\'application est déjà installée ou le navigateur ne supporte pas l\'installation.');
+            alertModal('L\'application est déjà installée ou le navigateur ne supporte pas l\'installation.');
         }
     },
     update: () => {

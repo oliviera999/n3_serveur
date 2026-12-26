@@ -21,7 +21,7 @@ Chaque contrat décrit : `sensor`, `endpoints`, `auth`, `fields[]`, `gpio`, `pag
 - Service : `App\Service\Contract\ContractAlignmentService`
 - Compare les champs du JSON aux `toFloat` / `toInt` / `sanitize` (ou `$params['…']` pour PGL) du PostDataController, et les GPIO aux `*GpioMap`.
 - API admin (rôle admin) : `GET /admin/api/contract-alignment` et `GET /admin/api/contract-alignment/{id}`
-- UI : section **Cohérence firmware ↔ serveur** sur `/supervision`
+- UI : section **Cohérence firmware ↔ serveur** sur `/supervision` (rubrique État)
 
 Statuts : `ok` (aligné), `warn` (champs code absents du contrat), `error` (champs/GPIO du contrat absents du code ou divergents).
 

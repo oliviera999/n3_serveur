@@ -23,11 +23,14 @@
     }
 
     function toast(msg, type) {
-        if (window.showToast) {
-            window.showToast(msg, type || 'info');
+        if (window.toastManager) {
+            // Le message est inséré en HTML : le texte venu du serveur doit être échappé.
+            var safe = document.createElement('span');
+            safe.textContent = msg;
+            window.toastManager.show(safe.innerHTML, type || 'info');
             return;
         }
-        window.alert(msg);
+        window.alertModal(msg);
     }
 
     function clone(obj) {
@@ -535,14 +538,19 @@
         });
     };
 
-    Editor.prototype.remove = function () {
+    Editor.prototype.remove = async function () {
         var self = this;
         var preset = this.presetBySlug(this.currentSlug);
         if (!preset) return;
         var msg = preset.builtin
             ? 'Réinitialiser le preset intégré « ' + preset.label + ' » à sa définition du code ?'
             : 'Supprimer définitivement le preset « ' + preset.label + ' » ?';
-        if (!window.confirm(msg)) return;
+        var ok = await window.confirmModal({
+            title: preset.builtin ? 'Réinitialiser ce preset ?' : 'Supprimer ce preset ?',
+            message: msg,
+            confirmLabel: preset.builtin ? 'Réinitialiser' : 'Supprimer'
+        });
+        if (!ok) return;
 
         this.request('DELETE', this.api + '/' + encodeURIComponent(preset.slug)).then(function (res) {
             if (!res.json.success) {
@@ -600,12 +608,17 @@
 
     Editor.prototype.bind = function () {
         var self = this;
-        this.els.select.addEventListener('change', function () {
-            if (self.dirty && !window.confirm('Abandonner les modifications non enregistrées ?')) {
+        this.els.select.addEventListener('change', async function () {
+            var wanted = self.els.select.value;
+            if (self.dirty && !(await window.confirmModal({
+                title: 'Changer de preset ?',
+                message: 'Les modifications non enregistrées seront perdues.',
+                confirmLabel: 'Abandonner les modifications'
+            }))) {
                 self.els.select.value = self.currentSlug;
                 return;
             }
-            self.loadPreset(self.els.select.value);
+            self.loadPreset(wanted);
         });
         this.els.btnSave.addEventListener('click', function () { self.save(); });
         this.els.btnDel.addEventListener('click', function () { self.remove(); });

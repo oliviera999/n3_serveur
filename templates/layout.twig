@@ -44,6 +44,7 @@
     <noscript><link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/noscript.css?v={{ version|default('')|url_encode }}" /></noscript>
     <link rel="preload" href="{{ base_path|default('') }}/assets/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/fontawesome.min.css?v={{ version|default('')|url_encode }}" />
+    <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/confirm-modal.css?v={{ version|default('')|url_encode }}" />
     {% if load_realtime_styles %}
     <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/realtime-styles.css?v={{ version|default('')|url_encode }}" />
     {% endif %}
@@ -93,6 +94,7 @@
     <script src="{{ base_path|default('') }}/assets/js/scroll-reveal.js?v={{ version|default('')|url_encode }}"></script>
     <script src="{{ base_path|default('') }}/assets/js/back-to-top.js?v={{ version|default('')|url_encode }}"></script>
     {% endif %}
+    <script src="{{ base_path|default('') }}/assets/js/confirm-modal.js?v={{ version|default('')|url_encode }}"></script>
     {% block scripts %}{% endblock %}
     {% if load_enhancement_scripts %}
     <a href="#" class="back-to-top" aria-label="Retour en haut"><i class="fas fa-arrow-up"></i></a>

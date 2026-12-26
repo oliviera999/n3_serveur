@@ -3645,7 +3645,7 @@ width: 100%;
  -ms-transition: -ms-transform 1s ease, opacity 1s ease;
  transition: transform 1s ease, opacity 1s ease;
  background: rgba(255, 255, 255, 0.175);
- height: 4rem;
+ min-height: 4rem; /* s'agrandit si le menu passe à la ligne */
  line-height: 4rem;
  margin: -4rem auto 0 auto;
  overflow: hidden;
@@ -3712,6 +3712,7 @@ width: 100%;
  display: -webkit-flex;
  display: -ms-flex;
  display: flex;
+ flex-wrap: wrap;
  -moz-flex-grow: 1;
  -webkit-flex-grow: 1;
  -ms-flex-grow: 1;
@@ -3748,6 +3749,14 @@ outline-offset: 3px;
 #nav ul.links li a:focus-visible {
 outline: 2px solid var(--header-nav-hover, #00B794);
 background-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Menu chargé (8 entrées et plus) : libellés rapprochés avant de passer à la ligne. */
+#nav:has(ul.links > li:nth-child(8)) {
+padding-right: 0.75rem;
+}
+#nav ul.links:has(> li:nth-child(8)) li a {
+padding: 0 1rem;
 }
 
  #nav ul.links li a:hover {

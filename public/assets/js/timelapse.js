@@ -1206,12 +1206,13 @@
       if (highlights.length === 0) {
         highlights = advice.items.slice(0, 3);
       }
-      var ok = window.confirm(
-        'Export potentiellement lourd (' + state.frames.length + ' images) :\n\n• ' +
-        highlights.join('\n• ') +
-        '\n\nContinuer quand même ?'
-      );
-      if (!ok) return;
+      var ok = await window.confirmModal({
+        title: 'Export lourd : ' + state.frames.length + ' images',
+        message: '• ' + highlights.join('\n• '),
+        confirmLabel: 'Exporter quand même',
+        danger: false
+      });
+      if (!ok || state.recording) return;
     }
     var demoMode = isDemo();
     state.abortExport = false;

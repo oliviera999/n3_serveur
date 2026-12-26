@@ -203,7 +203,7 @@ humidité, pression, température/charge CPU, WiFi, échecs de lecture), polling
 3 graphiques Highstock — **Température et humidité**, **Pression**, **Raspberry Pi** (CPU).
 Alerte « capteur figé » sur température / humidité / pression. Formulaire de période (POST + jeton
 CSRF), export CSV et presets d'affichage (Simple, Étendu…) comme sur `/energie`.
-Le lien de menu s'active depuis `/supervision` (section « Raspberry Pi (BME280) », clés `rpi` /
+Le lien de menu s'active depuis `/supervision` (rubrique Pages, « Raspberry Pi (BME280) », clés `rpi` /
 `rpi-test`). **Une seule entrée de menu** pour tous les Pi (6.69.0) : les anciennes entrées propres à
 un Pi (`rpi-<device>`) ne s'affichent plus et la déclaration d'un Pi n'en crée plus.
 
@@ -277,7 +277,7 @@ mesures plus récentes que la dernière affichée).
 
 ### 6.3 Déclarer un Pi (catalogue `iotDevices`)
 
-`/supervision`, section « Raspberry Pi (BME280) » → tableau « Raspberry Pi connus » (prod et test :
+`/supervision#rpi-devices-section` (rubrique Appareils) → tableau « Raspberry Pi connus » (prod et test :
 appareils déclarés et observés, dernière réception, état). Un appareil **non déclaré** a un bouton
 **Déclarer** qui pré-remplit l'assistant « Ajouter un appareil » :
 

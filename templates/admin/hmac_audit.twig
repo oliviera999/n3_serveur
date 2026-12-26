@@ -207,9 +207,9 @@
 
     function bindPolicyToggle(el, field) {
         if (!el) return;
-        el.addEventListener('change', function () {
+        el.addEventListener('change', async function () {
             var want = el.checked;
-            if (field === 'strict' && want && !confirm('Activer le mode strict ? Les firmwares sans HMAC recevront 401.')) {
+            if (field === 'strict' && want && !(await confirmModal({ title: 'Activer le mode strict ?', message: 'Les appareils dont le firmware n\'envoie pas de signature HMAC seront refusés (401) : leurs mesures ne seront plus enregistrées.', confirmLabel: 'Activer' }))) {
                 el.checked = !want;
                 return;
             }
@@ -221,12 +221,12 @@
                         setPolicy(data.policy);
                     } else {
                         el.checked = !want;
-                        alert((data && data.error) ? data.error : 'Échec de la bascule.');
+                        alertModal((data && data.error) ? data.error : 'Échec de la bascule.');
                     }
                 })
                 .catch(function () {
                     el.checked = !want;
-                    alert('Erreur réseau.');
+                    alertModal('Erreur réseau.');
                 });
         });
     }
@@ -235,8 +235,8 @@
     bindPolicyToggle(nonceCb, 'nonce_required');
 
     if (policyResetBtn) {
-        policyResetBtn.addEventListener('click', function () {
-            if (!confirm('Supprimer les overrides et revenir aux valeurs .env ?')) return;
+        policyResetBtn.addEventListener('click', async function () {
+            if (!(await confirmModal({ title: 'Revenir aux valeurs .env ?', message: 'Les réglages HMAC faits depuis la supervision seront supprimés.', confirmLabel: 'Réinitialiser' }))) return;
             fetch(API + '/reset-policy', {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -249,9 +249,9 @@
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     if (data && data.success && data.policy) setPolicy(data.policy);
-                    else alert((data && data.error) ? data.error : 'Échec.');
+                    else alertModal((data && data.error) ? data.error : 'Échec.');
                 })
-                .catch(function () { alert('Erreur réseau.'); });
+                .catch(function () { alertModal('Erreur réseau.'); });
         });
     }
 
@@ -323,12 +323,12 @@
                         setStatus(!!data.enabled);
                     } else {
                         enabledCb.checked = !want;
-                        alert((data && data.error) ? data.error : 'Échec de la bascule.');
+                        alertModal((data && data.error) ? data.error : 'Échec de la bascule.');
                     }
                 })
                 .catch(function () {
                     enabledCb.checked = !want;
-                    alert('Erreur réseau.');
+                    alertModal('Erreur réseau.');
                 });
         });
     }

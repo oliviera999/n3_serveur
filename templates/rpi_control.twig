@@ -85,7 +85,7 @@
     (function () {
         var BASE = {{ base_path|default('')|json_encode|raw }};
         function notify(msg, type) {
-            if (typeof toastManager !== 'undefined') { toastManager.show(msg, type); } else { window.alert(msg); }
+            if (typeof toastManager !== 'undefined') { toastManager.show(msg, type); } else { alertModal(msg); }
         }
         function csrfToken() {
             var meta = document.querySelector('meta[name="csrf-token"]');

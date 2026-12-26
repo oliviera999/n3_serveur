@@ -11,6 +11,22 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.76.0] - 2026-12-26
+
+### Améliorations — Administration, lot 4 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Supervision en cinq rubriques** (État, Appareils, Pages, Réglages, Maintenance) avec sommaire ; une seule est
+  affichée à la fois. Hauteur : 2 300 à 4 300 px sur ordinateur au lieu de 18 200, 2 300 à 5 500 px sur téléphone au lieu
+  de 27 200. Chaque rubrique a son adresse (`/supervision#reglages`), le bouton Retour fonctionne et les liens existants
+  (`#rpi-devices-section`) ouvrent la bonne. Sans JavaScript, tout reste affiché. Les pages de test et les groupes de
+  réglages opérationnels sont repliés. Aucun lien, réglage ni interrupteur de menu n'est retiré.
+- **Menu sur ordinateur** : il passe à la ligne au lieu de couper « Admin » et le bouton de thème.
+- **Un seul système de dialogue** : `confirmModal` (renvoie aussi une promesse) et `alertModal`, chargés sur toutes les
+  pages, remplacent les boîtes du navigateur. Bouton rouge pour une perte, vert sinon ; Échap annule.
+- **Journal HMAC, cache et script de déploiement** : ces pages n'avaient aucun menu sur téléphone.
+- **Presets d'affichage** : enregistrer ou supprimer affiche un message discret au lieu d'une boîte d'alerte.
+- Correctif : une ancre pouvait arrêter la Supervision au mauvais endroit (`#wrapper` défilait en plus de la page).
+- Tests : `UiAuditLot4Test`.
+
 ## [6.75.1] - 2026-12-26
 
 ### Correctif — un Raspberry n'est plus dédoublé selon les majuscules de `device`

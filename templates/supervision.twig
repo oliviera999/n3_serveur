@@ -3,7 +3,7 @@
 
 {% block title %}{{ page_title|default('Supervision') }} - n³ iot datas{% endblock %}
 
-{% block wrapper_class %}supervision-wrapper{% endblock %}
+{% block wrapper_class %} supervision-wrapper{% endblock %}
 
 {% block head_css %}
 <link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/supervision-styles.css?v={{ version|default('')|url_encode }}" />
@@ -18,11 +18,25 @@
         <hr />
     </header>
 
-    <div class="section-header" data-aos="fade-up">
+    {# Rubriques : une seule est affichée à la fois (supervision-sections.js) ; sans JavaScript, tout reste
+       visible et le sommaire renvoie aux rubriques. Adresse directe : /supervision#reglages. #}
+    <nav class="sup-nav" aria-label="Rubriques de la supervision">
+        <a href="#etat">État</a>
+        <a href="#appareils">Appareils</a>
+        <a href="#pages">Pages</a>
+        <a href="#reglages">Réglages</a>
+        <a href="#maintenance">Maintenance</a>
+    </nav>
+
+    <section class="sup-panel" id="etat" aria-labelledby="etat-titre">
+    <h2 id="etat-titre">État</h2>
+    <p class="sup-panel-intro">Les appareils envoient-ils leurs mesures ?</p>
+
+    <div class="section-header">
         <i class="fas fa-broadcast-tower"></i>
-        <h2>Live</h2>
+        <h3>Live</h3>
     </div>
-    <div class="live-section" data-aos="fade-up">
+    <div class="live-section">
         <p class="live-section-intro">Témoins de connexion et dernière réception de données — catalogue <code>iotDevices</code>, mise à jour en temps réel</p>
         <p class="live-section-legend"><strong>Légende :</strong> WROOM et S3 = cartes ESP32 ; MSP1 = potager ; N3PP = serre ; familles alignées via <code>contracts/*.json</code></p>
         <div class="live-grid" id="live-status-grid" aria-live="polite">
@@ -47,11 +61,11 @@
         </div>
     </div>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-balance-scale"></i>
-        <h2>Cohérence firmware ↔ serveur</h2>
+        <h3>Cohérence firmware ↔ serveur</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up" id="contract-alignment-section">
+    <div class="links-grid" id="contract-alignment-section">
         <div class="link-card cache-card" style="grid-column:1/-1;">
             <div class="hint">
                 Comparaison des contrats <code>contracts/*.json</code> avec les PostDataController et GpioMap.
@@ -83,12 +97,17 @@
             </div>
         </div>
     </div>
+    </section>
 
-    <div class="section-header" data-aos="fade-up">
+    <section class="sup-panel" id="appareils" aria-labelledby="appareils-titre">
+    <h2 id="appareils-titre">Appareils</h2>
+    <p class="sup-panel-intro">Déclarer, modifier ou retirer un appareil.</p>
+
+    <div class="section-header">
         <i class="fas fa-microchip"></i>
-        <h2>Catalogue d'appareils</h2>
+        <h3>Catalogue d'appareils</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up" id="iot-devices-section">
+    <div class="links-grid" id="iot-devices-section">
         <div class="link-card cache-card" style="grid-column:1/-1;">
             <div><i class="fas fa-plus-circle"></i><span class="label">Ajouter un appareil</span></div>
             <div class="hint">Enregistre une instance d'une famille déjà connue (pas de nouvelle famille). Met à jour <code>iotDevices</code>, optionnellement le menu et la table <code>Boards</code>.</div>
@@ -127,29 +146,29 @@
             {% endif %}
 
             <div style="margin-top:16px;overflow-x:auto;" role="region" tabindex="0" aria-label="Appareils enregistrés">
-                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <table class="sup-table">
                     <thead>
-                        <tr style="text-align:left;border-bottom:1px solid #ddd;">
-                            <th style="padding:6px;">ID</th>
-                            <th style="padding:6px;">Famille</th>
-                            <th style="padding:6px;">Libellé</th>
-                            <th style="padding:6px;">Env</th>
-                            <th style="padding:6px;">Board</th>
-                            <th style="padding:6px;">Lieu / notes</th>
-                            <th style="padding:6px;">Actif</th>
-                            {% if can_manage_users|default(false) %}<th style="padding:6px;">Actions</th>{% endif %}
+                        <tr>
+                            <th>ID</th>
+                            <th>Famille</th>
+                            <th>Libellé</th>
+                            <th>Env</th>
+                            <th>Board</th>
+                            <th>Lieu / notes</th>
+                            <th>Actif</th>
+                            {% if can_manage_users|default(false) %}<th>Actions</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
                         {% for device in iot_devices|default([]) %}
-                        <tr style="border-bottom:1px solid #eee;" id="iot-device-row-{{ device.device_id }}">
-                            <td style="padding:6px;"><code>{{ device.device_id }}</code></td>
-                            <td style="padding:6px;">{{ device.family }}</td>
-                            <td style="padding:6px;">{{ device.label }}</td>
-                            <td style="padding:6px;">{{ device.env }}</td>
-                            <td style="padding:6px;">{{ device.board|default('—') }}</td>
-                            <td style="padding:6px;">{{ device.notes|default('—') }}</td>
-                            <td style="padding:6px;">{{ device.active ? 'oui' : 'non' }}</td>
+                        <tr id="iot-device-row-{{ device.device_id }}">
+                            <td><code>{{ device.device_id }}</code></td>
+                            <td>{{ device.family }}</td>
+                            <td>{{ device.label }}</td>
+                            <td>{{ device.env }}</td>
+                            <td>{{ device.board|default('—') }}</td>
+                            <td>{{ device.notes|default('—') }}</td>
+                            <td>{{ device.active ? 'oui' : 'non' }}</td>
                             {% if can_manage_users|default(false) %}
                             <td style="padding:6px;white-space:nowrap;">
                                 <button type="button" class="btn-cache iot-edit-btn" style="padding:2px 8px;font-size:12px;" data-device-id="{{ device.device_id }}">Modifier</button>
@@ -159,7 +178,7 @@
                         </tr>
                         {% if can_manage_users|default(false) %}
                         <tr class="iot-edit-row" id="iot-edit-row-{{ device.device_id }}" hidden style="background:rgba(0,0,0,0.03);">
-                            <td colspan="8" style="padding:8px;">
+                            <td colspan="8" >
                                 <form class="iot-edit-form" data-device-id="{{ device.device_id }}" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end;">
                                     <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Libellé
                                         <input type="text" name="label" required maxlength="128" value="{{ device.label }}">
@@ -191,7 +210,7 @@
                         </tr>
                         {% endif %}
                         {% else %}
-                        <tr><td colspan="8" style="padding:8px;">Aucun appareil.</td></tr>
+                        <tr><td colspan="8" >Aucun appareil.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -199,11 +218,72 @@
         </div>
     </div>
 
-    <div class="section-header" data-aos="fade-up">
-        <i class="fas fa-home"></i>
-        <h2>Accueil & projet</h2>
+    <div class="section-header">
+        <i class="fas fa-temperature-half"></i>
+        <h3>Raspberry Pi</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
+        {# Multi-Raspberry (6.67.0) : appareils déclarés (iotDevices, Board = champ « device » du Pi) ou observés. #}
+        <div class="link-card cache-card" style="grid-column:1/-1;" id="rpi-devices-section">
+            <div><i class="fas fa-microchip"></i><span class="label">Raspberry Pi connus</span></div>
+            <div class="hint">Chaque Pi s'identifie par le champ POST <code>device</code> (sans lui : « Raspberry principal »). Un appareil non déclaré est enregistré quand même ; déclarez-le pour lui donner un libellé et un lieu. Une seule entrée de menu « Raspberry » (page avec sélecteur) ; « réservé aux admins » se règle sur la page Contrôle.</div>
+            <div style="margin-top:10px;overflow-x:auto;" role="region" tabindex="0" aria-label="Raspberry enregistrés">
+                <table class="sup-table">
+                    <thead>
+                        <tr>
+                            <th>Env</th>
+                            <th><code>device</code></th>
+                            <th>Libellé</th>
+                            <th>Lieu</th>
+                            <th>Dernière réception</th>
+                            <th>État</th>
+                            <th>Catalogue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in rpi_devices|default([]) %}
+                        <tr>
+                            <td>{{ d.env }}</td>
+                            <td><a href="{{ base_path|default('') }}{{ d.page_url }}"><code>{{ d.device ?? '—' }}</code></a></td>
+                            <td>{{ d.label }}{% if d.admin_only|default(false) %} <span title="Visible des seuls administrateurs (réglage sur /rpi-control)">🔒 admins</span>{% endif %}</td>
+                            <td>{{ d.location|default('—') }}</td>
+                            <td>{{ d.last_received|default('jamais') }}</td>
+                            <td>{{ d.online ? '🟢 en ligne' : (d.last_reading ? '⚪ hors ligne' : '— aucune mesure') }}</td>
+                            <td>
+                                {% if d.declared %}
+                                    <code>{{ d.device_id }}</code>
+                                    {% if can_manage_users|default(false) and d.device_id %}
+                                    <button type="button" class="btn-cache iot-edit-btn" style="margin-left:6px;padding:2px 8px;font-size:12px;" data-device-id="{{ d.device_id }}">Modifier</button>
+                                    {% endif %}
+                                {% else %}
+                                    <strong>appareil non déclaré</strong>
+                                    {% if can_manage_users|default(false) %}
+                                    <button type="button" class="btn-cache rpi-declare-btn" style="margin-left:6px;padding:2px 8px;font-size:12px;"
+                                            data-device-id="{{ d.suggested_device_id }}" data-board="{{ d.device ?? '' }}"
+                                            data-label="{{ d.device ? 'Raspberry ' ~ d.device : 'Raspberry principal' }}" data-env="{{ d.env }}">Déclarer</button>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" >Aucun Raspberry déclaré ni observé.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    </section>
+
+    <section class="sup-panel" id="pages" aria-labelledby="pages-titre">
+    <h2 id="pages-titre">Pages</h2>
+    <p class="sup-panel-intro">Ouvrir une page du site ; l'interrupteur l'affiche dans le menu.</p>
+
+    <div class="section-header">
+        <i class="fas fa-home"></i>
+        <h3>Accueil & projet</h3>
+    </div>
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/" class="link-card"><i class="fas fa-home"></i><span class="label">Accueil</span><div class="hint">Page d'accueil du portail</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -220,11 +300,11 @@
         </div>
     </div>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-recycle"></i>
-        <h2>Poissonglouton</h2>
+        <h3>Poissonglouton</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/pgl" class="link-card"><i class="fas fa-recycle"></i><span class="label">Compteur de recyclage</span><div class="hint">Poissonglouton — statistiques de recyclage plastique</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -234,22 +314,15 @@
         </div>
     </div>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-fish"></i>
-        <h2>Aquaponie FFP3 (WROOM)</h2>
+        <h3>Aquaponie FFP3 (WROOM)</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie" class="link-card"><i class="fas fa-chart-area"></i><span class="label">Vue principale (prod)</span><div class="hint">Vue paysage</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
                 <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquaponie » dans le menu" data-page-key="aquaponie" data-page-label="Aquaponie" data-page-url="{{ base_path|default('') }}/aquaponie">
-                <span class="page-nav-slider"></span>
-            </label>
-        </div>
-        <div class="link-card-wrap">
-            <a href="{{ base_path|default('') }}/aquaponie-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Vue principale (test)</span><div class="hint">Environnement test WROOM</div></a>
-            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquaponie test » dans le menu" data-page-key="aquaponie-test" data-page-label="Aquaponie test" data-page-url="{{ base_path|default('') }}/aquaponie-test">
                 <span class="page-nav-slider"></span>
             </label>
         </div>
@@ -281,6 +354,17 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
+    </div>
+    <details class="sup-test-pages">
+        <summary>4 pages de test</summary>
+        <div class="links-grid">
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/aquaponie-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Vue principale (test)</span><div class="hint">Environnement test WROOM</div></a>
+            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Aquaponie test » dans le menu" data-page-key="aquaponie-test" data-page-label="Aquaponie test" data-page-url="{{ base_path|default('') }}/aquaponie-test">
+                <span class="page-nav-slider"></span>
+            </label>
+        </div>
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquaponie-control-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Contrôle (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -302,13 +386,14 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
-    </div>
+        </div>
+    </details>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-mobile-alt"></i>
-        <h2>Aquamobile (S3)</h2>
+        <h3>Aquamobile (S3)</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile" class="link-card"><i class="fas fa-chart-area"></i><span class="label">Vue principale (prod S3)</span><div class="hint">Vue paysage – board S3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -344,6 +429,10 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
+    </div>
+    <details class="sup-test-pages">
+        <summary>5 pages de test</summary>
+        <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/aquamobile-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Vue principale (test3)</span><div class="hint">Environnement test3</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -379,13 +468,14 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
-    </div>
+        </div>
+    </details>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-seedling"></i>
-        <h2>Potager (MSP1)</h2>
+        <h3>Potager (MSP1)</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/meteo" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Station météo / potager (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -400,6 +490,10 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
+    </div>
+    <details class="sup-test-pages">
+        <summary>2 pages de test</summary>
+        <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/msp1-test/msp1datas/msp1-data.php" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -414,13 +508,14 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
-    </div>
+        </div>
+    </details>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-bug"></i>
-        <h2>Élevage (N3PP)</h2>
+        <h3>Élevage (N3PP)</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/serre" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Serre / élevage (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -435,6 +530,10 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
+    </div>
+    <details class="sup-test-pages">
+        <summary>2 pages de test</summary>
+        <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/n3pp-test/n3ppdatas/n3pp-data.php" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Environnement test</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -449,13 +548,14 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
-    </div>
+        </div>
+    </details>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-solar-panel"></i>
-        <h2>Énergie (banc INA226)</h2>
+        <h3>Énergie (banc INA226)</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/energie" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Panneau / batterie / conso (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -463,6 +563,10 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
+    </div>
+    <details class="sup-test-pages">
+        <summary>1 page de test</summary>
+        <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/energie-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Banc de test (energie_test)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -470,13 +574,14 @@
                 <span class="page-nav-slider"></span>
             </label>
         </div>
-    </div>
+        </div>
+    </details>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-temperature-half"></i>
-        <h2>Raspberry Pi (BME280)</h2>
+        <h3>Raspberry Pi (BME280)</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/rpi" class="link-card"><i class="fas fa-chart-line"></i><span class="label">Données</span><div class="hint">Température / humidité / pression (prod)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
@@ -485,6 +590,13 @@
             </label>
         </div>
         <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/rpi-control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle</span><div class="hint">Mesures reçues, réservé aux admins, affichage (prod)</div></a>
+        </div>
+    </div>
+    <details class="sup-test-pages">
+        <summary>2 pages de test</summary>
+        <div class="links-grid">
+        <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/rpi-test" class="link-card"><i class="fas fa-vial"></i><span class="label">Données (test)</span><div class="hint">Mise au point du script (rpi_test)</div></a>
             <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
                 <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Raspberry (test) » dans le menu" data-page-key="rpi-test" data-page-label="Raspberry (test)" data-page-url="{{ base_path|default('') }}/rpi-test">
@@ -492,68 +604,17 @@
             </label>
         </div>
         <div class="link-card-wrap">
-            <a href="{{ base_path|default('') }}/rpi-control" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle</span><div class="hint">Mesures reçues, réservé aux admins, affichage (prod)</div></a>
-        </div>
-        <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/rpi-control-test" class="link-card"><i class="fas fa-sliders-h"></i><span class="label">Contrôle (test)</span><div class="hint">Idem pour rpi_test</div></a>
         </div>
-        {# Multi-Raspberry (6.67.0) : appareils déclarés (iotDevices, Board = champ « device » du Pi) ou observés. #}
-        <div class="link-card cache-card" style="grid-column:1/-1;" id="rpi-devices-section">
-            <div><i class="fas fa-microchip"></i><span class="label">Raspberry Pi connus</span></div>
-            <div class="hint">Chaque Pi s'identifie par le champ POST <code>device</code> (sans lui : « Raspberry principal »). Un appareil non déclaré est enregistré quand même ; déclarez-le pour lui donner un libellé et un lieu. Une seule entrée de menu « Raspberry » (page avec sélecteur) ; « réservé aux admins » se règle sur la page Contrôle.</div>
-            <div style="margin-top:10px;overflow-x:auto;" role="region" tabindex="0" aria-label="Raspberry enregistrés">
-                <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                    <thead>
-                        <tr style="text-align:left;border-bottom:1px solid #ddd;">
-                            <th style="padding:6px;">Env</th>
-                            <th style="padding:6px;"><code>device</code></th>
-                            <th style="padding:6px;">Libellé</th>
-                            <th style="padding:6px;">Lieu</th>
-                            <th style="padding:6px;">Dernière réception</th>
-                            <th style="padding:6px;">État</th>
-                            <th style="padding:6px;">Catalogue</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for d in rpi_devices|default([]) %}
-                        <tr style="border-bottom:1px solid #eee;">
-                            <td style="padding:6px;">{{ d.env }}</td>
-                            <td style="padding:6px;"><a href="{{ base_path|default('') }}{{ d.page_url }}"><code>{{ d.device ?? '—' }}</code></a></td>
-                            <td style="padding:6px;">{{ d.label }}{% if d.admin_only|default(false) %} <span title="Visible des seuls administrateurs (réglage sur /rpi-control)">🔒 admins</span>{% endif %}</td>
-                            <td style="padding:6px;">{{ d.location|default('—') }}</td>
-                            <td style="padding:6px;">{{ d.last_received|default('jamais') }}</td>
-                            <td style="padding:6px;">{{ d.online ? '🟢 en ligne' : (d.last_reading ? '⚪ hors ligne' : '— aucune mesure') }}</td>
-                            <td style="padding:6px;">
-                                {% if d.declared %}
-                                    <code>{{ d.device_id }}</code>
-                                    {% if can_manage_users|default(false) and d.device_id %}
-                                    <button type="button" class="btn-cache iot-edit-btn" style="margin-left:6px;padding:2px 8px;font-size:12px;" data-device-id="{{ d.device_id }}">Modifier</button>
-                                    {% endif %}
-                                {% else %}
-                                    <strong>appareil non déclaré</strong>
-                                    {% if can_manage_users|default(false) %}
-                                    <button type="button" class="btn-cache rpi-declare-btn" style="margin-left:6px;padding:2px 8px;font-size:12px;"
-                                            data-device-id="{{ d.suggested_device_id }}" data-board="{{ d.device ?? '' }}"
-                                            data-label="{{ d.device ? 'Raspberry ' ~ d.device : 'Raspberry principal' }}" data-env="{{ d.env }}">Déclarer</button>
-                                    {% endif %}
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="7" style="padding:8px;">Aucun Raspberry déclaré ni observé.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
         </div>
-    </div>
+    </details>
 
-    <div class="section-header" data-aos="fade-up">
+    <div class="section-header">
         <i class="fas fa-images"></i>
-        <h2>Galeries photo (ESP32-CAM)</h2>
+        <h3>Galeries photo (ESP32-CAM)</h3>
     </div>
-    <p class="section-intro" data-aos="fade-up">Ces switchs pilotent l'affichage de chaque galerie (et de son lien de contrôle caméra) sur la <strong>page Galeries</strong> (<code>/gallery</code>) — pas dans le menu de navigation, qui ne garde qu'un lien unique « Galeries ».</p>
-    <div class="links-grid" data-aos="fade-up">
+    <p class="section-intro">Ces switchs pilotent l'affichage de chaque galerie (et de son lien de contrôle caméra) sur la <strong>page Galeries</strong> (<code>/gallery</code>) — pas dans le menu de navigation, qui ne garde qu'un lien unique « Galeries ».</p>
+    <div class="links-grid">
         <div class="link-card-wrap">
             <a href="{{ base_path|default('') }}/gallery/msp1" class="link-card"><i class="fas fa-camera"></i><span class="label">Photos du potager (MSP1)</span><div class="hint">Galerie photos station météo</div></a>
             <label class="page-nav-toggle" title="Afficher sur la page Galeries">
@@ -597,31 +658,29 @@
             </label>
         </div>
     </div>
+    </section>
 
-    <div class="section-header" data-aos="fade-up">
-        <i class="fas fa-trash-alt"></i>
-        <h2>Corbeille photos (admin)</h2>
-    </div>
-    <div class="links-grid" data-aos="fade-up">
-        <div class="link-card-wrap">
-            <a href="{{ base_path|default('') }}/admin/gallery-trash" class="link-card"><i class="fas fa-trash-restore-alt"></i><span class="label">Galerie trash (toutes)</span><div class="hint">Point d'entrée unique vers toutes les corbeilles</div></a>
-        </div>
-        <div class="link-card-wrap">
-            <a href="{{ base_path|default('') }}/admin/gallery/msp1/trash" class="link-card"><i class="fas fa-trash"></i><span class="label">Corbeille Potager (MSP1)</span><div class="hint">Photos retirées automatiquement ou manuellement</div></a>
-        </div>
-        <div class="link-card-wrap">
-            <a href="{{ base_path|default('') }}/admin/gallery/n3pp/trash" class="link-card"><i class="fas fa-trash"></i><span class="label">Corbeille Élevage (N3PP)</span><div class="hint">Photos retirées automatiquement ou manuellement</div></a>
-        </div>
-        <div class="link-card-wrap">
-            <a href="{{ base_path|default('') }}/admin/gallery/ffp3/trash" class="link-card"><i class="fas fa-trash"></i><span class="label">Corbeille Aquaponie (FFP3)</span><div class="hint">Photos retirées automatiquement ou manuellement</div></a>
-        </div>
-    </div>
+    <section class="sup-panel" id="reglages" aria-labelledby="reglages-titre">
+    <h2 id="reglages-titre">Réglages</h2>
+    <p class="sup-panel-intro">Comptes, sécurité des envois et seuils d'alerte.</p>
 
-    <div class="section-header" data-aos="fade-up">
-        <i class="fas fa-tools"></i>
-        <h2>Administration</h2>
+    <div class="section-header">
+        <i class="fas fa-users-cog"></i>
+        <h3>Comptes et sécurité</h3>
     </div>
-    <div class="links-grid" data-aos="fade-up">
+    <div class="links-grid">
+        {% if can_manage_users|default(false) %}
+        <div class="link-card-wrap">
+            <a href="{{ base_path }}/admin/users" class="link-card">
+                <div><i class="fas fa-users-cog"></i><span class="label">Gestion des utilisateurs</span></div>
+                <div class="hint">Créer, modifier et gérer les comptes admin, opérateur et lecteur. Le lien du menu reste réservé aux gestionnaires de comptes.</div>
+            </a>
+            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Utilisateurs » dans le menu" data-page-key="admin-users" data-page-label="Utilisateurs" data-page-url="{{ base_path }}/admin/users">
+                <span class="page-nav-slider"></span>
+            </label>
+        </div>
+        {% endif %}
         <div class="link-card cache-card">
             <div><i class="fas fa-shield-alt"></i><span class="label">Sécurité HMAC</span></div>
             <div class="hint">Journal des tentatives et politique de validation. Le <code>.env</code> reste la valeur par défaut ; les switchs ci-dessous appliquent un override immédiat (BDD, sans modifier le fichier).</div>
@@ -669,48 +728,13 @@
             </div>
             <div id="hmacAuditSupervisionPreview" class="cache-result" style="margin-top:10px;max-height:140px;overflow:auto;font-family:monospace;font-size:11px;white-space:pre-wrap;" aria-live="polite"></div>
         </div>
-        <div class="link-card cache-card">
-            <div class="hint">Twig, DI, OpCache PHP, cache outputs (prod, test, S3, test3)</div>
-            <button type="button" id="clearAllCacheBtn" class="btn-cache" data-clear-url="{{ base_path }}/admin/clear-cache">Vider tous les caches</button>
-            <div id="clearCacheResult" class="cache-result" aria-live="polite"></div>
-        </div>
-        <div class="link-card cache-card">
-            <div><i class="fas fa-sort-amount-down"></i><span class="label">Tri automatique des galeries</span></div>
-            <div class="hint">Rejoue l'analyse qualité sur MSP1, N3PP et FFP3 en un clic</div>
-            <button type="button" id="runGallerySortBtn" class="btn-cache" data-sort-url="{{ base_path }}/admin/api/gallery/auto-sort-all">Lancer le tri global</button>
-            <div id="runGallerySortResult" class="cache-result" aria-live="polite"></div>
-        </div>
-        <div class="link-card cache-card">
-            <div><i class="fas fa-adjust"></i><span class="label">Normalisation photos (timelapse)</span></div>
-            <div class="hint">Copies douces (luminosité / balance des blancs / contraste, lissées dans le temps) dans <code>.normalized/</code>, plus récentes d’abord ; photos de nuit laissées intactes. Réglages : groupe « Galeries photo » ci-dessous. En attente : <strong id="galleryNormalizePending">…</strong></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-                <button type="button" id="runGalleryNormalizeBtn" class="btn-cache" data-url="{{ base_path }}/admin/api/gallery/normalize-batch">Normaliser maintenant</button>
-                <button type="button" id="purgeGalleryNormalizedBtn" class="btn-cache" style="background:#c0392b;" data-url="{{ base_path }}/admin/api/gallery/purge-normalized-originals">Purger les originaux</button>
-            </div>
-            <div id="runGalleryNormalizeResult" class="cache-result" aria-live="polite"></div>
-        </div>
-        {% if can_manage_users|default(false) %}
-        <div class="link-card-wrap">
-            <a href="{{ base_path }}/admin/users" class="link-card">
-                <div><i class="fas fa-users-cog"></i><span class="label">Gestion des utilisateurs</span></div>
-                <div class="hint">Créer, modifier et gérer les comptes admin, opérateur et lecteur. Le lien du menu reste réservé aux gestionnaires de comptes.</div>
-            </a>
-            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Utilisateurs » dans le menu" data-page-key="admin-users" data-page-label="Utilisateurs" data-page-url="{{ base_path }}/admin/users">
-                <span class="page-nav-slider"></span>
-            </label>
-        </div>
-        {% endif %}
-        <div class="link-card-wrap">
-            <a href="{{ base_path }}/admin/deploy-script" class="link-card">
-                <div><i class="fas fa-rocket"></i><span class="label">Script de déploiement</span></div>
-                <div class="hint">Voir DEPLOY_NOW.sh – à exécuter sur le serveur (SSH) après git pull</div>
-            </a>
-            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
-                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Déploiement » dans le menu" data-page-key="deploy-script" data-page-label="Déploiement" data-page-url="{{ base_path }}/admin/deploy-script">
-                <span class="page-nav-slider"></span>
-            </label>
-        </div>
+    </div>
+
+    <div class="section-header">
+        <i class="fas fa-sliders-h"></i>
+        <h3>Réglages opérationnels</h3>
+    </div>
+    <div class="links-grid">
         <div class="link-card cache-card op-settings-card" style="grid-column:1/-1;">
             <style>
                 .op-field { margin: 10px 0; padding: 10px 0; border-bottom: 1px solid #eee; }
@@ -735,6 +759,70 @@
             {% endif %}
         </div>
     </div>
+    </section>
+
+    <section class="sup-panel" id="maintenance" aria-labelledby="maintenance-titre">
+    <h2 id="maintenance-titre">Maintenance</h2>
+    <p class="sup-panel-intro">Caches, photos et déploiement.</p>
+
+    <div class="section-header">
+        <i class="fas fa-tools"></i>
+        <h3>Entretien du serveur</h3>
+    </div>
+    <div class="links-grid">
+        <div class="link-card cache-card">
+            <div class="hint">Twig, DI, OpCache PHP, cache outputs (prod, test, S3, test3)</div>
+            <button type="button" id="clearAllCacheBtn" class="btn-cache" data-clear-url="{{ base_path }}/admin/clear-cache">Vider tous les caches</button>
+            <div id="clearCacheResult" class="cache-result" aria-live="polite"></div>
+        </div>
+        <div class="link-card cache-card">
+            <div><i class="fas fa-sort-amount-down"></i><span class="label">Tri automatique des galeries</span></div>
+            <div class="hint">Rejoue l'analyse qualité sur MSP1, N3PP et FFP3 en un clic</div>
+            <button type="button" id="runGallerySortBtn" class="btn-cache" data-sort-url="{{ base_path }}/admin/api/gallery/auto-sort-all">Lancer le tri global</button>
+            <div id="runGallerySortResult" class="cache-result" aria-live="polite"></div>
+        </div>
+        <div class="link-card cache-card">
+            <div><i class="fas fa-adjust"></i><span class="label">Normalisation photos (timelapse)</span></div>
+            <div class="hint">Copies douces (luminosité / balance des blancs / contraste, lissées dans le temps) dans <code>.normalized/</code>, plus récentes d’abord ; photos de nuit laissées intactes. Réglages : <a href="#opSettingsContent">groupe « Galeries photo »</a>. En attente : <strong id="galleryNormalizePending">…</strong></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                <button type="button" id="runGalleryNormalizeBtn" class="btn-cache" data-url="{{ base_path }}/admin/api/gallery/normalize-batch">Normaliser maintenant</button>
+                <button type="button" id="purgeGalleryNormalizedBtn" class="btn-cache" style="background:#c0392b;" data-url="{{ base_path }}/admin/api/gallery/purge-normalized-originals">Purger les originaux</button>
+            </div>
+            <div id="runGalleryNormalizeResult" class="cache-result" aria-live="polite"></div>
+        </div>
+        <div class="link-card-wrap">
+            <a href="{{ base_path }}/admin/deploy-script" class="link-card">
+                <div><i class="fas fa-rocket"></i><span class="label">Script de déploiement</span></div>
+                <div class="hint">Voir DEPLOY_NOW.sh – à exécuter sur le serveur (SSH) après git pull</div>
+            </a>
+            <label class="page-nav-toggle" title="Afficher dans le menu de navigation">
+                <input type="checkbox" class="page-nav-cb" aria-label="Afficher « Déploiement » dans le menu" data-page-key="deploy-script" data-page-label="Déploiement" data-page-url="{{ base_path }}/admin/deploy-script">
+                <span class="page-nav-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="section-header">
+        <i class="fas fa-trash-alt"></i>
+        <h3>Corbeille photos (admin)</h3>
+    </div>
+    <div class="links-grid">
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/admin/gallery-trash" class="link-card"><i class="fas fa-trash-restore-alt"></i><span class="label">Galerie trash (toutes)</span><div class="hint">Point d'entrée unique vers toutes les corbeilles</div></a>
+        </div>
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/admin/gallery/msp1/trash" class="link-card"><i class="fas fa-trash"></i><span class="label">Corbeille Potager (MSP1)</span><div class="hint">Photos retirées automatiquement ou manuellement</div></a>
+        </div>
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/admin/gallery/n3pp/trash" class="link-card"><i class="fas fa-trash"></i><span class="label">Corbeille Élevage (N3PP)</span><div class="hint">Photos retirées automatiquement ou manuellement</div></a>
+        </div>
+        <div class="link-card-wrap">
+            <a href="{{ base_path|default('') }}/admin/gallery/ffp3/trash" class="link-card"><i class="fas fa-trash"></i><span class="label">Corbeille Aquaponie (FFP3)</span><div class="hint">Photos retirées automatiquement ou manuellement</div></a>
+        </div>
+    </div>
+    </section>
+
+    <script src="{{ base_path|default('') }}/assets/js/supervision-sections.js?v={{ version|default('')|url_encode }}"></script>
 </article>
 {% endblock %}
 
@@ -887,7 +975,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
     var btn = this;
     var resultEl = document.getElementById('runGallerySortResult');
     var url = btn.getAttribute('data-sort-url');
-    if (!confirm('Lancer le tri auto sur toutes les galeries (MSP1, N3PP, FFP3) ?')) {
+    if (!(await confirmModal({ title: 'Trier toutes les galeries ?', message: 'Les photos jugées de mauvaise qualité (MSP1, N3PP, FFP3) iront dans la corbeille, d\'où elles peuvent être restaurées.', confirmLabel: 'Lancer le tri', danger: false }))) {
         return;
     }
     btn.disabled = true;
@@ -940,7 +1028,7 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
     refreshNormalizePending();
 
     if (normalizeBtn) normalizeBtn.addEventListener('click', async function () {
-        if (!confirm('Lancer un batch de normalisation (max paramétré) sur les photos en attente ?')) {
+        if (!(await confirmModal({ title: 'Normaliser les photos en attente ?', message: 'Des copies corrigées sont créées ; les originaux ne sont pas modifiés.', confirmLabel: 'Normaliser', danger: false }))) {
             return;
         }
         normalizeBtn.disabled = true;
@@ -982,10 +1070,10 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
     });
 
     if (purgeBtn) purgeBtn.addEventListener('click', async function () {
-        if (!confirm('IRREVERSIBLE : remplacer les JPEG originaux par leur copie normalisée (algorithme courant uniquement ; EXIF conservé) ? Les copies orphelines (photos en corbeille) seront supprimées.')) {
+        if (!(await confirmModal({ title: 'Remplacer les photos originales ?', message: 'Irréversible : chaque original est remplacé par sa copie normalisée (algorithme courant uniquement ; EXIF conservé). Les copies orphelines (photos en corbeille) sont supprimées.', confirmLabel: 'Continuer' }))) {
             return;
         }
-        if (!confirm('Confirmer une seconde fois la purge des originaux ?')) {
+        if (!(await confirmModal({ title: 'Dernière confirmation', message: 'Les photos originales seront définitivement perdues.', confirmLabel: 'Purger les originaux' }))) {
             return;
         }
         purgeBtn.disabled = true;
@@ -1066,11 +1154,11 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
 
     function bindPolicyToggle(el, field) {
         if (!el || !CAN_EDIT_POLICY) return;
-        el.addEventListener('change', function () {
+        el.addEventListener('change', async function () {
             var want = el.checked;
             var payload = {};
             payload[field] = want;
-            if (field === 'strict' && want && !confirm('Activer le mode strict ? Les firmwares sans HMAC recevront 401.')) {
+            if (field === 'strict' && want && !(await confirmModal({ title: 'Activer le mode strict ?', message: 'Les appareils dont le firmware n\'envoie pas de signature HMAC seront refusés (401) : leurs mesures ne seront plus enregistrées.', confirmLabel: 'Activer' }))) {
                 el.checked = !want;
                 return;
             }
@@ -1080,12 +1168,12 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
                         setPolicyUi(data.policy);
                     } else {
                         el.checked = !want;
-                        alert((data && data.error) ? data.error : 'Échec de la bascule.');
+                        alertModal((data && data.error) ? data.error : 'Échec de la bascule.');
                     }
                 })
                 .catch(function () {
                     el.checked = !want;
-                    alert('Erreur réseau.');
+                    alertModal('Erreur réseau.');
                 });
         });
     }
@@ -1094,8 +1182,8 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
     bindPolicyToggle(nonceCb, 'nonce_required');
 
     if (policyResetBtn && CAN_EDIT_POLICY) {
-        policyResetBtn.addEventListener('click', function () {
-            if (!confirm('Supprimer les overrides supervision et revenir aux valeurs .env ?')) return;
+        policyResetBtn.addEventListener('click', async function () {
+            if (!(await confirmModal({ title: 'Revenir aux valeurs .env ?', message: 'Les réglages HMAC faits depuis la supervision seront supprimés.', confirmLabel: 'Réinitialiser' }))) return;
             fetch(API + '/reset-policy', {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -1110,10 +1198,10 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
                     if (data && data.success && data.policy) {
                         setPolicyUi(data.policy);
                     } else {
-                        alert((data && data.error) ? data.error : 'Échec.');
+                        alertModal((data && data.error) ? data.error : 'Échec.');
                     }
                 })
-                .catch(function () { alert('Erreur réseau.'); });
+                .catch(function () { alertModal('Erreur réseau.'); });
         });
     }
 
@@ -1165,12 +1253,12 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
                         setStatus(!!data.enabled);
                     } else {
                         cb.checked = !want;
-                        alert((data && data.error) ? data.error : 'Échec de la bascule.');
+                        alertModal((data && data.error) ? data.error : 'Échec de la bascule.');
                     }
                 })
                 .catch(function () {
                     cb.checked = !want;
-                    alert('Erreur réseau.');
+                    alertModal('Erreur réseau.');
                 });
         });
     }
@@ -1253,11 +1341,14 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
             if (!byGroup[s.group]) byGroup[s.group] = [];
             byGroup[s.group].push(s);
         });
+        // Groupes repliés à l'arrivée ; ceux déjà ouverts le restent après un enregistrement.
+        var opened = {};
+        root.querySelectorAll('details.op-group[open]').forEach(function (d) { opened[d.getAttribute('data-gid')] = true; });
         var html = '';
         Object.keys(groups).forEach(function (gid) {
             var items = byGroup[gid] || [];
             if (!items.length) return;
-            html += '<details class="op-group" style="margin:10px 0;background:var(--bg-secondary);border-radius:8px;padding:8px 12px;" open>';
+            html += '<details class="op-group" data-gid="' + escapeAttr(gid) + '"' + (opened[gid] ? ' open' : '') + ' style="margin:10px 0;background:var(--bg-secondary);border-radius:8px;padding:8px 12px;">';
             html += '<summary style="cursor:pointer;font-weight:700;color:var(--accent-primary, #007561);">' + escapeHtml(groups[gid]) + ' (' + items.length + ')</summary>';
             html += '<div style="margin-top:8px;">';
             items.forEach(function (s) { html += renderField(s); });
@@ -1268,9 +1359,9 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
         });
         root.innerHTML = html || '<em>Aucun réglage.</em>';
         root.querySelectorAll('.op-reset-group').forEach(function (btn) {
-            btn.addEventListener('click', function () {
+            btn.addEventListener('click', async function () {
                 var g = btn.getAttribute('data-group');
-                if (!g || !confirm('Réinitialiser le groupe « ' + g + ' » ?')) return;
+                if (!g || !(await confirmModal({ title: 'Réinitialiser ce groupe ?', message: '« ' + (groups[g] || g) + ' » : retour aux valeurs du fichier .env.', confirmLabel: 'Réinitialiser' }))) return;
                 fetch(API + '/reset', {
                     method: 'POST', credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
@@ -1326,8 +1417,8 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
     }
 
     if (resetBtn && CAN_EDIT) {
-        resetBtn.addEventListener('click', function () {
-            if (!confirm('Supprimer tous les overrides supervision et revenir au .env ?')) return;
+        resetBtn.addEventListener('click', async function () {
+            if (!(await confirmModal({ title: 'Tout réinitialiser ?', message: 'Tous les réglages opérationnels faits depuis la supervision seront supprimés : retour aux valeurs du fichier .env.', confirmLabel: 'Tout réinitialiser' }))) return;
             fetch(API + '/reset', {
                 method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
@@ -1397,10 +1488,14 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
         });
     });
     document.querySelectorAll('.iot-delete-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
             var id = btn.getAttribute('data-device-id');
-            if (!window.confirm('Supprimer la fiche « ' + (btn.getAttribute('data-label') || id) + ' » (' + id + ') ?\n'
-                + 'Les mesures déjà reçues sont conservées ; l\'appareil pourra être déclaré à nouveau.')) {
+            if (!(await confirmModal({
+                title: 'Supprimer cette fiche ?',
+                message: '« ' + (btn.getAttribute('data-label') || id) + ' » (' + id + ').\n'
+                    + 'Les mesures déjà reçues sont conservées ; l\'appareil pourra être déclaré à nouveau.',
+                confirmLabel: 'Supprimer'
+            }))) {
                 return;
             }
             btn.disabled = true;
@@ -1409,9 +1504,9 @@ if (runGallerySortBtn) runGallerySortBtn.addEventListener('click', async functio
                     window.location.reload();
                 } else {
                     btn.disabled = false;
-                    window.alert((data && data.error) || 'Suppression impossible.');
+                    alertModal((data && data.error) || 'Suppression impossible.');
                 }
-            }).catch(function (e) { btn.disabled = false; window.alert('Erreur : ' + (e.message || 'réseau')); });
+            }).catch(function (e) { btn.disabled = false; alertModal('Erreur : ' + (e.message || 'réseau')); });
         });
     });
 

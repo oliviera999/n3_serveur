@@ -3,7 +3,7 @@
 Date : 26/12/2026 — version auditée : 6.72.1.
 
 **Suivi** : lot 1 (constats 1 à 7, 13, 14, 15, 20) corrigé en 6.73.0 ; lot 2 (9, 16, 17, 18, repas en double) et constat 8 (axe inversé) en 6.74.0 ;
-lot 3 (10, 11, filtre de période) en 6.75.0.
+lot 3 (10, 11, filtre de période) en 6.75.0 ; lot 4 (12, 19, dialogues) en 6.76.0.
 Les lignes et numéros de code cités ci-dessous sont ceux de la 6.72.1.
 
 ## 1. Méthode et limites
@@ -60,7 +60,7 @@ position absolue des interrupteurs du menu sans la classe `page-nav-cb`.
 - Texte trop petit : 9 à 11,7 px pour unités, min / max, axes et pied de page. Viser 12 px au moins.
 - `/dashboard` : noms de colonnes bruts (« TEMPAIR », « EAUPOTAGER »).
 - Page de contrôle des caméras : accents manquants (« Controle distant de la camera »), double icône d'avertissement.
-- Deux systèmes de dialogue : une trentaine de `confirm()` / `alert()` du navigateur à côté de `confirmModal` et des messages.
+- *(corrigé en 6.76.0)* Deux systèmes de dialogue : une trentaine de `confirm()` / `alert()` du navigateur à côté de `confirmModal` et des messages.
 - « Uptime », « Preset », « Board », « Force wakeup » : anglais à remplacer pour des élèves.
 - Accueil : textes justifiés à grands espaces sur téléphone ; exposant de « n³ » minuscule et décollé du titre.
 - Galerie : 6 à 12 Mo chargés dans les premières secondes, téléphone compris ; des vignettes suffiraient.
@@ -84,6 +84,6 @@ position absolue des interrupteurs du menu sans la classe `page-nav-cb`.
 1. **Lot 1 — réparer** (fait, 6.73.0) : 1 à 7, 13, 14, 15, 20. Corrections courtes, sans choix de conception.
 2. **Lot 2 — accessibilité et sécurité des commandes** (fait, 6.74.0) : 9, 16, 17, 18, et les repas en double.
 3. **Lot 3 — lecture des données** (fait, 6.75.0) : 8 (axe inversé, 6.74.0), 10, 11, et le filtre de période.
-4. **Lot 4 — administration** : 12, 19, dialogues unifiés.
+4. **Lot 4 — administration** (fait, 6.76.0) : 12, 19, dialogues unifiés.
 
 Garde-fou conseillé : un test de rendu de chaque page protégée (statut 200) aurait détecté le constat 7.

@@ -1,21 +1,27 @@
 /**
- * Modale de confirmation accessible — composant réutilisable
- * Usage : confirmModal({ title, message, confirmLabel, onConfirm })
+ * Dialogue accessible unique du site (remplace les boîtes de dialogue du navigateur).
+ *
+ *   confirmModal({ title, message, confirmLabel, danger, onConfirm }) → Promise<boolean>
+ *   alertModal(message, title)                                        → Promise<void>
+ *
+ * `danger: false` : bouton vert au lieu de rouge, pour une action sans perte.
  */
 (function() {
     'use strict';
 
     var overlay = null;
     var previousFocus = null;
+    var settle = null; // résout la promesse du dialogue ouvert
 
     function getOrCreateOverlay() {
         if (overlay) return overlay;
 
         overlay = document.createElement('div');
         overlay.className = 'confirm-modal-overlay';
-        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('role', 'alertdialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-labelledby', 'confirm-modal-title');
+        overlay.setAttribute('aria-describedby', 'confirm-modal-message');
         overlay.innerHTML =
             '<div class="confirm-modal">' +
                 '<h3 id="confirm-modal-title"></h3>' +
@@ -28,67 +34,74 @@
 
         document.body.appendChild(overlay);
 
-        overlay.querySelector('.confirm-modal-cancel').addEventListener('click', close);
+        overlay.querySelector('.confirm-modal-cancel').addEventListener('click', function() { close(false); });
+        overlay.querySelector('.confirm-modal-confirm').addEventListener('click', function() { close(true); });
         overlay.addEventListener('click', function(e) {
-            if (e.target === overlay) close();
+            if (e.target === overlay) close(false);
         });
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && overlay.classList.contains('is-visible')) {
-                close();
-            }
+            if (!overlay.classList.contains('is-visible')) return;
+            if (e.key === 'Escape') close(false);
+            else if (e.key === 'Tab') trapFocus(e);
         });
 
         return overlay;
     }
 
     function trapFocus(e) {
-        if (!overlay || !overlay.classList.contains('is-visible')) return;
-        var focusable = overlay.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-        if (focusable.length === 0) return;
-        var first = focusable[0];
-        var last = focusable[focusable.length - 1];
-        if (e.key === 'Tab') {
-            if (e.shiftKey) {
-                if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-            } else {
-                if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-            }
+        var buttons = Array.prototype.filter.call(overlay.querySelectorAll('button'), function(b) { return !b.hidden; });
+        var first = buttons[0];
+        var last = buttons[buttons.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
         }
     }
 
-    function close() {
-        if (!overlay) return;
+    function close(accepted) {
         overlay.classList.remove('is-visible');
-        document.removeEventListener('keydown', trapFocus);
-        if (previousFocus) {
-            previousFocus.focus();
-            previousFocus = null;
-        }
+        if (previousFocus && previousFocus.focus) previousFocus.focus();
+        previousFocus = null;
+        var done = settle;
+        settle = null;
+        if (done) done(accepted);
     }
 
-    window.confirmModal = function(options) {
+    function open(options) {
         var el = getOrCreateOverlay();
-        var title = options.title || 'Confirmer';
-        var message = options.message || 'Êtes-vous sûr ?';
-        var confirmLabel = options.confirmLabel || 'Confirmer';
-        var onConfirm = options.onConfirm || function() {};
+        if (settle) close(false); // un dialogue déjà ouvert est annulé, jamais accepté
 
-        el.querySelector('#confirm-modal-title').textContent = title;
-        el.querySelector('#confirm-modal-message').textContent = message;
-
+        el.querySelector('#confirm-modal-title').textContent = options.title;
+        el.querySelector('#confirm-modal-message').textContent = options.message;
+        el.querySelector('.confirm-modal-cancel').hidden = !!options.alert;
         var confirmBtn = el.querySelector('.confirm-modal-confirm');
-        confirmBtn.textContent = confirmLabel;
-
-        var newBtn = confirmBtn.cloneNode(true);
-        confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
-        newBtn.addEventListener('click', function() {
-            close();
-            onConfirm();
-        });
+        confirmBtn.textContent = options.confirmLabel;
+        confirmBtn.classList.toggle('is-safe', !options.danger);
 
         previousFocus = document.activeElement;
         el.classList.add('is-visible');
-        document.addEventListener('keydown', trapFocus);
-        newBtn.focus();
+        confirmBtn.focus();
+
+        return new Promise(function(resolve) { settle = resolve; });
+    }
+
+    window.confirmModal = function(options) {
+        return open({
+            title: options.title || 'Confirmer',
+            message: options.message || 'Êtes-vous sûr ?',
+            confirmLabel: options.confirmLabel || 'Confirmer',
+            danger: options.danger !== false
+        }).then(function(accepted) {
+            if (accepted && options.onConfirm) options.onConfirm();
+            return accepted;
+        });
+    };
+
+    window.alertModal = function(message, title) {
+        return open({ title: title || 'Information', message: message, confirmLabel: 'Fermer', danger: false, alert: true })
+            .then(function() {});
     };
 })();

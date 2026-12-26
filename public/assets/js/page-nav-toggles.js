@@ -116,13 +116,13 @@
         postToggle(key, label, url, desired).then(function (res) {
             if (!res.ok || !res.data || res.data.success !== true) {
                 setCheckboxesByKey(key, !desired);
-                window.alert((res.data && res.data.error) || 'Modification refusée.');
+                window.alertModal((res.data && res.data.error) || 'Modification refusée.');
                 return;
             }
             renderNavFromList(res.data.active);
         }).catch(function () {
             setCheckboxesByKey(key, !desired);
-            window.alert('Erreur réseau — modification non enregistrée.');
+            window.alertModal('Erreur réseau — modification non enregistrée.');
         }).then(function () {
             cb.disabled = !canEdit();
         });
