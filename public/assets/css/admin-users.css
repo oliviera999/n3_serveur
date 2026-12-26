@@ -7,7 +7,7 @@
 .admin-users-header h1 {
     font-size: 1.75rem;
     margin: 0 0 8px;
-    color: var(--accent-color, #008B74);
+    color: var(--accent-primary, #008B74);
 }
 
 .admin-users-header p {
@@ -47,6 +47,11 @@
     background: #00B794;
     color: #fff;
     transform: translateY(-1px);
+}
+/* Prioritaire sur la règle générale des liens en thème sombre (realtime-styles.css). */
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.btn-admin-primary,
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.btn-admin-primary:hover {
+    color: #fff !important;
 }
 
 .btn-admin-secondary {
@@ -108,7 +113,7 @@
 .admin-users-table-wrap {
     overflow-x: auto;
     margin-top: 20px;
-    background: var(--card-bg, #fff);
+    background: var(--bg-card, #fff);
     border-radius: 12px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
@@ -128,7 +133,7 @@
     border-bottom: 1px solid var(--border-color, #eee);
 }
 .admin-users-table th {
-    background: var(--bg-muted, #f8f9fa);
+    background: var(--bg-secondary, #f8f9fa);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -168,7 +173,7 @@
     margin-top: 24px;
 }
 .admin-users-back a {
-    color: var(--accent-color, #008B74);
+    color: var(--accent-primary, #008B74);
     text-decoration: none;
     font-weight: 500;
 }
@@ -176,7 +181,7 @@
 .admin-user-form {
     max-width: 560px;
     margin-top: 20px;
-    background: var(--card-bg, #fff);
+    background: var(--bg-card, #fff);
     padding: 24px;
     border-radius: 12px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
@@ -199,7 +204,7 @@
     border: 1px solid var(--border-color, #ced4da);
     border-radius: 8px;
     font-size: 1rem;
-    background: var(--input-bg, #fff);
+    background: var(--bg-input, #fff);
     color: var(--text-primary, #212529);
 }
 .admin-user-form small {
@@ -213,7 +218,7 @@
 .readonly-field {
     margin: 0;
     padding: 10px 12px;
-    background: var(--bg-muted, #f8f9fa);
+    background: var(--bg-secondary, #f8f9fa);
     border-radius: 8px;
     font-weight: 600;
 }
@@ -246,7 +251,7 @@
     margin: 48px auto;
     text-align: center;
     padding: 40px 32px;
-    background: var(--card-bg, #fff);
+    background: var(--bg-card, #fff);
     border-radius: 16px;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
 }

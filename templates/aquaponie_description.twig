@@ -4,7 +4,7 @@
 
 {% block head_css %}
     <link rel="preload" href="{{ base_path }}/assets/bg-aquaponie.png" as="image" />
-    <link rel="stylesheet" href="{{ base_path }}/assets/css/aquaponie-description-styles.css" />
+    <link rel="stylesheet" href="{{ base_path }}/assets/css/aquaponie-description-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block styles %}

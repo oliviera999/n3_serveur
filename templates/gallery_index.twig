@@ -9,7 +9,7 @@
 {% block wrapper_class %}supervision-wrapper{% endblock %}
 
 {% block head_css %}
-<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/supervision-styles.css" />
+<link rel="stylesheet" href="{{ base_path|default('') }}/assets/css/supervision-styles.css?v={{ version|default('')|url_encode }}" />
 {% endblock %}
 
 {% block content %}

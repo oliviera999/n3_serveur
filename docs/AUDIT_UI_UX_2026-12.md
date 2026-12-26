@@ -1,6 +1,9 @@
 # Audit UI / UX — décembre 2026
 
-Date : 26/12/2026 — version auditée : 6.72.1. Aucun correctif n'est appliqué par ce document.
+Date : 26/12/2026 — version auditée : 6.72.1.
+
+**Suivi** : lot 1 (constats 1 à 7, 13, 14, 15, 20) corrigé en 6.73.0. Les lignes et numéros de code cités ci-dessous
+sont ceux de la 6.72.1.
 
 ## 1. Méthode et limites
 
@@ -26,6 +29,10 @@ Effort : S < 1 h · M une demi-journée · L plus.
 | 5 | **Pages de contrôle coupées à droite sur téléphone** : panneaux de 386 px (443 px pour les caméras) placés à 39 px du bord ; `overflow: hidden` empêche de faire défiler. | Colonne `1fr` de `.control-layout` élargie par son contenu ; marges internes cumulées. | `grid-template-columns: minmax(0, 1fr)`, `min-width: 0` sur les panneaux, marges réduites sous 736 px. | S |
 | 6 | **Thème sombre, textes illisibles** : libellés des formulaires utilisateurs (contraste 1,09) ; bouton de choix actif (« Étendu », Raspberry sélectionné) en turquoise sur turquoise. | `admin-users.css` utilise `--card-bg, #fff`, variable définie nulle part (fond toujours blanc) ; `[data-theme="dark"] a` (`main.css:4802`) l'emporte sur `.preset-pill.is-active`. | Utiliser `--bg-card` ; ajouter une règle sombre pour `.preset-pill.is-active` (texte foncé). | S |
 | 7 | **`/admin/hmac-audit` renvoie une erreur 500** (reproduit en local ; non testé en production). | `layout_base.twig:37` appelle `block('nav_active')`, bloc qu'aucun gabarit ne définit. `cache_admin.twig` et `deploy_script.twig` utilisent le même gabarit. | `nav_active: nav_active|default('supervision')`, et un test de rendu des 3 pages. | S |
+
+**Trouvé en corrigeant le lot 1** (absent de l'audit initial, corrigé en 6.73.0) : sur la page Supervision, neuf
+interrupteurs (3 HMAC, 6 réglages) étaient empilés au même point et restaient gris même activés, car ils reprenaient la
+position absolue des interrupteurs du menu sans la classe `page-nav-cb`.
 
 ## 3. Constats P2
 
@@ -59,6 +66,11 @@ Effort : S < 1 h · M une demi-journée · L plus.
 - `/tide-stats` : Chart.js chargé sans version fixée ; erreur `t.startsWith is not a function` (graphiques affichés malgré tout).
 - Paliers d'affichage dispersés (360 à 1680 px), ~160 `!important`, 113 styles en ligne dans `supervision.twig`.
 
+- Boutons à texte trop bas (« Vérifier OTA », « Enregistrer » de l'éditeur, « Vider le cache ») : la hauteur de ligne du
+  thème s'ajoute aux marges propres du bouton.
+- Nourrissage : `fetchWithRetry` renvoie la commande jusqu'à 3 fois en cas d'erreur. Si le serveur l'a enregistrée mais
+  que la réponse se perd, plusieurs repas peuvent partir pour un seul appui. À vérifier avec le lot 2.
+
 ## 5. Points solides
 
 - Aucune barre de défilement horizontale sur les pages publiques ; grilles bien adaptées au téléphone.
@@ -68,7 +80,7 @@ Effort : S < 1 h · M une demi-journée · L plus.
 
 ## 6. Ordre de correction proposé
 
-1. **Lot 1 — réparer (une demi-journée)** : 1 à 7, 13, 14, 15, 20. Corrections courtes, sans choix de conception.
+1. **Lot 1 — réparer** (fait, 6.73.0) : 1 à 7, 13, 14, 15, 20. Corrections courtes, sans choix de conception.
 2. **Lot 2 — accessibilité et sécurité des commandes** : 9, 16, 17, 18.
 3. **Lot 3 — lecture des données** : 8 (choix à faire), 10, 11, et le filtre de période.
 4. **Lot 4 — administration** : 12, 19, dialogues unifiés.

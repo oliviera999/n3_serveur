@@ -7,6 +7,7 @@ namespace Tests\Util;
 use App\Service\LogService;
 use App\Service\TemplateRenderer;
 use App\Util\TolerantTwigCache;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -61,7 +62,11 @@ final class TolerantTwigCacheTest extends TestCase
     /**
      * Bout en bout avec le vrai TemplateRenderer : chaque sous-dossier de hachage possible est
      * bloqué (fichier au lieu d'un dossier) — la page d'erreur se rend quand même.
+     *
+     * Processus séparé : si un autre test a déjà rendu error_page.twig, sa classe compilée est en
+     * mémoire et Twig n'écrit plus de cache.
      */
+    #[RunInSeparateProcess]
     public function testTemplateRendererSurvivesUnwritableHashSubdirectory(): void
     {
         $cacheDir = $this->tmp . '/twig';

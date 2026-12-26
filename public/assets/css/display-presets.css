@@ -52,8 +52,14 @@
     border-color: var(--accent-primary, #008B74);
     color: #fff;
 }
+/* Prioritaire sur la règle générale des liens en thème sombre (realtime-styles.css) : sinon accent sur accent. */
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.preset-pill.is-active,
+[data-theme="dark"] #wrapper:not(.control-wrapper) a.preset-pill.is-active:hover {
+    color: var(--text-inverse) !important;
+}
 
 /* ---- Éditeur (page de contrôle) ---- */
+.dp-editor-section > header p { margin-top: 0.5rem; }
 .dp-editor {
     display: grid;
     gap: 1rem;

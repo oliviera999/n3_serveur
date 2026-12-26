@@ -14,6 +14,7 @@ use App\Controller\Msp\MspOutputController;
 use App\Controller\N3pp\N3ppDataController;
 use App\Controller\N3pp\N3ppDescriptionController;
 use App\Controller\N3pp\N3ppOutputController;
+use App\Controller\NotFoundController;
 use App\Controller\Pgl\PglHeartbeatController;
 use App\Controller\Pgl\PglPostDataController;
 use App\Controller\Pgl\PglRealtimeApiController;
@@ -465,16 +466,10 @@ $app->addRoutingMiddleware();
 $isProd = (($_ENV['ENV'] ?? 'prod') === 'prod') && PHP_SAPI !== 'cli-server';
 $errorMiddleware = $app->addErrorMiddleware(!$isProd, true, true);
 
-// Gestionnaire 404 personnalisé : log l'URL pour faciliter le diagnostic (error.log serveur)
+// 404 : log l'URL ; page du site pour un navigateur, texte court pour les cartes et les robots.
 $errorMiddleware->setErrorHandler(
     HttpNotFoundException::class,
-    function (Request $request, Throwable $exception, bool $displayErrorDetails): Response {
-        $uri = (string) $request->getUri();
-        error_log(sprintf('[%s] [n3-iot 404] %s %s', date('Y-m-d H:i:s'), $request->getMethod(), $uri));
-        $response = new \Slim\Psr7\Response();
-        $response->getBody()->write('Not found.');
-        return $response->withStatus(404)->withHeader('Content-Type', 'text/plain; charset=utf-8');
-    }
+    NotFoundController::class
 );
 
 // Dernier add = exécution en premier : capture php://input avant consommation mod_php (HMAC X-Sig)

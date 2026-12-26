@@ -2400,6 +2400,27 @@ input, select, textarea {
  z-index: -1;
  }
 
+ /* Le thème masque la case et la dessine sur le <label> qui la SUIT. Case placée dans son label, ou
+    sans label : rien ne serait dessiné → apparence native (les interrupteurs gardent leur curseur). */
+ label:not(.modern-switch):not(.live-toggle-switch):not(.page-nav-toggle) > input[type="checkbox"],
+ label:not(.modern-switch):not(.live-toggle-switch):not(.page-nav-toggle) > input[type="radio"],
+ input[type="checkbox"].native-checkbox {
+ -moz-appearance: auto;
+ -webkit-appearance: auto;
+ appearance: auto;
+ accent-color: var(--accent-primary, #008B74);
+ display: inline-block;
+ flex: none;
+ float: none;
+ height: 1.25rem;
+ margin: 0 0.35rem 0 0;
+ opacity: 1;
+ padding: 0;
+ vertical-align: middle;
+ width: 1.25rem;
+ z-index: auto;
+ }
+
  input[type="checkbox"] + label,
  input[type="radio"] + label {
  text-decoration: none;
@@ -3574,6 +3595,14 @@ width: 100%;
  padding: 1rem 1.75rem;
  text-transform: uppercase;
  visibility: visible;
+ }
+
+ /* Ici et pas seulement dans realtime-styles.css : pages d'erreur et d'administration ne le chargent pas. */
+ #header .logo img {
+ display: inline-block;
+ height: 2rem;
+ vertical-align: middle;
+ width: auto;
  }
 
  #header .logo:hover {

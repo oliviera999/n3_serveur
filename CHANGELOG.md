@@ -11,6 +11,26 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.73.0] - 2026-12-26
+
+### Corrections — Interface, lot 1 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)
+- **Cases à cocher invisibles** : catégories d'alertes, éditeur d'affichage, « Compte actif », corbeille des galeries.
+- **Interrupteurs de la page Supervision** : les trois réglages HMAC et les six réglages opérationnels étaient empilés
+  au même endroit et restaient gris même activés. Chacun est à sa place et montre son état.
+- **Pages de contrôle** : messages de réussite et d'échec du nourrissage, de changement détecté et de synchronisation
+  interrompue enfin affichés ; commandes placées avant l'éditeur d'affichage sur `/aquaponie-control` ; badge SYNC à
+  côté du bouton Menu et non plus dessus ; panneaux entiers sur téléphone.
+- **Thème sombre** : formulaires et liste des utilisateurs, vue active et Raspberry actif de nouveau lisibles.
+- **`/admin/hmac-audit`, page de vidage du cache, script de déploiement** : ces pages ne s'affichaient plus
+  (`block('nav_active')` inexistant) ; thème sombre et logo corrigés, y compris sur la page d'erreur 500.
+- **Page 404** : page du site avec retour à l'accueil pour un navigateur (`NotFoundController`) ; les cartes et les
+  robots reçoivent toujours le texte court `Not found.`.
+- **Connexion** : le bouton affiche « Connexion... » pendant l'envoi. **Timelapse** : barre de défilement visible en
+  thème clair.
+- **CSS et JS** : la version est ajoutée à toutes les adresses (`?v=`) ; un correctif s'affiche dès la mise à jour, sans
+  attendre la fin du cache d'un mois. Repli hors ligne du service worker adapté.
+- Tests : `UiAuditLot1Test`, `NotFoundControllerTest`.
+
 ## [6.72.1] - 2026-12-26
 
 ### Corrections — Application installée, page d'accueil, API temps réel
