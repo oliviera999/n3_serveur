@@ -1,5 +1,5 @@
 {#
-    Bloc commun « filtrage + état du système » pour les pages données MSP1 et N3PP.
+    Bloc commun « période + état du système » pour les pages données MSP1 et N3PP.
     Paramètres attendus :
       - form_id : identifiant du formulaire (ex. 'msp1FilterForm', 'n3ppFilterForm')
       - data_config.form_action : URL du POST
@@ -7,12 +7,15 @@
       - temps_total_module (optionnel)
       - health_uptime_label (optionnel, défaut « Uptime (30j) » ; ex. « Uptime (24 h) » pour le banc énergie)
       - csrf_field
+      - show_filter_form (optionnel, défaut true) : false = période en lecture seule (Poissonglouton)
 #}
+{# `??` et non |default : en Twig, false|default(true) vaut true. #}
+{% set showFilterForm = show_filter_form ?? true %}
 <div class="filter-health-row">
 <div class="filter-section">
     <div class="filter-header">
-        <i class="fas fa-filter"></i>
-        <h3>Filtrage des données</h3>
+        <i class="fas fa-calendar-days"></i>
+        <h3>{{ showFilterForm ? 'Choisir la période' : 'Période affichée' }}</h3>
     </div>
 
     <div class="period-info">
@@ -43,12 +46,11 @@
         </div>
     </div>
 
-    {% set showFilterForm = show_filter_form|default(true) %}
     {% if showFilterForm %}
         <div class="custom-filter" id="periode">
             <div class="custom-filter-title">
                 <i class="fas fa-calendar-days"></i>
-                Période personnalisée
+                Autres dates
             </div>
 
             <form method="POST" action="{{ base_path|default('') }}{{ data_config.form_action }}" id="{{ form_id }}">

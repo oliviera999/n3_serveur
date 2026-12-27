@@ -238,8 +238,8 @@ final class Ffp3Catalog extends PageCatalog
             [
                 'id' => 'filtre',
                 'type' => self::BLOCK_FILTER_HEALTH,
-                'title' => 'Filtrage & période',
-                'icon' => 'fa-filter',
+                'title' => 'Période et état du système',
+                'icon' => 'fa-calendar-days',
                 'simple' => true,
             ],
             [

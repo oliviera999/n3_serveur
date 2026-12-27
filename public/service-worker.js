@@ -3,10 +3,10 @@
  * Gère le cache offline et les notifications push
  */
 
-const CACHE_NAME = 'n3-iot-v6.76.0';
+const CACHE_NAME = 'n3-iot-v6.76.1';
 // Cache runtime versionné (aligné sur CACHE_NAME) : les anciens caches runtime
 // non versionnés / d'anciennes versions sont purgés à l'activation.
-const RUNTIME_CACHE = 'n3-iot-runtime-v6.76.0';
+const RUNTIME_CACHE = 'n3-iot-runtime-v6.76.1';
 // Borne la croissance du cache runtime (éviction FIFO à l'ajout).
 const RUNTIME_MAX_ENTRIES = 60;
 

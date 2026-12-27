@@ -447,7 +447,7 @@ body.is-preload #wrapper.fade-in::before {
     overflow: hidden;
 }
 
-/* Titres de section « État du système » et « Filtrage des données » : style identique sur toutes les pages */
+/* Titres de section « État du système » et « Choisir la période » : style identique sur toutes les pages */
 .system-health-panel h3,
 .system-health-panel h4,
 .system-health-panel .system-health-panel-title,

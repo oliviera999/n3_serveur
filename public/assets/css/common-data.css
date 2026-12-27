@@ -657,7 +657,7 @@
     box-sizing: border-box;
     overflow: hidden;
 }
-/* Titre « Filtrage des données » : même style que .system-health-panel h3 (« État du système ») */
+/* Titre « Choisir la période » : même style que .system-health-panel h3 (« État du système ») */
 .filter-header {
     display: flex;
     align-items: center;
