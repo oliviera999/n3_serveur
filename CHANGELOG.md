@@ -11,6 +11,16 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.76.1] - 2026-12-27
+
+### Amélioration — Bloc de période des pages de suivi
+- « Filtrage des données » devient **« Choisir la période »** (aquaponie, potager, élevage, énergie, Raspberry), avec un
+  calendrier au lieu d'un entonnoir ; « Période personnalisée » devient « Autres dates ».
+- Correctif — **Poissonglouton** : le formulaire de dates et l'export CSV, qui menaient à une erreur 405 (la page montre
+  toujours les 72 dernières heures), ne s'affichent plus. Le bloc y est titré « Période affichée ».
+- Éditeur d'affichage : ce bloc s'appelle « Période et état du système » pour toutes les familles.
+- Tests : `PeriodBlockTitleTest`.
+
 ## [6.76.0] - 2026-12-26
 
 ### Améliorations — Administration, lot 4 de l'audit UI/UX (`docs/AUDIT_UI_UX_2026-12.md`)

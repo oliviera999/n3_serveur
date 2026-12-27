@@ -140,8 +140,8 @@ final class RpiCatalog extends PageCatalog
             [
                 'id' => 'filtrage',
                 'type' => self::BLOCK_FILTER_HEALTH,
-                'title' => 'Filtrage et état du système',
-                'icon' => 'fa-filter',
+                'title' => 'Période et état du système',
+                'icon' => 'fa-calendar-days',
             ],
         ];
     }
