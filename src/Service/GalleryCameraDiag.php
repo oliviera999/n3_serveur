@@ -68,7 +68,7 @@ final class GalleryCameraDiag
     /**
      * Libellés pour la page de contrôle et le connecteur MCP.
      *
-     * @return list<array{key: string, label: string, value: string, warn: bool}>
+     * @return list<array{label: string, value: string, warn: bool}>
      */
     public static function describe(string $encoded): array
     {
@@ -76,7 +76,6 @@ final class GalleryCameraDiag
         $rows = [];
         if (isset($raw['sd'])) {
             $rows[] = [
-                'key' => 'sd',
                 'label' => 'Carte SD',
                 'value' => [
                     '2' => "présente mais n'enregistre pas (pleine, protégée ou défectueuse)",
@@ -88,24 +87,22 @@ final class GalleryCameraDiag
         }
         if (isset($raw['lost'])) {
             $rows[] = [
-                'key' => 'lost',
                 'label' => 'Photos non livrées depuis la mise sous tension',
                 'value' => $raw['lost'],
                 'warn' => (int) $raw['lost'] > 0,
             ];
         }
         if (isset($raw['fail'])) {
-            $rows[] = ['key' => 'fail', 'label' => 'Échecs caméra consécutifs', 'value' => $raw['fail'], 'warn' => (int) $raw['fail'] > 0];
+            $rows[] = ['label' => 'Échecs caméra consécutifs', 'value' => $raw['fail'], 'warn' => (int) $raw['fail'] > 0];
         }
         if (isset($raw['rssi'])) {
-            $rows[] = ['key' => 'rssi', 'label' => 'Signal WiFi', 'value' => $raw['rssi'] . ' dBm', 'warn' => (int) $raw['rssi'] < -80];
+            $rows[] = ['label' => 'Signal WiFi', 'value' => $raw['rssi'] . ' dBm', 'warn' => (int) $raw['rssi'] < -80];
         }
         if (isset($raw['ae'])) {
-            $rows[] = ['key' => 'ae', 'label' => 'Exposition appliquée', 'value' => $raw['ae'], 'warn' => false];
+            $rows[] = ['label' => 'Exposition appliquée', 'value' => $raw['ae'], 'warn' => false];
         }
         if (isset($raw['wb'])) {
             $rows[] = [
-                'key' => 'wb',
                 'label' => 'Balance des blancs appliquée',
                 'value' => GalleryCameraSettings::WB_LABELS[(int) $raw['wb']] ?? $raw['wb'],
                 'warn' => false,
@@ -113,7 +110,6 @@ final class GalleryCameraDiag
         }
         if (isset($raw['rst'])) {
             $rows[] = [
-                'key' => 'rst',
                 'label' => 'Dernier démarrage',
                 'value' => $raw['rst'] === 'deepsleep' ? 'réveil normal' : $raw['rst'],
                 'warn' => in_array($raw['rst'], ['panic', 'brownout', 'int_wdt', 'task_wdt', 'wdt'], true),
