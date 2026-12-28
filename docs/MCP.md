@@ -97,8 +97,10 @@ et renvoient `env` + `is_production`. Sorties en JSON compact (`content` texte +
 | `iot_outputs_state` | Consignes GPIO enregistrées (libellés, dernier changement, source), **sans** les GPIO e-mail. |
 | `iot_alerts` | Alertes en cours, journal des notifications (sans destinataire), erreurs serveur regroupées. |
 | `iot_contract_check` | Alignement contrats firmware ↔ serveur (`Service/Contract`) + versions firmware vues vs publiées en OTA. |
-| `iot_gallery_list` | Photos d'une galerie, paginées, filtrables par date. |
+| `iot_gallery_list` | Photos d'une galerie, paginées, filtrables par date ; `trash: true` (administrateurs) liste la corbeille. |
 | `iot_gallery_latest` | Renvoie une photo en **image** JPEG ≤ 800 px, < 1 Mo (GD), éventuellement avec la précédente. |
+| `iot_gallery_quality` | Mesure 1 à 40 photos par période (défaut 24) : luminosité, blanc, noir, rapports rouge/vert et bleu/vert des zones sombres, `green_cast`, par photo et par heure ; comparaison facultative (`compare_from` / `compare_to`) sur les heures communes. Mesure l'original (`source: normalized` s'il a été purgé). Liste les interventions du journal. 20 s au plus, sinon `partial: true`. |
+| `iot_gallery_sheet` | Planche de 2 à 12 photos (noms, ou période échantillonnée) en une seule image JPEG ≤ 1200 px et ≤ 900 ko, numéro, date et heure sur chaque vignette. |
 | `iot_plan_output_change` | Pilotage étape 1 (désactivé par défaut) — voir `MCP_PILOTAGE.md`. |
 | `iot_apply_plan` | Pilotage étape 2 (désactivé par défaut). |
 | `iot_set_output` | **Productivité / admin** — consigne directe si `MCP_CONTROL_REQUIRE_PLAN=false`. § 12 |
@@ -113,6 +115,8 @@ et renvoient `env` + `is_production`. Sorties en JSON compact (`content` texte +
 | `iot_recall` | **Mémoire** : notes du site et notes privées (recherche sujet / texte / étiquettes, « à revérifier »). À appeler en début de tâche. § 8 |
 | `iot_remember` | **Mémoire** : crée ou met à jour (même sujet) une note, rafraîchit `verified_at`. Refuse les secrets. § 8 |
 | `iot_forget` | **Mémoire** : supprime une note (auteur ou administrateur). § 8 |
+| `iot_journal` | **Journal des interventions** : entretien, réglages, matériel, pannes, observations. Filtres période (défaut 30 j, max 731 j), `family`, `kind`, `limit` (défaut 50, max 200). Lecture, tout compte |
+| `iot_journal_write` | **Journal des interventions** : `add` (`family`, `kind`, `text`, `occurred_at` facultatif, jusqu'à 5 ans en arrière) ou `remove` (`id` ; masque sans effacer ; auteur ou administrateur). Refuse secrets et adresses e-mail ; 100 ajouts par compte et par jour. Scope `iot.read`, sans drapeau |
 | `iot_health_report` | **Santé** : rapport complet construit à la demande, statut vert / orange / rouge + raisons. § 9 |
 | `iot_health_history` | **Santé** : N derniers rapports stockés par le CRON + évolution du statut. § 9 |
 | `iot_contact_timeline` | **Perte de contact** : frise fusionnée (POST acceptés / rejetés avec motif et décalage d'horloge, heartbeats enrichis, OTA serveur et firmware, publications, photos de la caméra du site, e-mails, erreurs), dernier contact, prochain réveil attendu (réveils manqués), **classification probabiliste de la cause** (OTA, crash, Wi-Fi, horloge/signature, alimentation, serveur) avec preuves pour / contre, et ce qui reste invérifiable. § 13 |
@@ -120,6 +124,14 @@ et renvoient `env` + `is_production`. Sorties en JSON compact (`content` texte +
 | `iot_list_files` | **Admin** — racines autorisées, contenu d'un dossier (lecture seule). § 10 |
 | `iot_read_file` | **Admin** — lecture par `offset`/`limit` ou `tail`, secrets masqués, `.env` réduit aux noms. § 10 |
 | `iot_grep_files` | **Admin** — recherche littérale ou regex bornée, résultats plafonnés. § 10 |
+| `iot_ota_status` | **Mises à jour** : par module et par caméra, version publiée / installée, dernier contact, verdict (`a_jour`, `en_retard`, `inactif_version_ancienne` = sans contact depuis plus de 7 jours, `plus_recente_que_publiee`, `inconnu`) ; canaux et cartes couvertes, pauses, canari, derniers téléchargements (30 j), `policy_effective` et son explication. |
+| `iot_ota_channel` | **Admin** : `pause` (immédiate, sans code) ou `resume` (code `ota`) d'un canal de mise à jour. `cam` = les trois caméras, `root` = toutes les cartes ffp5cs. Refusé si `policy_effective` est faux, sauf `dry_run` (`MCP_SITE_ADMIN_ENABLED`, scope `iot.control`). |
+| `iot_site_config` | **Admin**, lecture seule — réglages du site (valeur, origine base / `.env` / défaut, bornes, droit de modification), alertes par famille et caméra, appareils déclarés, pages du menu, photos en corbeille. `section` limite la réponse. Aucune adresse ni secret. |
+| `iot_site_setting` | **Admin** (`MCP_SITE_ADMIN_ENABLED`) — `set` / `reset` d'un réglage de la liste blanche `Support\SiteSettingPolicy`. Code `alert_settings` pour ceux qui peuvent faire taire une alerte ; les autres sont refusés avec la raison. |
+| `iot_notification_policy` | **Admin** (`MCP_SITE_ADMIN_ENABLED`) — mode et catégories d'alertes d'une famille (`ffp3`, `n3pp`, `msp1`, `cam-ffp3`, `cam-n3pp`, `cam-msp1`). Code `alert_settings` seulement si le changement réduit les alertes. |
+| `iot_device_registry` | **Admin** (`MCP_SITE_ADMIN_ENABLED`) — fiche d'un appareil existant : nom, notes, ordre, actif, réservé aux administrateurs. Rendre public un appareil réservé demande un code (`alert_settings`). § 14 |
+| `iot_nav_page` | **Admin** (`MCP_SITE_ADMIN_ENABLED`) — affiche ou masque une page existante du menu ; `home` et `admin-users` ne peuvent pas être masqués, l'adresse reste accessible. § 14 |
+| `iot_gallery_restore` | **Admin** (`MCP_SITE_ADMIN_ENABLED`) — sort de la corbeille 1 à 50 photos nommées, sans jamais écraser une photo existante. § 14 |
 
 Les niveaux d'eau FFP3 (`EauAquarium`, `EauReserve`, `EauPotager`) sont des **distances
 capteur → surface**, stockées en mm et exposées en **cm** : plus la valeur est grande,
@@ -182,8 +194,8 @@ d'identifiant stable à lier au jeton) : il faut un compte `n3_users`.
 
 - **Environnement** : énumération validée, restreinte à `MCP_ALLOWED_ENVS` ; bascule par
   `TableConfig::setEnvironment()` et remise à zéro **garantie** dans un `finally`.
-- **Lecture seule** : `iot_remember` et `iot_forget` sont les seuls outils non-pilotage qui écrivent,
-  et uniquement dans `mcp_memory` (déclarés `isReadOnly(): false`). Chaque autre outil de lecture s'exécute dans une transaction
+- **Lecture seule** : hors pilotage et administration du site (§ 14, scope `iot.control`), seuls écrivent `iot_remember` /
+  `iot_forget` (dans `mcp_memory`) et `iot_journal_write` (dans `site_journal`), déclarés `isReadOnly(): false`. Chaque autre outil de lecture s'exécute dans une transaction
   `SET SESSION TRANSACTION READ ONLY` toujours **annulée** (MariaDB refuse toute écriture,
   testé). Avec `DB_MCP_USER` / `DB_MCP_PASS`, les lectures passent en plus par un
   utilisateur SQL n'ayant que `SELECT`.
@@ -240,6 +252,8 @@ canal). Les jetons MCP, eux, ne valent que pour `/mcp`.
 | `MCP_SQL_MAX_AFFECTED_ROWS` | `100` | Plafond DML |
 | `MCP_SQL_MAX_STATEMENT_SECONDS` | `10` | Timeout instruction |
 | `MCP_SQL_MAX_ROWS` | `200` | Plafond lignes SELECT |
+| `MCP_CAMERA_CONTROL_ENABLED` | `false` | Réglages des caméras (`iot_camera_settings`) ; scope `iot.control`, § 14 |
+| `MCP_SITE_ADMIN_ENABLED` | `false` | Administration du site : réglages, alertes, appareils, menu, corbeille, pause OTA ; scope `iot.control`, § 14 |
 | `MCP_PRIVACY_BYPASS` | `false` | Admin voit noms / e-mails (jamais les secrets) |
 | `MCP_CONFIRM_SKIP` | — | Catégories dispensées de code (CSV) ou `all` |
 | `MCP_CONFIRM_UNLOCK_MINUTES` | `0` | Fenêtre après `iot_confirm_unlock` (0 = off) |
@@ -653,7 +667,7 @@ par défaut dans le code : un `.env` oublié ne dérive pas. Détail du pilotage
 ### Confirmation par code (hors Claude)
 
 Quand une opération l'exige (`bio_override`, `pump_maintenance`, `reset`, `ota`, `photo_delete`,
-`sql_ddl`, `sql_unbounded_write`, `sql_prod_outputs`, `sql_account_admin`, `sql_migration`, `unlock`), l'outil
+`sql_ddl`, `sql_unbounded_write`, `sql_prod_outputs`, `sql_account_admin`, `sql_migration`, `alert_settings`, `unlock`), l'outil
 **n'exécute rien** : il envoie un code à 6 chiffres via `NotificationService` (e-mail du compte
 `n3_users`, à défaut `NOTIF_EMAIL_RECIPIENT`) et renvoie `confirmation_id` + résumé. On rappelle
 l'outil avec les **mêmes** arguments, `confirmation_id` et `confirmation_code`. Code à usage
@@ -764,7 +778,8 @@ Réponse : `last_contact`, `last_authenticated_contact`, `expected_wake` (modèl
 période retenue = max(FreqWakeUp × facteur nuit, période observée des rafales), `missed_wakes`,
 `first_missed_at`, `next_expected_at`), `classification` (`verdict`, `causes[]` triées par probabilité
 avec `for` / `against`, `unverifiable[]`), `active_alerts`, `timeline[]` (≤ 600 entrées, POST regroupés
-en rafales), `counts`, `notes`. Les classes `Mcp\Timeline\ContactLossClassifier` (pure, testée) et
+en rafales), `counts`, `notes`, `interventions[]` (entrées du journal pour le module, sa caméra et le site ; 100 au plus,
+sans effet sur la cause calculée). Les classes `Mcp\Timeline\ContactLossClassifier` (pure, testée) et
 `Mcp\Timeline\ContactTimelineBuilder` portent la logique ; `iot_overview` et `iot_health_report`
 en exposent le résumé `contact_loss` pour chaque module hors ligne.
 
@@ -786,3 +801,28 @@ Toute réponse des routes firmware (`/post-data*`, `/heartbeat*`, `/ota-report*`
 rejetée, porte `Date` (RFC 7231) et `X-Server-Ts` (epoch) ; `/ota-report` renvoie aussi `server_ts`
 dans son JSON. Le firmware ≥ 15.34 s'en sert pour se recaler quand NTP échoue, **avant** de re-signer.
 
+---
+
+## 14. Caméras et administration du site (6.77.0)
+
+Outils **admin** au scope `iot.control`, indépendants du pilotage des pompes : ils ne dépendent pas de
+`MCP_CONTROL_ENABLED` et n'ouvrent aucune commande de pompe, de chauffage ou de nourrissage.
+
+| Drapeau `.env` | Outils ouverts |
+|---|---|
+| `MCP_CAMERA_CONTROL_ENABLED=true` | `iot_camera_settings` |
+| `MCP_SITE_ADMIN_ENABLED=true` | `iot_site_setting`, `iot_notification_policy`, `iot_device_registry`, `iot_nav_page`, `iot_gallery_restore`, `iot_ota_channel` |
+
+**Activer** : ajouter la ligne au `.env` du serveur, puis **déconnecter et reconnecter** le connecteur dans Claude (un jeton
+déjà émis n'a que `iot.read`), et ouvrir une nouvelle conversation. **Couper** : remettre `false`, effet immédiat.
+
+Règles communes (`Mcp\Tools\AdminWriteTool`) : `reason` obligatoire, `dry_run` montre avant / après sans rien écrire ; chaque
+changement est tracé dans l'audit et au journal des interventions (`site_journal`, lisible avec `iot_journal`).
+Tout ce qui réduit une alerte ou rend public un appareil réservé demande un code (`alert_settings`) ; la reprise d'un canal OTA aussi (`ota`).
+
+- **Réglages du site** : tout réglage ajouté à `OperationalSettingsCatalog` doit être classé dans `Mcp\Support\SiteSettingPolicy`
+  (`SiteSettingPolicyTest` échoue sinon). Non classé = refusé, valeur masquée.
+- **Pause OTA** : elle n'agit que si les fichiers `ota/` passent par `OtaFileController`. `policy_effective` (`iot_ota_status`) le
+  vérifie sur les 30 derniers jours ; tant qu'il est faux, `iot_ota_channel` refuse de mettre en pause. La reprise reste toujours possible.
+- **Journal des interventions** : table `site_journal` (`migrations/2026_12_site_journal.sql`, additive, appliquée par le CRON). Lisible
+  par tout compte : ni secret, ni adresse e-mail, ni détail d'un appareil réservé.

@@ -298,7 +298,7 @@ deux PR ouvertes en parallèle qui bumpent chacune → **conflit de merge garant
   (`/oauth/*`, `/.well-known/oauth-*`), inactifs tant que `MCP_ENABLED=false`. Doc : `docs/MCP.md`, `docs/MCP_PILOTAGE.md`
 - Code : `src/Mcp/`, `src/OAuth/`, `src/Controller/McpController.php`, `src/Controller/OAuth/`, `config/routes_mcp.php`
 - ❌ Un outil de lecture n'écrit JAMAIS (exécution sous `ReadOnlyTransaction` : `READ ONLY` + rollback) ;
-  hors pilotage, seuls `iot_remember` / `iot_forget` écrivent (table `mcp_memory`, `isReadOnly(): false`)
+  au scope `iot.read`, seuls `iot_remember` / `iot_forget` (table `mcp_memory`) et `iot_journal_write` (`site_journal`) écrivent (`isReadOnly(): false`)
 - ❌ Aucun secret en mémoire (`SecretScanner` refuse) ni en clair via `iot_read_file` / `iot_grep_files`
   (`.env` → noms seuls, secrets de journaux masqués, `realpath` dans une racine `MCP_FILE_ROOTS`, rôle admin).
   Exploitation (mémoire, rapport de santé, fichiers) : `docs/MCP.md` §§ 8-11 ; mode productivité admin : § 12
@@ -313,6 +313,9 @@ deux PR ouvertes en parallèle qui bumpent chacune → **conflit de merge garant
   vise `ffp3Outputs` = prod → refusé ; prod seulement avec `MCP_CONTROL_ALLOW_PRODUCTION=true`), liste blanche `ControlPolicy` ;
   mode productivité admin (`iot_set_output`, SQL, reset/OTA/photos) derrière drapeaux `.env` protecteurs + confirmation par code ;
   OTA / reset / e-mails / photos exclus du plan→apply classique ; arrêt pompe aquarium interdit hors rétablissement borné / maintenance confirmée
+- ✅ Caméras et administration du site (`docs/MCP.md` § 14) : outil d'écriture = `Tools\AdminWriteTool` (drapeau
+  `MCP_CAMERA_CONTROL_ENABLED` ou `MCP_SITE_ADMIN_ENABLED`, `reason`, `dry_run`, audit + journal) ; tout réglage ajouté à
+  `OperationalSettingsCatalog` est classé dans `Mcp\Support\SiteSettingPolicy`
 - Jetons MCP ≠ session web : la session et `ADMIN_TOKEN` ne donnent aucun accès à `/mcp`
 
 ### 💡 Inspiration - bonnes pratiques externes (encouragé, avec citation)
