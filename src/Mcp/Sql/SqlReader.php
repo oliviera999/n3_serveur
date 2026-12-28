@@ -6,6 +6,7 @@ namespace App\Mcp\Sql;
 
 use App\Mcp\Support\SecretScanner;
 use App\Mcp\ToolException;
+use App\Util\MissingTable;
 use PDO;
 
 /**
@@ -24,9 +25,30 @@ final class SqlReader
     }
 
     /**
+     * Une erreur SQL devient une réponse `sql_failed` lisible ({@see SqlErrorMessage}) ; « table absente »
+     * remonte telle quelle, McpServer en fait la réponse `table_missing`.
+     *
      * @return array{columns: list<string>, rows: list<array<string, mixed>>, truncated: bool}
      */
     public function select(string $sql, int $maxRows, bool $keepEmails): array
+    {
+        try {
+            return $this->read($sql, $maxRows, $keepEmails);
+        } catch (\PDOException $e) {
+            if (MissingTable::is($e)) {
+                throw $e;
+            }
+            throw new ToolException(
+                SqlErrorMessage::describe($e, (string) $this->readPdo->getAttribute(PDO::ATTR_DRIVER_NAME)),
+                'sql_failed'
+            );
+        }
+    }
+
+    /**
+     * @return array{columns: list<string>, rows: list<array<string, mixed>>, truncated: bool}
+     */
+    private function read(string $sql, int $maxRows, bool $keepEmails): array
     {
         $stmt = $this->readPdo->query(self::withTimeout($this->readPdo, $sql, true, $this->maxStatementSeconds));
         if ($stmt === false) {

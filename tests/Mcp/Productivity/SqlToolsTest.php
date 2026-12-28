@@ -200,6 +200,25 @@ final class SqlToolsTest extends TestCase
         self::assertTrue($this->call($off, 'iot_sql_select', ['sql' => 'SELECT 1'])['isError'] ?? true, 'désactivable');
     }
 
+    public function testSqlSelectExplainsSqlErrors(): void
+    {
+        $server = $this->server();
+        $r = $this->call($server, 'iot_sql_select', ['sql' => 'SELECT colonne_fausse FROM ffp3Data']);
+        self::assertTrue($r['isError']);
+        self::assertSame('sql_failed', self::data($r)['code']);
+        self::assertStringContainsString('colonne_fausse', self::data($r)['error']);
+
+        $r = $this->call($server, 'iot_sql_select', ['sql' => 'SELECT id FROM ffp3Data WHERE id = = 1']);
+        self::assertSame('sql_failed', self::data($r)['code']);
+        self::assertStringContainsString('syntax error', self::data($r)['error']);
+        self::assertStringNotContainsString('.php', (string) json_encode($r), 'ni chemin ni trace');
+
+        $r = $this->call($server, 'iot_sql_select', ['sql' => 'SELECT * FROM table_absente']);
+        self::assertSame('table_missing', self::data($r)['code'], 'réponse existante conservée');
+        self::assertFalse($this->pdo->inTransaction(), 'transaction de lecture refermée');
+        self::assertFalse($this->call($server, 'iot_sql_select', ['sql' => 'SELECT 1'])['isError'], 'la connexion reste utilisable');
+    }
+
     // ── iot_migrate ────────────────────────────────────────────────────
 
     public function testMigrateEnabledByDefaultAndDisableable(): void

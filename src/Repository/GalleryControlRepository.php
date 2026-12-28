@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Service\GalleryCameraSettings;
 use InvalidArgumentException;
 
 /**
@@ -243,6 +244,85 @@ class GalleryControlRepository extends AbstractRepository
     public static function isBoundedParam(string $paramName): bool
     {
         return isset(self::BOUNDED_PARAMS[$paramName]);
+    }
+
+    /**
+     * @return array{0: int, 1: int} minimum et maximum d'un réglage borné
+     */
+    public static function boundedRange(string $paramName): array
+    {
+        return self::BOUNDED_PARAMS[$paramName] ?? throw new InvalidArgumentException('Réglage non borné : ' . $paramName);
+    }
+
+    /**
+     * Version, diagnostic et réglages d'une caméra en UNE lecture. Les GPIO 102 et 103 (adresse e-mail,
+     * notification) ne sont jamais demandés à la base.
+     *
+     * @return array{
+     *     version: string|null, diag: string, diag_at: string|null,
+     *     settings: array<string, array{value: string, changed_at: string|null}>
+     * }
+     */
+    public function getCameraSnapshot(string $slug): array
+    {
+        $module = $this->getModule($slug);
+        $gpios = [100, self::DIAG_GPIO];
+        foreach (GalleryCameraSettings::NAMES as $name) {
+            $gpios[] = self::PARAM_GPIO_MAP[$name];
+        }
+        $rows = $this->fetchAll(
+            "SELECT gpio, state, requestTime FROM `{$module['table']}` WHERE board = :board AND gpio IN (" . implode(', ', $gpios) . ') ORDER BY id ASC',
+            [':board' => $module['board']]
+        );
+        $byGpio = [];
+        foreach ($rows as $row) {
+            $byGpio[(int) $row['gpio']] = [
+                'value' => trim((string) ($row['state'] ?? '')),
+                'changed_at' => isset($row['requestTime']) ? (string) $row['requestTime'] : null,
+            ];
+        }
+
+        $settings = [];
+        foreach (GalleryCameraSettings::NAMES as $name) {
+            $row = $byGpio[self::PARAM_GPIO_MAP[$name]] ?? ['value' => '', 'changed_at' => null];
+            $settings[$name] = $row['value'] === '' ? ['value' => self::PARAM_DEFAULTS[$name], 'changed_at' => $row['changed_at']] : $row;
+        }
+        $version = $byGpio[100]['value'] ?? '';
+
+        return [
+            'version' => $version === '' ? null : $version,
+            'diag' => $byGpio[self::DIAG_GPIO]['value'] ?? '',
+            'diag_at' => $byGpio[self::DIAG_GPIO]['changed_at'] ?? null,
+            'settings' => $settings,
+        ];
+    }
+
+    /**
+     * Écrit les réglages d'une ou plusieurs caméras en une transaction (tout ou rien). La ligne d'un
+     * GPIO absent est créée, y compris celle de `sleepTime`. Valeurs déjà validées par l'appelant
+     * ({@see GalleryCameraSettings::validate()}).
+     *
+     * @param array<string, array<string, string>> $changes slug => [réglage => valeur]
+     */
+    public function saveCameraSettings(array $changes): void
+    {
+        foreach ($changes as $slug => $settings) {
+            $this->getModule($slug);
+            foreach (array_keys($settings) as $name) {
+                if (!GalleryCameraSettings::isSetting($name)) {
+                    throw new InvalidArgumentException('Réglage de caméra inconnu : ' . $name);
+                }
+            }
+        }
+        $this->executeInTransaction(function () use ($changes): void {
+            foreach ($changes as $slug => $settings) {
+                foreach ($settings as $name => $value) {
+                    $gpio = self::PARAM_GPIO_MAP[$name];
+                    $this->ensureRow($slug, $gpio, $name);
+                    $this->updateByGpio($slug, $gpio, $value);
+                }
+            }
+        });
     }
 
     public function updateCameraDiag(string $slug, string $encoded): void

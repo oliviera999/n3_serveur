@@ -84,7 +84,7 @@ final class GalleryCameraStatus
      * (Casablanca), donc le contact était ignoré et une caméra qui interroge le serveur sans
      * envoyer de photo passait « HORS LIGNE » au lieu de « CONNECTÉE, SANS PHOTO ».
      */
-    private static function parseContact(?string $lastContact): ?int
+    public static function parseContact(?string $lastContact): ?int
     {
         $value = trim((string) $lastContact);
         if ($value === '') {
