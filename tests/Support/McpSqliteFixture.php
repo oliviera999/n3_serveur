@@ -217,6 +217,9 @@ final class McpSqliteFixture
                 . ' created_by INTEGER NOT NULL, reason TEXT, status TEXT NOT NULL DEFAULT \'pending\','
                 . ' done_at TEXT, error_message TEXT, created_at TEXT)',
         ];
+        // Équivalent SQLite de migrations/2026_12_site_journal.sql.
+        $sql[] = 'CREATE TABLE site_journal (id INTEGER PRIMARY KEY AUTOINCREMENT, occurred_at TEXT NOT NULL, family TEXT NOT NULL,'
+            . ' kind TEXT NOT NULL, text TEXT NOT NULL, author TEXT NOT NULL, author_id INTEGER, created_at TEXT NOT NULL, deleted_at TEXT)';
         $sql[] = EnergieSqliteSchema::createTableSql('energieData');
 
         return $sql;

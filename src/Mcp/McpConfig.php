@@ -27,6 +27,8 @@ use App\Config\Env;
  *  - MCP_CONTROL_HEATING_MIN/MAX : plage consigne chauffage (°C, défaut 18–28, bornée 10–35)
  *  - MCP_CONTROL_PUMP_STOP_MAX_MINUTES : durée max d'arrêt pompe avec rétablissement auto (0 = interdit)
  *  - MCP_DEVICE_ACTIONS_ENABLED  : reset distant, OTA, suppression photos (défaut false)
+ *  - MCP_CAMERA_CONTROL_ENABLED : iot_camera_settings, réglages des caméras (admin, défaut false)
+ *  - MCP_SITE_ADMIN_ENABLED      : pause OTA, réglages du site, notifications, menu, appareils, corbeille (admin, défaut false)
  *  - MCP_SQL_ENABLED / MCP_SQL_DDL_ENABLED : SQL libre admin (défaut false)
  *  - MCP_SQL_SELECT_ENABLED : iot_sql_select, lecture SQL seule admin (défaut true)
  *  - MCP_MIGRATIONS_ENABLED : iot_migrate, migrations additives du dépôt + code (défaut true)
@@ -123,6 +125,7 @@ final class McpConfig
             'MCP_AUTH_CODE_TTL', 'MCP_ALLOWED_ENVS', 'MCP_CONTROL_ENABLED', 'MCP_CONTROL_ALLOWED_TARGETS', 'MCP_CONTROL_ALLOW_PRODUCTION',
             'MCP_CONTROL_REQUIRE_PLAN', 'MCP_CONTROL_BIO_SAFEGUARDS', 'MCP_CONTROL_HEATING_MIN', 'MCP_CONTROL_HEATING_MAX',
             'MCP_CONTROL_PUMP_STOP_MAX_MINUTES', 'MCP_DEVICE_ACTIONS_ENABLED',
+            'MCP_CAMERA_CONTROL_ENABLED', 'MCP_SITE_ADMIN_ENABLED',
             'MCP_SQL_ENABLED', 'MCP_SQL_DDL_ENABLED', 'MCP_SQL_MAX_AFFECTED_ROWS', 'MCP_SQL_MAX_STATEMENT_SECONDS', 'MCP_SQL_MAX_ROWS',
             'MCP_SQL_SELECT_ENABLED', 'MCP_MIGRATIONS_ENABLED',
             'MCP_PRIVACY_BYPASS', 'MCP_CONFIRM_SKIP', 'MCP_CONFIRM_UNLOCK_MINUTES',
@@ -298,6 +301,18 @@ final class McpConfig
         return $this->bool('MCP_DEVICE_ACTIONS_ENABLED', false);
     }
 
+    /** iot_camera_settings : réglages d'image et d'horaires des caméras. Indépendant du pilotage des modules. */
+    public function isCameraControlEnabled(): bool
+    {
+        return $this->bool('MCP_CAMERA_CONTROL_ENABLED', false);
+    }
+
+    /** Administration du site (canaux OTA, réglages, notifications, menu, appareils, corbeille). Indépendant du pilotage des modules. */
+    public function isSiteAdminEnabled(): bool
+    {
+        return $this->bool('MCP_SITE_ADMIN_ENABLED', false);
+    }
+
     public function isSqlEnabled(): bool
     {
         return $this->bool('MCP_SQL_ENABLED', false);
@@ -361,12 +376,12 @@ final class McpConfig
     }
 
     /**
-     * Scope `iot.control` annoncé / accordable si pilotage, SQL ou actions d'appareil sont actifs.
+     * Scope `iot.control` annoncé / accordable si au moins un outil d'écriture qui l'exige est actif.
      */
     public function isControlScopeOffered(): bool
     {
         return $this->isControlEnabled() || $this->isSqlEnabled() || $this->isDeviceActionsEnabled()
-            || $this->isMigrationsEnabled();
+            || $this->isMigrationsEnabled() || $this->isCameraControlEnabled() || $this->isSiteAdminEnabled();
     }
 
     /**
