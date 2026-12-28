@@ -20,7 +20,7 @@ use App\Service\OtaChannelPolicy;
  * `iot_ota_channel` — met en pause ou rouvre un canal de mise à jour (réglage OTA_PAUSED_CHANNELS).
  *
  * La pause se fait sans code (il faut pouvoir agir vite) ; la reprise en exige un, car les cartes
- * installeront alors la version publiée. Refus tant que rien ne prouve que la pause est appliquée.
+ * installeront alors la version publiée. Pause refusée tant que rien ne prouve qu'elle serait appliquée.
  */
 final class OtaChannelTool extends AdminWriteTool
 {
@@ -55,7 +55,7 @@ final class OtaChannelTool extends AdminWriteTool
         return 'ADMIN : suspend (pause) ou reprend (resume) les mises à jour à distance d\'un canal. En pause, les cartes gardent leur '
             . 'version et continuent de fonctionner ; elles réessaient plus tard. ATTENTION : « cam » concerne les TROIS caméras, « root » '
             . 'TOUTES les cartes ffp5cs de l\'aquaponie. pause : immédiate, sans code ; resume : code reçu par e-mail, car les cartes '
-            . 'installeront la version publiée. Refusé si « policy_effective » est faux dans iot_ota_status (la pause n\'arrêterait rien) ; '
+            . 'installeront la version publiée. La pause est refusée si « policy_effective » est faux dans iot_ota_status (elle n\'arrêterait rien) ; '
             . 'dry_run reste possible. Ne revient pas à une version précédente. Canaux connus : '
             . implode(', ', array_keys($this->fleet->channels())) . '.';
     }
@@ -110,10 +110,11 @@ final class OtaChannelTool extends AdminWriteTool
         };
 
         if (($arguments['dry_run'] ?? false) === true) {
-            return $this->preview($before, $after, $effective, $extra + ($effect['policy_effective']
+            return $this->preview($before, $after, $effective, $extra + ($effect['policy_effective'] || !$pause
                 ? [] : ['warning' => 'Serait refusé aujourd\'hui. ' . $effect['explanation']]));
         }
-        if (!$effect['policy_effective']) {
+        // Seule la pause exige la preuve : une reprise doit rester possible après 30 jours de pause totale.
+        if ($pause && !$effect['policy_effective']) {
             throw new ToolException('Refusé, rien n\'a été changé. ' . $effect['explanation'], 'policy_not_effective');
         }
         if ($unchanged) {

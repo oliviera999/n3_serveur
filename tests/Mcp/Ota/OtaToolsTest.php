@@ -326,11 +326,21 @@ final class OtaToolsTest extends TestCase
         }
     }
 
+    /** Tout en pause depuis plus de 30 jours : plus aucune preuve, mais la reprise doit rester possible. */
+    public function testResumeNeverNeedsTheProof(): void
+    {
+        $this->store('cam');
+
+        self::assertArrayNotHasKey('warning', $this->call('iot_ota_channel', self::resume('cam') + ['dry_run' => true]));
+        self::assertTrue($this->call('iot_ota_channel', self::resume('cam'))['confirmation_required']);
+        self::assertNothingWritten($this, 'cam');
+    }
+
     public function testRefusedWhileThePauseWouldStopNothing(): void
     {
         $this->request('n3pp-universal/metadata.json', 404, self::ago(60));
         $this->store('cam');
-        foreach ([self::pause('n3pp'), self::pause('cam'), self::resume('cam')] as $arguments) {
+        foreach ([self::pause('n3pp'), self::pause('cam')] as $arguments) {
             $error = $this->error('iot_ota_channel', $arguments);
             self::assertSame('policy_not_effective', $error['code']);
         }
