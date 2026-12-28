@@ -141,6 +141,66 @@ class OtaEventRepository extends AbstractRepository
         ];
     }
 
+    /**
+     * Réponses OTA journalisées depuis `$since`, par statut HTTP (table absente : aucune).
+     *
+     * @return array<int, array{count: int, last_at: string}>
+     */
+    public function statusSummary(string $since): array
+    {
+        try {
+            $rows = $this->fetchAll(
+                'SELECT http_status, COUNT(*) AS n, MAX(occurred_at) AS last_at FROM `' . self::TABLE . '`'
+                . ' WHERE occurred_at >= :since GROUP BY http_status',
+                [':since' => $since]
+            );
+        } catch (\PDOException $e) {
+            if (DeviceContactRepository::isMissingTable($e)) {
+                return [];
+            }
+            throw $e;
+        }
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row['http_status']] = ['count' => (int) $row['n'], 'last_at' => (string) $row['last_at']];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Binaires réellement servis (200 / 206) depuis `$since`, une ligne par fichier, le plus récent
+     * d'abord. Un téléchargement par morceaux fait plusieurs requêtes : seul `last_complete_at` prouve
+     * que la fin du fichier a été envoyée.
+     *
+     * @return list<array{path: string, last_at: string, last_complete_at: ?string, requests: int}>
+     */
+    public function servedBinaries(string $since, int $limit = 30): array
+    {
+        $limit = max(1, min(200, $limit));
+        try {
+            $rows = $this->fetchAll(
+                'SELECT path, MAX(occurred_at) AS last_at, MAX(CASE WHEN complete = 1 THEN occurred_at END) AS last_complete_at,'
+                . ' COUNT(*) AS n FROM `' . self::TABLE . '`'
+                . ' WHERE kind = \'bin\' AND http_status IN (200, 206) AND occurred_at >= :since'
+                . " GROUP BY path ORDER BY last_at DESC, path ASC LIMIT {$limit}",
+                [':since' => $since]
+            );
+        } catch (\PDOException $e) {
+            if (DeviceContactRepository::isMissingTable($e)) {
+                return [];
+            }
+            throw $e;
+        }
+
+        return array_map(static fn (array $r): array => [
+            'path' => (string) $r['path'],
+            'last_at' => (string) $r['last_at'],
+            'last_complete_at' => isset($r['last_complete_at']) ? (string) $r['last_complete_at'] : null,
+            'requests' => (int) $r['n'],
+        ], array_values($rows));
+    }
+
     public function ensureSchema(): void
     {
         if ($this->schemaEnsured) {

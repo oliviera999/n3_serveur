@@ -93,6 +93,34 @@ class DeviceEventRepository extends AbstractRepository
         }
     }
 
+    /**
+     * Dernier événement de mise à jour rapporté par le firmware (`/ota-report`), ou null.
+     *
+     * @return array{received_at: string, firmware_version: ?string, event: string, detail: ?string}|null
+     */
+    public function lastOtaReport(string $family, string $env): ?array
+    {
+        try {
+            $row = $this->fetchOne(
+                'SELECT received_at, firmware_version, event, detail FROM `' . self::TABLE . '`'
+                . ' WHERE family = :family AND env = :env AND source = :source ORDER BY received_at DESC, id DESC LIMIT 1',
+                [':family' => strtolower($family), ':env' => $env, ':source' => self::SOURCE_OTA_REPORT]
+            );
+        } catch (\PDOException $e) {
+            if (DeviceContactRepository::isMissingTable($e)) {
+                return null;
+            }
+            throw $e;
+        }
+
+        return $row === null ? null : [
+            'received_at' => (string) $row['received_at'],
+            'firmware_version' => isset($row['firmware_version']) ? (string) $row['firmware_version'] : null,
+            'event' => (string) $row['event'],
+            'detail' => isset($row['detail']) ? (string) $row['detail'] : null,
+        ];
+    }
+
     public function ensureSchema(): void
     {
         if ($this->schemaEnsured) {
