@@ -116,6 +116,29 @@ class NavPageRepository extends AbstractRepository
     }
 
     /**
+     * Page enregistrée (affichée ou non), ou null si cette clé n'existe pas.
+     *
+     * @return array{key: string, label: string, url: string, active: bool}|null
+     */
+    public function findPage(string $key): ?array
+    {
+        $rows = $this->selectWithSelfHeal('SELECT page_key, label, url, active FROM `' . self::TABLE . '`');
+        foreach ($rows as $row) {
+            // Comparaison exacte en PHP : la collation MySQL confondrait « Home » et « home ».
+            if ((string) $row['page_key'] === $key) {
+                return [
+                    'key' => $key,
+                    'label' => (string) $row['label'],
+                    'url' => (string) $row['url'],
+                    'active' => (int) $row['active'] === 1,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Active ou désactive une page (upsert). Le label et l'url ne sont mis à
      * jour que lors d'une activation (les données proviennent alors du switch).
      */
@@ -166,9 +189,10 @@ class NavPageRepository extends AbstractRepository
     }
 
     /**
-     * Crée la table si nécessaire et insère le seed de base une seule fois.
+     * Crée la table si nécessaire et insère le seed de base une seule fois. À appeler avant
+     * d'ouvrir une transaction qui écrira dans le menu (CREATE TABLE la validerait).
      */
-    private function ensureSchema(): void
+    public function ensureSchema(): void
     {
         if ($this->schemaEnsured) {
             return;
