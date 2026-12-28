@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Support;
 
 use App\Config\GalleryConfig;
+use App\Config\Paths;
 use App\Service\GalleryNormalizedStore;
 use App\Util\GalleryTimestamp;
 
@@ -21,11 +22,16 @@ final class GalleryReader
     public const MAX_IMAGE_BYTES = 900_000;
     private const FILENAME_PATTERN = '/^[a-zA-Z0-9_.-]+\.(jpg|jpeg)$/i';
 
+    /** Heure écrite par les caméras dans le nom des photos : heure marocaine fixe (firmware, NTP_TZ_STRING). */
+    private const CAMERA_TZ = '+01:00';
+
     private GalleryNormalizedStore $store;
+    private string $projectRoot;
 
     public function __construct(?string $projectRoot = null)
     {
         $this->store = new GalleryNormalizedStore($projectRoot);
+        $this->projectRoot = rtrim($projectRoot ?? Paths::getProjectRoot(), '/');
     }
 
     /**
@@ -56,32 +62,45 @@ final class GalleryReader
 
     /**
      * Dates de capture récentes d'une galerie, sans les photos elles-mêmes : UNE énumération du dossier,
-     * date lue dans le nom (le fichier n'est interrogé que si son nom n'en porte pas). Prévu pour des
+     * date lue dans le nom (le fichier n'est interrogé que si son nom n'en porte pas). Les photos reçues
+     * puis mises en corbeille (trop sombres, trop claires) comptent dans `since` : la caméra les a prises. Prévu pour des
      * galeries de plus de 20 000 photos.
      *
-     * @return array{last: int|null, since: list<int>} dernière photo, et dates ≥ $sinceTs par ordre croissant
+     * @return array{last: int|null, since: list<int>, trashed: int} dernière photo de la galerie, dates ≥ $sinceTs par
+     *     ordre croissant, et combien d'entre elles sont en corbeille
      */
     public function captureTimes(string $slug, int $sinceTs): array
     {
         if (!GalleryConfig::isValidSlug($slug)) {
             throw new \InvalidArgumentException('Galerie inconnue : ' . $slug);
         }
-        $dir = $this->store->galleryDir($slug);
-        $last = null;
-        $since = [];
+        $times = $this->captureTimesIn($this->store->galleryDir($slug));
+        $isRecent = static fn (int $ts): bool => $ts >= $sinceTs;
+        $trashed = array_filter($this->captureTimesIn($this->projectRoot . '/uploads/trash/' . $slug), $isRecent);
+        $since = [...array_filter($times, $isRecent), ...$trashed];
+        sort($since);
+
+        return ['last' => $times === [] ? null : max($times), 'since' => $since, 'trashed' => count($trashed)];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function captureTimesIn(string $dir): array
+    {
+        $times = [];
         foreach (is_dir($dir) ? (scandir($dir) ?: []) : [] as $name) {
             if (preg_match(self::FILENAME_PATTERN, $name) !== 1) {
                 continue;
             }
-            $ts = GalleryTimestamp::fromFile($dir . '/' . $name, $name)->getTimestamp();
-            $last = $last === null ? $ts : max($last, $ts);
-            if ($ts >= $sinceTs) {
-                $since[] = $ts;
-            }
+            $date = GalleryTimestamp::fromFile($dir . '/' . $name, $name);
+            // Nom à compteur = heure écrite par la caméra, en heure marocaine fixe ; sinon heure du serveur.
+            $times[] = preg_match('/^\d+_\d{4}-/', $name) === 1
+                ? (new \DateTimeImmutable($date->format('Y-m-d H:i:s'), new \DateTimeZone(self::CAMERA_TZ)))->getTimestamp()
+                : $date->getTimestamp();
         }
-        sort($since);
 
-        return ['last' => $last, 'since' => $since];
+        return $times;
     }
 
     /**

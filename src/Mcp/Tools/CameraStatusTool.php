@@ -34,7 +34,7 @@ final class CameraStatusTool extends AbstractTool
     {
         return 'État des caméras photo (ffp3 = aquaponie, n3pp = élevage, msp1 = potager) : en ligne ou non, dernier contact et '
             . 'dernière photo, version installée et version publiée, diagnostic envoyé par la caméra (carte SD, photos perdues, '
-            . 'échecs, WiFi, dernier démarrage), réglages demandés et réglages appliqués, photos des dernières 24 h, plus long '
+            . 'échecs, WiFi, dernier démarrage), réglages demandés et réglages appliqués, photos des dernières 24 h (corbeille comprise), plus long '
             . 'trou en journée, dernière synchronisation de la carte SD. « pending » = un réglage demandé n\'est pas encore '
             . 'appliqué : la caméra ne lit ses réglages qu\'à son réveil. Un réglage à « auto » signifie « défaut de la caméra ». '
             . 'Sans slug : les trois caméras. Les caméras n\'ont pas d\'environnement de test. Pour voir une photo : '

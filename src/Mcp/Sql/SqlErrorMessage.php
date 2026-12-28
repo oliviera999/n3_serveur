@@ -38,12 +38,17 @@ final class SqlErrorMessage
         3024 => 'Délai dépassé : réduire la période ou ajouter LIMIT.',
     ];
 
-    public static function describe(\PDOException $e, string $driver): string
+    /** @param string $database nom de la base, retiré du message : il contient souvent le compte d'hébergement */
+    public static function describe(\PDOException $e, string $driver, string $database = ''): string
     {
         $code = is_array($e->errorInfo) ? (int) ($e->errorInfo[1] ?? 0) : 0;
         $detail = is_array($e->errorInfo) && is_string($e->errorInfo[2] ?? null) ? $e->errorInfo[2] : $e->getMessage();
         // Une ligne ; le préfixe « SQLSTATE[…]: … » n'apprend rien de plus que le code.
         $detail = trim((string) preg_replace('/\s+/', ' ', mb_scrub($detail)));
+
+        if ($database !== '') {
+            $detail = str_replace(['`' . $database . '`.', $database . '.'], '', $detail);
+        }
 
         if ($driver === 'mysql') {
             $detail = match (true) {
@@ -68,10 +73,19 @@ final class SqlErrorMessage
         return 'Erreur SQL' . ($code > 0 ? ' ' . $code : '') . ' : ' . $detail . ($hint !== null ? ' — ' . $hint : '');
     }
 
-    /** Du premier au dernier guillemet : une valeur peut elle-même contenir des guillemets. */
+    /**
+     * Du premier au dernier guillemet : une valeur peut elle-même contenir des guillemets. La suite n'est
+     * gardée que si elle a la forme d'une fin de message ; sinon il a été coupé au milieu d'une valeur.
+     */
     private static function hideQuoted(string $text): string
     {
-        return (string) preg_replace('/([\'"]).*[\'"]/us', '[valeur masquée]', $text);
+        if (preg_match('/^([^\'"]*)[\'"].*[\'"]([^\'"]*)$/us', $text, $m) !== 1) {
+            return (string) preg_replace('/[\'"].*$/us', '[valeur masquée]', $text);
+        }
+        $isTail = preg_match('/^(?:$| at row \d| for (?:column|key|table) | not found| \()/u', $m[2]) === 1
+            && substr_count($text, "'") % 2 === 0;
+
+        return $m[1] . '[valeur masquée]' . ($isTail ? $m[2] : '');
     }
 
     /**

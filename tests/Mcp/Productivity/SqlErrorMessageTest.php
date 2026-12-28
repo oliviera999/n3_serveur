@@ -32,6 +32,15 @@ final class SqlErrorMessageTest extends TestCase
         self::assertSame('Erreur SQL 1 : no such column: nope', self::describe(1, 'no such column: nope', 'sqlite'));
     }
 
+    public function testDatabaseNameIsRemoved(): void
+    {
+        $e = new \PDOException('x');
+        $e->errorInfo = ['42S22', 1055, "'compte_iot.u.name' isn't in GROUP BY"];
+        self::assertStringNotContainsString('compte_iot', SqlErrorMessage::describe($e, 'mysql', 'compte_iot'));
+        $e->errorInfo = ['42000', 1142, 'SELECT command denied for table `compte_iot`.`n3_users`'];
+        self::assertStringContainsString('table `n3_users`', SqlErrorMessage::describe($e, 'mysql', 'compte_iot'));
+    }
+
     public function testSyntaxErrorKeepsThePositionWithoutTheLiterals(): void
     {
         $prefix = 'You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near ';
@@ -50,6 +59,8 @@ final class SqlErrorMessageTest extends TestCase
     {
         yield 'valeur lue par XPATH' => [1105, "XPATH syntax error: '~eleve.dupont@example.test'", ['dupont', '~']];
         yield 'valeur lue coupée' => [1105, "XPATH syntax error: '~O'Brien.secret@exa'", ['Brien', 'secret', '@exa']];
+        yield 'valeur coupée sans guillemet fermant' => [1105, "XPATH syntax error: '~MotDePasse12", ['MotDePasse12']];
+        yield 'expression coupée' => [1690, "BIGINT value is out of range in '(1 + <cache>('Jean Dupont, 12 rue X", ['Dupont', 'rue']];
         yield 'conversion' => [1292, "Truncated incorrect DOUBLE value: 'MotDePasse12'", ['MotDePasse12']];
         yield 'compte de la base' => [1142, "SELECT command denied to user 'n3_ro'@'10.1.2.3' for table `n3`.`secret`", ['n3_ro', '10.1.2.3']];
         yield 'doublon' => [1062, "Duplicate entry 'eleve.dupont@example.test-1' for key 'group_key'", ['dupont']];

@@ -58,7 +58,7 @@ final class NotificationPolicyReader
                 $policy->mode,
                 $active,
                 $stored !== null ? self::ORIGIN_OWN : self::ORIGIN_GLOBAL,
-                self::moduleMode($this->policies->getUiState($family)['mail_notif_firmware'])
+                self::moduleMode($family, $this->policies->getFirmwareMailNotif($family))
             );
         });
     }
@@ -91,16 +91,22 @@ final class NotificationPolicyReader
     /**
      * Mode transmis à la carte, interprété comme `n3NotifModeFromString` du firmware (anciennes
      * valeurs « checked » / « unchecked » comprises). La valeur brute ne sort jamais telle quelle.
-     * null = aucune consigne enregistrée (« false », repli de getUiState()).
+     * Valeur inconnue, dont l'ancien « false » : les caméras se taisent, les autres cartes envoient tout.
+     * null = aucune consigne enregistrée.
      */
-    private static function moduleMode(string $raw): ?string
+    private static function moduleMode(NotificationFamily $family, ?string $raw): ?string
     {
-        $value = strtolower(trim($raw));
+        if ($raw === null) {
+            return null;
+        }
+        $value = strtolower($raw);
+        $isCamera = in_array($family, [NotificationFamily::GalleryFfp3, NotificationFamily::GalleryN3pp, NotificationFamily::GalleryMsp1], true);
+        $unknown = $isCamera ? NotificationMode::None : NotificationMode::Full;
 
         return match ($value) {
-            'false', '' => null,
-            '0', 'unchecked' => NotificationMode::None->value,
-            default => NotificationMode::fromString($value, NotificationMode::Full)->value,
+            '', '0', 'unchecked' => NotificationMode::None->value,
+            'checked', '1', 'true', 'on', 'oui' => NotificationMode::Full->value,
+            default => NotificationMode::fromString($value, $unknown)->value,
         };
     }
 }

@@ -35,11 +35,13 @@ final class SqlReader
         try {
             return $this->read($sql, $maxRows, $keepEmails);
         } catch (\PDOException $e) {
-            if (MissingTable::is($e)) {
+            // Alias mal écrit (1109) : même SQLSTATE qu'une table absente, mais aucune migration à appliquer.
+            $code = is_array($e->errorInfo) ? (int) ($e->errorInfo[1] ?? 0) : 0;
+            if (MissingTable::is($e) && !in_array($code, [1051, 1109], true)) {
                 throw $e;
             }
             throw new ToolException(
-                SqlErrorMessage::describe($e, (string) $this->readPdo->getAttribute(PDO::ATTR_DRIVER_NAME)),
+                SqlErrorMessage::describe($e, (string) $this->readPdo->getAttribute(PDO::ATTR_DRIVER_NAME), (string) ($_ENV['DB_NAME'] ?? '')),
                 'sql_failed'
             );
         }

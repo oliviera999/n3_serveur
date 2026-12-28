@@ -104,6 +104,8 @@ final class CameraToolsTest extends TestCase
     {
         $this->pdo->exec("DELETE FROM Boards WHERE board = '{$board}'");
         $this->pdo->prepare('INSERT INTO Boards (board, last_request) VALUES (?, ?)')->execute([(string) $board, date('Y-m-d H:i:s', time() - $ageSeconds)]);
+        // Au même réveil, la caméra renvoie sa version (GPIO 100).
+        $this->pdo->prepare('UPDATE ' . array_column(self::TABLES, 0, 1)[$board] . ' SET requestTime = ? WHERE gpio = 100')->execute([date('Y-m-d H:i:s', time() - $ageSeconds)]);
     }
 
     private function photo(string $slug, int $ts, int $seq = 1): void
@@ -472,7 +474,7 @@ final class CameraToolsTest extends TestCase
 
         $all = $this->call($this->server(), 'iot_camera_status');
         self::assertSame(['msp1', 'n3pp', 'ffp3'], array_column($all['cameras'], 'slug'));
-        self::assertSame('unknown', $all['cameras'][1]['state']);
+        self::assertSame('offline', $all['cameras'][1]['state'], 'dernière version envoyée il y a deux heures');
     }
 
     public function testLongestDaytimeGapIgnoresTheNight(): void
@@ -500,6 +502,61 @@ final class CameraToolsTest extends TestCase
         self::assertSame('du lever au coucher du soleil', $gap['daytime']);
         self::assertGreaterThan(200, $gap['minutes']);
         self::assertLessThan(400, $gap['minutes']);
+    }
+
+    public function testS3BoardSharingTheNumberDoesNotMakeADeadCameraAlive(): void
+    {
+        $this->contact(5, 3 * 86400);
+        $this->set(['slug' => 'ffp3', 'contrast' => 1]);
+        // L'aquaponie S3 poste avec le même numéro de carte (5) : seule la ligne `Boards` est rafraîchie.
+        $this->pdo->prepare("UPDATE Boards SET last_request = ? WHERE board = '5'")->execute([date('Y-m-d H:i:s', time() + 1)]);
+        $cam = $this->camera('ffp3');
+        self::assertSame('offline', $cam['state']);
+        self::assertContains('contrast', $cam['pending_settings']);
+    }
+
+    public function testSleepingCameraIsNotOffline(): void
+    {
+        $this->contact(7, 9000);
+        self::assertSame('offline', $this->camera('n3pp')['state'], 'veille de 600 s : trop de réveils manqués');
+        $this->setGpio('UploadPhoto3Outputs', 7, 105, '10800', 86400);
+        self::assertSame('no_photo', $this->camera('n3pp')['state'], 'veille de 3 h : prochain réveil dans 30 min');
+    }
+
+    public function testOldFirmwareNeverAppliesImageSettings(): void
+    {
+        $this->setGpio('UploadPhoto3Outputs', 7, 100, '2.80');
+        $this->setGpio('UploadPhoto3Outputs', 7, 112, '2', 7200);
+        self::assertSame(['wbMode'], $this->camera('n3pp')['pending_settings']);
+    }
+
+    public function testTrashedPhotosCountAsTakenByTheCamera(): void
+    {
+        $noon = (new \DateTimeImmutable('2026-12-10 12:00:00', new \DateTimeZone('+01:00')))->getTimestamp();
+        mkdir($this->root . '/uploads/trash/ffp3', 0777, true);
+        for ($i = 1; $i <= 96; ++$i) {
+            $this->photo($i % 2 === 0 ? 'ffp3' : 'trash/ffp3', $noon - $i * 900 + 60, $i);
+        }
+        $cam = $this->reader()->status('ffp3', $noon);
+        self::assertSame(48, $cam['trashed_24h']);
+        self::assertSame(96, $cam['photos_24h']);
+        self::assertLessThanOrEqual(15, $cam['longest_daytime_gap_24h']['minutes']);
+    }
+
+    public function testPhotoAgeIsRightInSummer(): void
+    {
+        // La caméra écrit en UTC+1 toute l'année ; le serveur est à UTC+2 l'été.
+        $now = (new \DateTimeImmutable('2027-07-15 12:00:00', new \DateTimeZone('+01:00')))->getTimestamp();
+        touch($this->root . '/uploads/ffp3/0000000001_2027-07-15_11-59-00_abcdef01.jpg');
+        self::assertSame(60, $this->reader()->status('ffp3', $now)['last_photo']['age_seconds']);
+    }
+
+    public function testWarnsThatTheCameraStillSleepsTheOldDuration(): void
+    {
+        $this->contact(7, 60);
+        self::assertSame([], $this->set(['slug' => 'n3pp', 'contrast' => 1])['warnings']);
+        $this->setGpio('UploadPhoto3Outputs', 7, 105, '600');
+        self::assertStringContainsString('ancienne durée', implode(' ', $this->set(['slug' => 'n3pp', 'contrast' => 2])['warnings']));
     }
 
     // ── iot_overview ───────────────────────────────────────────────────

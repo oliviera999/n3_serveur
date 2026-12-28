@@ -61,7 +61,8 @@ final class CameraStatusReader
             $facts = $this->facts($slug, $now);
             $parts = [$facts['status']['label'] . ' (' . $facts['status']['detail'] . ')'];
             if ($facts['photos'] !== null) {
-                $parts[] = count($facts['photos']['since']) . ' photo(s) sur 24 h';
+                $parts[] = count($facts['photos']['since']) . ' photo(s) sur 24 h'
+                    . ($facts['photos']['trashed'] > 0 ? ' (dont ' . $facts['photos']['trashed'] . ' en corbeille)' : '');
             }
             if ($facts['snapshot'] !== null) {
                 $parts[] = 'firmware ' . ($facts['snapshot']['version'] ?? 'inconnu');
@@ -108,6 +109,9 @@ final class CameraStatusReader
         if ($snapshot !== null) {
             $out['diagnostic'] = self::diagnostic($snapshot['diag'], $snapshot['diag_at']);
             $out += self::settings($snapshot, $facts['contact']);
+            if ($facts['contact'] === null) {
+                $notes[] = 'Aucun contact connu de cette caméra : impossible de dire si elle a lu les réglages demandés.';
+            }
             if (!self::supportsImageSettings($snapshot['version'])) {
                 $notes[] = sprintf(
                     'Firmware %s : les réglages d\'image et les heures de prise de vue demandent la version %s ou plus récente ; seul sleepTime est pris en compte avant.',
@@ -118,6 +122,7 @@ final class CameraStatusReader
         }
         if ($photos !== null) {
             $out['photos_24h'] = count($photos['since']);
+            $out['trashed_24h'] = $photos['trashed'];
             $out['longest_daytime_gap_24h'] = self::longestDaytimeGap($photos['since'], $this->photoWindow($slug, $snapshot), $now);
         }
         [$out['last_sd_sync'], $syncNote] = $this->lastSync($slug);
@@ -132,8 +137,8 @@ final class CameraStatusReader
      * Lectures communes au détail et au résumé.
      *
      * @return array{
-     *     snapshot: array{version: string|null, diag: string, diag_at: string|null, settings: array<string, array{value: string, changed_at: string|null}>}|null,
-     *     photos: array{last: int|null, since: list<int>}|null,
+     *     snapshot: array{version: string|null, version_at: string|null, diag: string, diag_at: string|null, settings: array<string, array{value: string, changed_at: string|null}>}|null,
+     *     photos: array{last: int|null, since: list<int>, trashed: int}|null,
      *     contact: int|null,
      *     status: array{state: string, label: string, detail: string, last_photo: string, last_contact: string},
      *     notes: list<string>
@@ -142,14 +147,14 @@ final class CameraStatusReader
     private function facts(string $slug, int $now): array
     {
         $notes = [];
-        $snapshot = $photos = $contact = null;
+        $snapshot = $photos = $boardRequest = null;
         try {
             $snapshot = $this->control->getCameraSnapshot($slug);
         } catch (\Throwable) {
             $notes[] = 'Réglages et diagnostic illisibles (table de la caméra absente ou base indisponible).';
         }
         try {
-            $contact = $this->control->getLastBoardRequest($slug);
+            $boardRequest = $this->control->getLastBoardRequest($slug);
         } catch (\Throwable) {
             $notes[] = 'Dernier contact illisible.';
         }
@@ -159,11 +164,14 @@ final class CameraStatusReader
             $notes[] = 'Dossier des photos illisible.';
         }
 
+        $contact = GalleryCameraStatus::contact($snapshot['version_at'] ?? null, $boardRequest);
+        $sleep = (int) ($snapshot['settings']['sleepTime']['value'] ?? 0);
+
         return [
             'snapshot' => $snapshot,
             'photos' => $photos,
-            'contact' => GalleryCameraStatus::parseContact($contact),
-            'status' => GalleryCameraStatus::evaluate($photos['last'] ?? null, $contact, $now),
+            'contact' => $contact,
+            'status' => GalleryCameraStatus::evaluate($photos['last'] ?? null, $contact !== null ? date('Y-m-d H:i:s', $contact) : null, $now, $sleep),
             'notes' => $notes,
         ];
     }
@@ -208,9 +216,9 @@ final class CameraStatusReader
     /**
      * Réglages demandés, réglages appliqués (exposition et balance des blancs, seuls renvoyés par la
      * caméra) et réglages en attente : valeur appliquée différente, ou changement plus récent que le
-     * dernier contact. « auto » = défaut de la caméra, donc sans valeur attendue à comparer.
+     * dernier contact, ou réglage d'image que le firmware installé ne connaît pas. « auto » = défaut de la caméra, donc sans valeur attendue à comparer.
      *
-     * @param array{diag: string, settings: array<string, array{value: string, changed_at: string|null}>, ...} $snapshot
+     * @param array{version: string|null, diag: string, settings: array<string, array{value: string, changed_at: string|null}>, ...} $snapshot
      * @return array<string, mixed>
      */
     private static function settings(array $snapshot, ?int $contact): array
@@ -226,7 +234,8 @@ final class CameraStatusReader
             $changedAt = GalleryCameraStatus::parseContact($row['changed_at']);
             $differs = is_int($value) && isset($applied[$name]) && $applied[$name] !== $value;
             $unread = $changedAt !== null && $contact !== null && $changedAt > $contact;
-            if ($differs || $unread) {
+            $unsupported = is_int($value) && $name !== 'sleepTime' && !self::supportsImageSettings($snapshot['version']);
+            if ($differs || $unread || $unsupported) {
                 $pending[] = $name;
             }
         }

@@ -136,7 +136,7 @@ final class DeviceRegistryTool extends AdminWriteTool
             throw $e;
         }
 
-        if ($current['admin_only'] !== true && $adminOnly !== true) {
+        if ($current['admin_only'] !== true && $adminOnly !== true && (string) $existing['family'] !== 'rpi') {
             return $this->applied(
                 $context,
                 'device_registry',
@@ -149,13 +149,13 @@ final class DeviceRegistryTool extends AdminWriteTool
             );
         }
 
-        // Appareil réservé : le journal des interventions est lisible par les comptes non
+        // Appareil réservé, ou Raspberry (il peut le devenir plus tard) : le journal des interventions est lisible par les comptes non
         // administrateurs, il ne reçoit donc ni identifiant, ni nom, ni lieu, ni motif. L'audit garde tout.
         $this->auditAction($context, 'device_registry', 'update', ['before' => $before, 'after' => $after, 'motif' => $reason], true);
         $journaled = $this->journal->recordSetting(
             $context,
             (string) $existing['family'],
-            'device_registry update — fiche d\'un appareil réservé aux administrateurs (détail dans l\'audit)'
+            'device_registry update — ' . ($current['admin_only'] === true || $adminOnly === true ? 'fiche d\'un appareil réservé aux administrateurs' : 'fiche d\'un Raspberry') . ' (détail dans l\'audit)'
         );
 
         return ToolResult::json([

@@ -14,6 +14,7 @@ use App\Mcp\ToolResult;
 use App\Repository\GalleryControlRepository;
 use App\Service\ControlAuditLogger;
 use App\Service\GalleryCameraSettings;
+use App\Service\GalleryCameraStatus;
 
 /**
  * `iot_camera_settings` — ADMIN : réglages d'image, heures de prise de vue et veille des caméras de
@@ -112,6 +113,11 @@ final class CameraSettingsTool extends AdminWriteTool
                 }
             }
             $sleep[$s] = GalleryCameraSettings::present('sleepTime', $stored['sleepTime']) . ' s';
+            $contact = GalleryCameraStatus::contact($snapshot['version_at'], $this->control->getLastBoardRequest($s));
+            $sleepChangedAt = GalleryCameraStatus::parseContact($snapshot['settings']['sleepTime']['changed_at']);
+            if ($contact !== null && $sleepChangedAt !== null && $sleepChangedAt > $contact) {
+                $warnings[] = 'Caméra ' . $s . ' : sa veille vient d\'être changée et elle ne l\'a pas encore lue. Elle dort encore selon l\'ancienne durée, peut-être plus longue que « current_sleep ».';
+            }
             array_push($warnings, ...self::warnings($s, $snapshot['version'], array_keys($clean), (int) ($clean['sleepTime'] ?? 0)));
         }
 

@@ -146,6 +146,34 @@ final class NotificationPolicyToolTest extends SiteAdminTestCase
         self::assertStringNotContainsString('secret@example.org', (string) json_encode($result));
     }
 
+    /** « false » est une vraie valeur : muet pour une caméra, « tout » pour la serre. */
+    public function testOldFalseValueIsReadLikeTheFirmwareDoes(): void
+    {
+        $this->pdo->exec("UPDATE UploadPhoto3Outputs SET state = 'false' WHERE gpio = 103");
+        $camera = $this->callTool(self::TOOL, self::args('cam-n3pp', ['mode' => 'important']));
+        self::assertTrue($camera['applied'], (string) json_encode($camera));
+        self::assertSame(['none', 'important'], [$camera['before']['module_mode'], $camera['after']['module_mode']]);
+
+        $this->settings->set('NOTIF_MODE', 'important', 'admin');
+        $this->pdo->exec("UPDATE ffp3Outputs SET state = 'false' WHERE gpio = 101");
+        $board = $this->callTool(self::TOOL, self::args('ffp3', ['mode' => 'partial', 'dry_run' => true]));
+        self::assertSame(['mode de la carte full → partial'], $board['reductions']);
+    }
+
+    public function testFfp3PolicyIsWrittenInTheRealInstallationOnly(): void
+    {
+        $tables = $this->pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%Outputs%' AND name <> 'ffp3Outputs'")->fetchAll(\PDO::FETCH_COLUMN);
+        $others = fn (): array => array_map(fn (string $t): array => $this->pdo->query("SELECT * FROM {$t}")->fetchAll(), $tables);
+        $before = $others();
+
+        $result = $this->callTool(self::TOOL, self::args('ffp3', ['mode' => 'full']));
+
+        self::assertTrue($result['applied'], (string) json_encode($result));
+        self::assertSame('full', $this->pdo->query('SELECT state FROM ffp3Outputs WHERE gpio = 101')->fetchColumn());
+        self::assertSame($before, $others());
+        self::assertGreaterThan(3, count($tables));
+    }
+
     public function testUnchangedPolicyWritesNothing(): void
     {
         $before = $this->dump();

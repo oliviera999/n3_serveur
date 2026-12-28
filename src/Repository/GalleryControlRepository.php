@@ -259,7 +259,7 @@ class GalleryControlRepository extends AbstractRepository
      * notification) ne sont jamais demandés à la base.
      *
      * @return array{
-     *     version: string|null, diag: string, diag_at: string|null,
+     *     version: string|null, version_at: string|null, diag: string, diag_at: string|null,
      *     settings: array<string, array{value: string, changed_at: string|null}>
      * }
      */
@@ -291,6 +291,8 @@ class GalleryControlRepository extends AbstractRepository
 
         return [
             'version' => $version === '' ? null : $version,
+            // Réécrit à chaque réveil : contact propre à la caméra (voir GalleryCameraStatus::contact()).
+            'version_at' => $version === '' ? null : $byGpio[100]['changed_at'],
             'diag' => $byGpio[self::DIAG_GPIO]['value'] ?? '',
             'diag_at' => $byGpio[self::DIAG_GPIO]['changed_at'] ?? null,
             'settings' => $settings,

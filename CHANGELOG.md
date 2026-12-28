@@ -30,6 +30,7 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Écritures fermées par défaut : `MCP_CAMERA_CONTROL_ENABLED` et `MCP_SITE_ADMIN_ENABLED`, sans effet sur le pilotage des pompes.
 
 ### Correctifs
+- **État des caméras plus juste** (connecteur et pages galerie) : une caméra réglée sur une longue veille n'est plus dite hors ligne entre deux réveils, et une carte S3 de l'aquaponie, qui partage son numéro de carte, ne la fait plus passer pour connectée.
 - **Corbeille photo** : restaurer n'écrase plus une photo du même nom déjà dans la galerie ; la page signale celles restées en corbeille.
 - Lire un réglage ne crée plus la table `serverSettings` (erreur MariaDB 1792 dans les lectures du connecteur) ; `iotDevices` et
   `navPages` ne sont plus créées à l'intérieur d'une transaction.

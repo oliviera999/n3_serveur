@@ -355,7 +355,17 @@ class GalleryViewController
             $lastContact = null;
         }
 
-        return GalleryCameraStatus::evaluate($lastPhotoTs, $lastContact, time());
+        $sleep = 0;
+        try {
+            $snapshot = $this->galleryControlRepository->getCameraSnapshot($slug);
+            $sleep = (int) $snapshot['settings']['sleepTime']['value'];
+            $contact = GalleryCameraStatus::contact($snapshot['version_at'], $lastContact);
+            $lastContact = $contact !== null ? date('Y-m-d H:i:s', $contact) : null;
+        } catch (\Throwable) {
+            // Table de la caméra illisible : délais par défaut, contact de `Boards`.
+        }
+
+        return GalleryCameraStatus::evaluate($lastPhotoTs, $lastContact, time(), $sleep);
     }
 
     private function showGallery(Request $request, Response $response, string $slug, string $navLabel, string $pageTitle, string $backUrl, string $navActive): Response

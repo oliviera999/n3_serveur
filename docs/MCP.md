@@ -109,7 +109,7 @@ et renvoient `env` + `is_production`. Sorties en JSON compact (`content` texte +
 | `iot_device_action` | **Productivité / admin** — reset / OTA (`MCP_DEVICE_ACTIONS_ENABLED`). § 12 |
 | `iot_gallery_delete` | **Productivité / admin** — corbeille / purge photos. § 12 |
 | `iot_sql` | **Productivité / admin** — SQL libre (`MCP_SQL_ENABLED`). § 12 |
-| `iot_sql_select` | **Admin**, lecture seule — une instruction SELECT / WITH / SHOW / DESCRIBE / EXPLAIN, transaction READ ONLY, délai et lignes plafonnés, secrets masqués (`MCP_SQL_SELECT_ENABLED`, défaut `true`). § 12 |
+| `iot_sql_select` | **Admin**, lecture seule — une instruction SELECT / WITH / SHOW / DESCRIBE / EXPLAIN, transaction READ ONLY, délai et lignes plafonnés, secrets masqués ; requête fausse → `sql_failed` avec le message de la base, valeurs masquées (`MCP_SQL_SELECT_ENABLED`, défaut `true`). § 12 |
 | `iot_db_schema` | **Admin**, lecture seule — tables, colonnes, index (métadonnées) et état de chaque `migrations/*.sql` face au schéma réel (applied / pending / partial / table_missing / unverifiable). § 12 |
 | `iot_migrate` | **Admin** — applique UN fichier `migrations/*.sql` du dépôt (`plan` / `apply`) ou TOUTES les migrations en attente (`plan_all` / `apply_all`, un seul code), uniquement additives (ADD COLUMN / ADD INDEX / CREATE TABLE / CREATE INDEX) ; plan puis code de confirmation `sql_migration` (`MCP_MIGRATIONS_ENABLED`, défaut `true` depuis 6.61.0, scope `iot.control`). § 12 |
 | `iot_accounts` | **Productivité / admin** — comptes et destinataires (`MCP_PRIVACY_BYPASS`). § 12 |
