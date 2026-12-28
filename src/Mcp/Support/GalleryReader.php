@@ -79,6 +79,25 @@ final class GalleryReader
     }
 
     /**
+     * Fichier à mesurer : l'original, jamais la copie normalisée affichée par le site (elle atténue
+     * justement les écarts de luminosité et de couleur). Une fois l'original purgé, c'est sa copie
+     * normalisée qui a pris sa place sous le même nom : `source` le signale.
+     *
+     * @return array{path: string, source: 'original'|'normalized'}|null
+     */
+    public function measurable(string $slug, string $filename): ?array
+    {
+        if (!GalleryConfig::isValidSlug($slug) || preg_match(self::FILENAME_PATTERN, $filename) !== 1) {
+            return null;
+        }
+        $path = $this->store->originalPath($slug, $filename);
+
+        return is_file($path)
+            ? ['path' => $path, 'source' => $this->store->isPurged($slug, $filename) ? 'normalized' : 'original']
+            : null;
+    }
+
+    /**
      * JPEG redimensionné (plus grand côté ≤ $maxEdge, < MAX_IMAGE_BYTES) encodé en base64.
      *
      * @return array{data: string, mime: string, width: int, height: int, bytes: int, resized: bool}|null
@@ -119,16 +138,8 @@ final class GalleryReader
             $target = $resized;
         }
 
-        $jpeg = '';
-        foreach ([82, 70, 55, 40] as $quality) {
-            ob_start();
-            imagejpeg($target, null, $quality);
-            $jpeg = (string) ob_get_clean();
-            if (strlen($jpeg) <= self::MAX_IMAGE_BYTES) {
-                break;
-            }
-        }
-        if ($jpeg === '' || strlen($jpeg) > self::MAX_IMAGE_BYTES) {
+        $jpeg = self::toJpeg($target);
+        if ($jpeg === null) {
             return null;
         }
 
@@ -140,5 +151,22 @@ final class GalleryReader
             'bytes' => strlen($jpeg),
             'resized' => $ratio < 1.0,
         ];
+    }
+
+    /**
+     * JPEG sous {@see MAX_IMAGE_BYTES}, en baissant la qualité au besoin ; null si impossible.
+     */
+    public static function toJpeg(\GdImage $image): ?string
+    {
+        foreach ([82, 70, 55, 40] as $quality) {
+            ob_start();
+            imagejpeg($image, null, $quality);
+            $jpeg = (string) ob_get_clean();
+            if ($jpeg !== '' && strlen($jpeg) <= self::MAX_IMAGE_BYTES) {
+                return $jpeg;
+            }
+        }
+
+        return null;
     }
 }
