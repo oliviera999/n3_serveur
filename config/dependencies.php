@@ -463,7 +463,10 @@ return [
             // Mises à jour OTA : état (lecture), pause / reprise d'un canal (MCP_SITE_ADMIN_ENABLED).
             \App\Mcp\Tools\OtaStatusTool::class,
             \App\Mcp\Tools\OtaChannelTool::class,
-            // Administration du site (MCP_SITE_ADMIN_ENABLED).
+            // Configuration du site : lecture (admin), puis écritures (MCP_SITE_ADMIN_ENABLED).
+            \App\Mcp\Tools\SiteConfigTool::class,
+            \App\Mcp\Tools\SiteSettingTool::class,
+            \App\Mcp\Tools\NotificationPolicyTool::class,
             \App\Mcp\Tools\DeviceRegistryTool::class,
             \App\Mcp\Tools\NavPageTool::class,
             \App\Mcp\Tools\GalleryRestoreTool::class,

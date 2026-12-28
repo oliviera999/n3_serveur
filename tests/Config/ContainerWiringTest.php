@@ -238,7 +238,7 @@ final class ContainerWiringTest extends TestCase
             'iot_recall', 'iot_remember', 'iot_forget', 'iot_journal', 'iot_journal_write', 'iot_health_report', 'iot_health_history',
             'iot_contact_timeline',
             'iot_cron_status', 'iot_list_files', 'iot_read_file', 'iot_grep_files',
-            'iot_ota_status', 'iot_ota_channel', 'iot_device_registry', 'iot_nav_page', 'iot_gallery_restore',
+            'iot_ota_status', 'iot_ota_channel', 'iot_site_config', 'iot_site_setting', 'iot_notification_policy', 'iot_device_registry', 'iot_nav_page', 'iot_gallery_restore',
         ], $names);
         foreach ($registry->all() as $tool) {
             self::assertSame('object', $tool->inputSchema()['type'], $tool->name());
