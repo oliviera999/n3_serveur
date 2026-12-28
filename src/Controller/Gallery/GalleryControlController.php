@@ -14,6 +14,7 @@ use App\Security\AuthService;
 use App\Security\DeviceApiKeyValidator;
 use App\Security\DeviceSignatureValidator;
 use App\Service\GalleryCameraDiag;
+use App\Service\GalleryCameraSettings;
 use App\Service\LogService;
 use App\Service\NotificationPolicySaveService;
 use App\Service\NotificationService;
@@ -220,17 +221,8 @@ class GalleryControlController
             $value = in_array(strtolower($value), ['1', 'true', 'checked', 'on', 'oui'], true) ? 'checked' : 'false';
         } elseif ($paramName === 'forceWakeUp' || $paramName === 'resetMode') {
             $value = in_array($value, ['1', 'true', 'on'], true) ? '1' : '0';
-        } elseif ($paramName === 'sleepTime') {
-            $sleep = (int) $value;
-            if ($sleep < 10) {
-                $sleep = 10;
-            }
-            if ($sleep > 86400) {
-                $sleep = 86400;
-            }
-            $value = (string) $sleep;
-        } elseif (GalleryControlRepository::isBoundedParam($paramName)) {
-            $normalized = GalleryControlRepository::normalizeBoundedParam($paramName, $value);
+        } elseif (GalleryCameraSettings::isSetting($paramName)) {
+            $normalized = GalleryCameraSettings::normalizeForPage($paramName, $value);
             if ($normalized === null) {
                 return ResponseHelper::json($response, ['error' => 'Valeur hors bornes pour ' . $paramName], 400);
             }

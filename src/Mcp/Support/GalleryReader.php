@@ -55,6 +55,36 @@ final class GalleryReader
     }
 
     /**
+     * Dates de capture récentes d'une galerie, sans les photos elles-mêmes : UNE énumération du dossier,
+     * date lue dans le nom (le fichier n'est interrogé que si son nom n'en porte pas). Prévu pour des
+     * galeries de plus de 20 000 photos.
+     *
+     * @return array{last: int|null, since: list<int>} dernière photo, et dates ≥ $sinceTs par ordre croissant
+     */
+    public function captureTimes(string $slug, int $sinceTs): array
+    {
+        if (!GalleryConfig::isValidSlug($slug)) {
+            throw new \InvalidArgumentException('Galerie inconnue : ' . $slug);
+        }
+        $dir = $this->store->galleryDir($slug);
+        $last = null;
+        $since = [];
+        foreach (is_dir($dir) ? (scandir($dir) ?: []) : [] as $name) {
+            if (preg_match(self::FILENAME_PATTERN, $name) !== 1) {
+                continue;
+            }
+            $ts = GalleryTimestamp::fromFile($dir . '/' . $name, $name)->getTimestamp();
+            $last = $last === null ? $ts : max($last, $ts);
+            if ($ts >= $sinceTs) {
+                $since[] = $ts;
+            }
+        }
+        sort($since);
+
+        return ['last' => $last, 'since' => $since];
+    }
+
+    /**
      * Chemin servi pour une photo (copie normalisée courante sinon original), ou null.
      */
     public function displayPath(string $slug, string $filename): ?string
