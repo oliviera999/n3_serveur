@@ -48,18 +48,31 @@ final class GalleryCameraDiag
     }
 
     /**
-     * Libellés pour la page de contrôle.
+     * Valeurs brutes du diagnostic stocké (`sd`, `lost`, `fail`, `rssi`, `ae`, `wb`, `rst`).
+     *
+     * @return array<string, string>
+     */
+    public static function parse(string $encoded): array
+    {
+        $raw = [];
+        foreach (explode(';', $encoded) as $part) {
+            [$key, $value] = array_pad(explode('=', $part, 2), 2, '');
+            if ($key !== '') {
+                $raw[$key] = $value;
+            }
+        }
+
+        return $raw;
+    }
+
+    /**
+     * Libellés pour la page de contrôle et le connecteur MCP.
      *
      * @return list<array{label: string, value: string, warn: bool}>
      */
     public static function describe(string $encoded): array
     {
-        $raw = [];
-        foreach (explode(';', $encoded) as $part) {
-            [$key, $value] = array_pad(explode('=', $part, 2), 2, '');
-            $raw[$key] = $value;
-        }
-
+        $raw = self::parse($encoded);
         $rows = [];
         if (isset($raw['sd'])) {
             $rows[] = [
@@ -91,7 +104,7 @@ final class GalleryCameraDiag
         if (isset($raw['wb'])) {
             $rows[] = [
                 'label' => 'Balance des blancs appliquée',
-                'value' => ['automatique', 'soleil', 'nuageux', 'bureau', 'intérieur'][(int) $raw['wb']] ?? $raw['wb'],
+                'value' => GalleryCameraSettings::WB_LABELS[(int) $raw['wb']] ?? $raw['wb'],
                 'warn' => false,
             ];
         }

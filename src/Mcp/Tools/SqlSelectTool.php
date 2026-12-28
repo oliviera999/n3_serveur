@@ -45,6 +45,7 @@ final class SqlSelectTool extends AbstractTool
         return 'ADMIN, lecture seule — exécute UNE instruction SQL de lecture (SELECT, WITH, SHOW, DESCRIBE, EXPLAIN) en '
             . 'transaction READ ONLY, délai borné, max_rows lignes au plus (plafond serveur). Toute écriture est refusée '
             . '(utiliser iot_sql, mode productivité). Colonnes secrètes interdites ; secrets, jetons et e-mails masqués. '
+            . 'Requête fausse : réponse sql_failed avec le message de la base. '
             . 'Tables par environnement : ffp3Data = prod, ffp3Data2 = test, ffp3DataS3 = aquamobile (production aussi) ; '
             . 'liste et colonnes : iot_db_schema, sens des champs : iot_describe.';
     }
@@ -74,7 +75,17 @@ final class SqlSelectTool extends AbstractTool
         }
         $maxRows = min((int) ($arguments['max_rows'] ?? $this->config->sqlMaxRows()), $this->config->sqlMaxRows());
         $started = microtime(true);
-        $data = $this->reader->select($meta['sql'], max(1, $maxRows), $context->canSeePersonalData());
+        try {
+            $data = $this->reader->select($meta['sql'], max(1, $maxRows), $context->canSeePersonalData());
+        } catch (ToolException $e) {
+            $this->logger->info('[mcp-sql-select] échec user={user} client={client} sha={sha} erreur={error}', [
+                'user' => $context->username,
+                'client' => $context->clientId,
+                'sha' => hash('sha256', $meta['sql']),
+                'error' => $e->getMessage(),
+            ]);
+            throw $e;
+        }
         $duration = (int) round((microtime(true) - $started) * 1000);
 
         $this->logger->info('[mcp-sql-select] user={user} client={client} sha={sha} rows={rows} ms={ms} sql={sql}', [

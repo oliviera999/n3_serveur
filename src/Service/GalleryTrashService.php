@@ -17,7 +17,7 @@ use App\Config\Paths;
  */
 class GalleryTrashService
 {
-    private const FILENAME_PATTERN = '/^[a-zA-Z0-9_.-]+\.(jpg|jpeg)$/';
+    private const FILENAME_PATTERN = '/^[a-zA-Z0-9_.-]+\.(jpg|jpeg)$/D';
     private const METADATA_FILE = '_metadata.json';
 
     private const BRIGHTNESS_TOO_BRIGHT = 235;
@@ -131,6 +131,33 @@ class GalleryTrashService
     // Restauration
     // ------------------------------------------------------------------
 
+    /** Raisons rendues par {@see self::restoreBlocker()}. */
+    public const BLOCKED_NOT_IN_TRASH = 'not_in_trash';
+    public const BLOCKED_ALREADY_IN_GALLERY = 'already_in_gallery';
+    public const BLOCKED_UNKNOWN_GALLERY = 'unknown_gallery';
+
+    /**
+     * Ce qui empêche de restaurer cette photo, ou null si rien ne s'y oppose.
+     */
+    public function restoreBlocker(string $slug, string $filename): ?string
+    {
+        $this->validateSlug($slug);
+        $this->validateFilename($filename);
+        if (!is_file($this->getTrashDir($slug) . '/' . $filename)) {
+            return self::BLOCKED_NOT_IN_TRASH;
+        }
+        $originalSlug = (string) ($this->getMetadata($slug, $filename)['original_slug'] ?? $slug);
+        if (!GalleryConfig::isValidSlug($originalSlug)) {
+            return self::BLOCKED_UNKNOWN_GALLERY;
+        }
+
+        return file_exists($this->getGalleryDir($originalSlug) . '/' . $filename) ? self::BLOCKED_ALREADY_IN_GALLERY : null;
+    }
+
+    /**
+     * Remet la photo dans sa galerie. N'écrase jamais une photo du même nom déjà présente (renvoyée
+     * entre-temps par la synchronisation SD) : la photo reste alors en corbeille.
+     */
     public function restore(string $slug, string $filename): bool
     {
         $this->validateSlug($slug);
@@ -152,6 +179,10 @@ class GalleryTrashService
         }
 
         $destPath = $galleryDir . '/' . $filename;
+        if (file_exists($destPath)) {
+            $this->logger->warning("GalleryTrash: {$filename} non restauré, une photo du même nom existe déjà [{$originalSlug}]");
+            return false;
+        }
         if (!rename($trashPath, $destPath)) {
             $this->logger->error("GalleryTrash: impossible de restaurer {$filename} depuis la corbeille [{$slug}]");
             return false;
@@ -443,9 +474,15 @@ class GalleryTrashService
         }
     }
 
+    /** Nom simple de photo JPEG : ni dossier, ni chemin. */
+    public static function isValidFilename(string $filename): bool
+    {
+        return preg_match(self::FILENAME_PATTERN, $filename) === 1;
+    }
+
     private function validateFilename(string $filename): void
     {
-        if (!preg_match(self::FILENAME_PATTERN, $filename)) {
+        if (!self::isValidFilename($filename)) {
             throw new \InvalidArgumentException("Nom de fichier invalide : {$filename}");
         }
     }

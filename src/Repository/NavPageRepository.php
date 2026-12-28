@@ -96,6 +96,26 @@ class NavPageRepository extends AbstractRepository
     }
 
     /**
+     * Toutes les pages connues, actives ou non, dans l'ordre du menu (clés `gallery-*` comprises).
+     *
+     * @return list<array{key: string, label: string, url: string, active: bool, sort_order: int}>
+     */
+    public function findAll(): array
+    {
+        $rows = $this->selectWithSelfHeal(
+            'SELECT page_key, label, url, active, sort_order FROM `' . self::TABLE . '` ORDER BY sort_order ASC, label ASC'
+        );
+
+        return array_values(array_map(static fn (array $row): array => [
+            'key' => (string) $row['page_key'],
+            'label' => (string) $row['label'],
+            'url' => (string) $row['url'],
+            'active' => (int) $row['active'] === 1,
+            'sort_order' => (int) $row['sort_order'],
+        ], $rows));
+    }
+
+    /**
      * État de chaque page connue (active ou non), pour cocher les switchs de la
      * page de supervision. Clé => booléen actif.
      *
@@ -113,6 +133,29 @@ class NavPageRepository extends AbstractRepository
         }
 
         return $states;
+    }
+
+    /**
+     * Page enregistrée (affichée ou non), ou null si cette clé n'existe pas.
+     *
+     * @return array{key: string, label: string, url: string, active: bool}|null
+     */
+    public function findPage(string $key): ?array
+    {
+        $rows = $this->selectWithSelfHeal('SELECT page_key, label, url, active FROM `' . self::TABLE . '`');
+        foreach ($rows as $row) {
+            // Comparaison exacte en PHP : la collation MySQL confondrait « Home » et « home ».
+            if ((string) $row['page_key'] === $key) {
+                return [
+                    'key' => $key,
+                    'label' => (string) $row['label'],
+                    'url' => (string) $row['url'],
+                    'active' => (int) $row['active'] === 1,
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -150,7 +193,9 @@ class NavPageRepository extends AbstractRepository
         try {
             return $this->fetchAll($sql);
         } catch (\PDOException $e) {
-            if (!$this->isMissingTable($e)) {
+            // Dans une transaction (lectures du connecteur MCP, READ ONLY) : pas de création, MariaDB
+            // la refuse (1792) et tout DDL validerait la transaction en cours.
+            if (!$this->isMissingTable($e) || $this->pdo->inTransaction()) {
                 throw $e;
             }
             $this->ensureSchema();
@@ -166,9 +211,10 @@ class NavPageRepository extends AbstractRepository
     }
 
     /**
-     * Crée la table si nécessaire et insère le seed de base une seule fois.
+     * Crée la table si nécessaire et insère le seed de base une seule fois. À appeler avant
+     * d'ouvrir une transaction qui écrira dans le menu (CREATE TABLE la validerait).
      */
-    private function ensureSchema(): void
+    public function ensureSchema(): void
     {
         if ($this->schemaEnsured) {
             return;

@@ -11,6 +11,33 @@ et ce projet adhere a [Semantic Versioning](https://semver.org/lang/fr/).
 - Les garde-fous automatiques sont assures par `tools/changelog-maintenance.ps1`.
 - Rotation recommandee : conserver les 40 dernieres entrees, taille cible <= 300KB.
 
+## [6.77.0] - 2026-12-28
+
+### Ajout — Connecteur MCP : caméras, photos, mises à jour, réglages du site et journal (`docs/MCP.md` § 14)
+- **Caméras** : `iot_camera_status` (état, diagnostic, réglages demandés et appliqués) et une ligne par caméra dans `iot_overview` ;
+  `iot_camera_settings` règle image, heures de prise de vue et veille d'une caméra ou des trois, tout ou rien, avec les mêmes
+  bornes que la page de contrôle (`GalleryCameraSettings`).
+- **SQL en lecture** : une requête fausse donne le message de la base (`sql_failed`), valeurs et comptes masqués, au lieu d'« erreur interne ».
+- **Photos** : `iot_gallery_quality` mesure luminosité, zones brûlées et teinte verte heure par heure, avec comparaison de deux
+  périodes ; `iot_gallery_sheet` réunit 2 à 12 photos datées sur une image.
+- **Mises à jour OTA** : `iot_ota_status` donne la version publiée et installée de chaque carte et caméra ; une carte éteinte depuis
+  plus de 7 jours n'est plus confondue avec une carte en retard. `iot_ota_channel` suspend ou reprend un canal.
+- **Site** : `iot_site_config` (lecture), `iot_site_setting`, `iot_notification_policy`, `iot_device_registry`, `iot_nav_page`,
+  `iot_gallery_restore` ; `iot_gallery_list` montre la corbeille (`trash`). Un code est demandé pour réduire une alerte ou rendre
+  public un appareil réservé.
+- **Journal des interventions** (`site_journal`, migration additive `2026_12_site_journal.sql`, CRON) : `iot_journal` et
+  `iot_journal_write` ; chaque réglage changé par le connecteur y est noté, et `iot_contact_timeline` le rapproche des pertes de contact.
+- Écritures fermées par défaut : `MCP_CAMERA_CONTROL_ENABLED` et `MCP_SITE_ADMIN_ENABLED`, sans effet sur le pilotage des pompes.
+
+### Correctifs
+- **État des caméras plus juste** (connecteur et pages galerie) : une caméra réglée sur une longue veille n'est plus dite hors ligne entre deux réveils, et une carte S3 de l'aquaponie, qui partage son numéro de carte, ne la fait plus passer pour connectée.
+- **Corbeille photo** : restaurer n'écrase plus une photo du même nom déjà dans la galerie ; la page signale celles restées en corbeille.
+- Lire un réglage ne crée plus la table `serverSettings` (erreur MariaDB 1792 dans les lectures du connecteur) ; `iotDevices` et
+  `navPages` ne sont plus créées à l'intérieur d'une transaction.
+- Page de connexion du connecteur : la permission d'écriture ne parle plus seulement de pompes et de chauffage.
+- **Dépendance** : `egulias/email-validator` 4.0.7 (deux failles publiées le 28/12/2026).
+- La page des réglages annonçait « important » comme mode d'alerte par défaut ; le code applique « full ». Affichage seul.
+
 ## [6.76.1] - 2026-12-27
 
 ### Amélioration — Bloc de période des pages de suivi

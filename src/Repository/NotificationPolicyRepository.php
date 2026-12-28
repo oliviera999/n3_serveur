@@ -93,6 +93,25 @@ class NotificationPolicyRepository extends AbstractRepository
     }
 
     /**
+     * Valeur transmise à la carte (GPIO 101 ou 103), telle qu'enregistrée ; null si la ligne n'existe
+     * pas, ce que {@see getUiState()} confond avec la valeur « false ».
+     */
+    public function getFirmwareMailNotif(NotificationFamily $family): ?string
+    {
+        $gpios = NotificationPolicyGpioMap::gpiosForFamily($family);
+        $storage = $this->resolveStorage($family);
+        if ($gpios === null || $storage === null) {
+            return null;
+        }
+        $row = $this->fetchOne(
+            "SELECT state FROM `{$storage['table']}` WHERE board = :board AND gpio = :gpio LIMIT 1",
+            [':board' => $storage['board'], ':gpio' => $gpios['mailNotif']]
+        );
+
+        return $row === null ? null : trim((string) ($row['state'] ?? ''));
+    }
+
+    /**
      * @param list<NotificationCategory> $enabledCategories
      */
     public function savePolicy(NotificationFamily $family, NotificationMode $mode, array $enabledCategories): bool

@@ -157,7 +157,7 @@ Inactif tant que `MCP_ENABLED=false`. Doc : **`docs/MCP.md`**, pilotage : **`doc
   `src/OAuth/`, `src/Controller/McpController.php`, `src/Controller/OAuth/`, `config/routes_mcp.php`.
 - ❌ **Jamais** un outil de lecture qui écrit : ils tournent sous `ReadOnlyTransaction`
   (`SET SESSION TRANSACTION READ ONLY` + rollback). Un outil qui écrit déclare `isReadOnly(): false`
-  (hors pilotage, seuls `iot_remember` / `iot_forget` écrivent, dans `mcp_memory` uniquement).
+  (au scope `iot.read`, seuls `iot_remember` / `iot_forget` écrivent, dans `mcp_memory`, et `iot_journal_write`, dans `site_journal`).
 - ❌ **Jamais** de secret dans la mémoire (`SecretScanner` refuse) ni en clair dans un fichier lu par
   `iot_read_file` / `iot_grep_files` (`.env` → noms seuls, secrets de journaux masqués, `realpath`
   maintenu dans une racine de `MCP_FILE_ROOTS`, rôle admin). Exploitation : `docs/MCP.md` §§ 8-11 ;
@@ -175,6 +175,9 @@ Inactif tant que `MCP_ENABLED=false`. Doc : **`docs/MCP.md`**, pilotage : **`doc
   mode productivité admin (`iot_set_output`, SQL, reset/OTA/photos) derrière drapeaux `.env` protecteurs + confirmation par code ;
   OTA / reset / e-mails / suppression de photos exclus du plan→apply classique ;
   arrêt pompe interdit hors rétablissement borné / maintenance confirmée.
+- ✅ Caméras et administration du site (`docs/MCP.md` § 14) : tout nouvel outil d'écriture étend `Tools\AdminWriteTool` (drapeau
+  `MCP_CAMERA_CONTROL_ENABLED` ou `MCP_SITE_ADMIN_ENABLED`, `reason`, `dry_run`, audit + journal des interventions) ; tout réglage
+  ajouté à `OperationalSettingsCatalog` est classé dans `Mcp\Support\SiteSettingPolicy`.
 - Jetons MCP ≠ session web : la session et `ADMIN_TOKEN` ne donnent aucun accès à `/mcp`.
 
 ## Versionnage — OBLIGATOIRE après chaque modification significative

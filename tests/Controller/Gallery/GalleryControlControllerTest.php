@@ -88,4 +88,40 @@ final class GalleryControlControllerTest extends TestCase
         $this->assertSame(400, $result->getStatusCode());
         $this->assertStringContainsString('Sensor incompatible', (string) $result->getBody());
     }
+
+    /**
+     * La page ramène `sleepTime` aux bornes et refuse les autres valeurs hors bornes, sans vérifier la
+     * paire d'heures (règles partagées avec iot_camera_settings, plus strict).
+     *
+     * @return iterable<string, array{string, string, string|null}>
+     */
+    public static function pageValues(): iterable
+    {
+        yield 'veille trop courte' => ['sleepTime', '3', '10'];
+        yield 'veille trop longue' => ['sleepTime', '999999', '86400'];
+        yield 'veille illisible' => ['sleepTime', 'abc', '10'];
+        yield 'veille normale' => ['sleepTime', '600', '600'];
+        yield 'exposition' => ['aeLevel', '-2', '-2'];
+        yield 'vide = défaut' => ['wbMode', '', 'auto'];
+        yield 'une heure seule' => ['photoStartHour', '20', '20'];
+        yield 'exposition hors bornes' => ['aeLevel', '3', null];
+        yield 'réveil forcé' => ['forceWakeUp', 'on', '1'];
+    }
+
+    /** @dataProvider pageValues */
+    public function testPageKeepsItsOwnNormalization(string $param, string $value, ?string $written): void
+    {
+        $repository = $this->createMock(GalleryControlRepository::class);
+        $repository->expects($written === null ? $this->never() : $this->once())
+            ->method('updateParameterByName')->with('ffp3', $param, $written)->willReturn(true);
+        $auth = $this->createMock(AuthService::class);
+        $auth->method('isAuthenticated')->willReturn(true);
+        $controller = new GalleryControlController($repository, $this->createMock(TemplateRenderer::class), $auth, $this->createMock(LogService::class), $this->createMock(NotificationPolicyRepository::class), $this->createMock(GallerySyncRepository::class), $this->createMock(\App\Service\NotificationPolicySaveService::class), $this->createMock(\App\Service\NotificationService::class));
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/gallery/ffp3/api/outputs/parameters')
+            ->withParsedBody(['param' => $param, 'value' => $value]);
+
+        $result = $controller->updateParametersBySlug($request, (new ResponseFactory())->createResponse(), ['slug' => 'ffp3']);
+        $this->assertSame($written === null ? 400 : 200, $result->getStatusCode(), (string) $result->getBody());
+    }
 }

@@ -447,7 +447,7 @@ final class OAuthController
         }
         $labels = [
             McpConfig::SCOPE_READ => ['Lire les mesures, l\'état des modules, les alertes et les photos', null],
-            McpConfig::SCOPE_CONTROL => ['Préparer et appliquer des changements de sorties (pompes, chauffage…) sur les environnements autorisés',
+            McpConfig::SCOPE_CONTROL => ['Modifier ce que le site autorise pour votre rôle : selon sa configuration, sorties (pompes, chauffage…), caméras, réglages du site',
                 $this->config->isControlScopeOffered() ? 'Réservé aux comptes opérateur et administrateur.' : 'Pilotage désactivé sur ce serveur : ce droit ne sera pas accordé.'],
             McpConfig::SCOPE_OFFLINE => ['Rester connecté (jeton de renouvellement, révocable)', null],
         ];

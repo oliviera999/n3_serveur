@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Util\MissingTable;
 use PDO;
 
 /**
@@ -113,8 +114,10 @@ class ServerSettingsRepository extends AbstractRepository
     /**
      * Charge (une seule fois par instance) l'intégralité de la table dans le
      * cache mémoire. Un unique `SELECT setting_key, setting_value` remplace la
-     * multiplication de SELECT unitaires (hasKey + getRaw par clé). En cas de
-     * table absente (SQLite/tests, prod non migrée), le cache reste vide.
+     * multiplication de SELECT unitaires (hasKey + getRaw par clé). Table absente
+     * = aucun réglage en base : le cache reste vide et la table n'est PAS créée ici,
+     * une lecture peut tourner en transaction READ ONLY (MariaDB y refuse tout DDL,
+     * erreur 1792). Elle l'est à la première écriture.
      *
      * @return array<string, string>
      */
@@ -124,14 +127,12 @@ class ServerSettingsRepository extends AbstractRepository
             return $this->cache;
         }
 
-        $this->ensureSchema();
-
         try {
             $rows = $this->fetchAll(
                 'SELECT setting_key, setting_value FROM `' . self::TABLE . '`'
             );
         } catch (\PDOException $e) {
-            if ($this->isMissingTable($e)) {
+            if (MissingTable::is($e)) {
                 return $this->cache = [];
             }
             throw $e;
@@ -143,11 +144,6 @@ class ServerSettingsRepository extends AbstractRepository
         }
 
         return $this->cache = $cache;
-    }
-
-    private function isMissingTable(\PDOException $e): bool
-    {
-        return (string) $e->getCode() === '42S02' || str_contains($e->getMessage(), '1146');
     }
 
     private function ensureSchema(): void

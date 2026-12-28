@@ -8,6 +8,7 @@ use App\Config\PglConfig;
 use App\Mcp\McpConfig;
 use App\Mcp\McpContext;
 use App\Mcp\Support\ActiveAlertsReader;
+use App\Mcp\Support\CameraStatusReader;
 use App\Mcp\Support\FieldCatalog;
 use App\Mcp\Support\RpiDevices;
 use App\Mcp\Timeline\ContactTimelineBuilder;
@@ -28,6 +29,7 @@ final class OverviewTool extends AbstractTool
         private ActiveAlertsReader $alerts,
         private ?ContactTimelineBuilder $timeline = null,
         private ?RpiDevices $rpiDevices = null,
+        private ?CameraStatusReader $cameras = null,
     ) {
         parent::__construct($config);
     }
@@ -50,7 +52,7 @@ final class OverviewTool extends AbstractTool
             . 'niveaux d\'eau en cm) et nombre d\'alertes actives. Un module en veille profonde peut sembler silencieux '
             . 'quelques minutes : se fier à « online » qui tient compte de la veille. Pour un module hors ligne, '
             . '« contact_loss » résume le dernier contact, les réveils manqués et la cause la plus probable '
-            . '(détail et preuves : iot_contact_timeline).';
+            . '(détail et preuves : iot_contact_timeline). « cameras » : une ligne par caméra photo (détail : iot_camera_status).';
     }
 
     public function inputSchema(): array
@@ -76,8 +78,30 @@ final class OverviewTool extends AbstractTool
                 'generated_at' => date('Y-m-d H:i:s'),
                 'modules' => $modules,
                 'active_alerts_total' => count($activeAlerts),
-            ];
+            ] + $this->cameras($env);
         });
+    }
+
+    /**
+     * Une ligne par caméra. Jamais d'exception : l'aperçu des modules ne dépend pas des caméras.
+     *
+     * @return array<string, mixed>
+     */
+    private function cameras(string $env): array
+    {
+        if ($this->cameras === null) {
+            return [];
+        }
+        try {
+            $out = ['cameras' => $this->cameras->summaries()];
+        } catch (\Throwable) {
+            return ['cameras' => [], 'cameras_note' => 'État des caméras illisible pour le moment (détail : iot_camera_status).'];
+        }
+        if ($env !== 'prod') {
+            $out['cameras_note'] = 'Les caméras n\'ont pas d\'environnement de test : cet état est celui des caméras réelles.';
+        }
+
+        return $out;
     }
 
     /**

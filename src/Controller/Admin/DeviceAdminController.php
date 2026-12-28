@@ -9,6 +9,7 @@ use App\Repository\BoardRepository;
 use App\Repository\IotDeviceRepository;
 use App\Repository\NavPageRepository;
 use App\Security\AuthService;
+use App\Service\DeviceRegistryService;
 use App\Service\LogService;
 use App\Service\Rpi\RpiDeviceDirectory;
 use App\Util\RequestHelper;
@@ -73,6 +74,8 @@ final class DeviceAdminController
         ],
     ];
 
+    private DeviceRegistryService $registry;
+
     public function __construct(
         private IotDeviceRepository $deviceRepository,
         private NavPageRepository $navPageRepository,
@@ -80,6 +83,7 @@ final class DeviceAdminController
         private AuthService $authService,
         private LogService $logger,
     ) {
+        $this->registry = new DeviceRegistryService($deviceRepository, $navPageRepository);
     }
 
     public function list(Request $request, Response $response): Response
@@ -121,11 +125,9 @@ final class DeviceAdminController
                 'error' => 'Famille inconnue. Autorisées : ' . implode(', ', IotDeviceRepository::FAMILIES),
             ], 400);
         }
-        if ($label === '' || mb_strlen($label) > 128) {
-            return $this->json($response, [
-                'success' => false,
-                'error' => 'Libellé requis (max 128 caractères).',
-            ], 400);
+        $labelError = DeviceRegistryService::labelError($label);
+        if ($labelError !== null) {
+            return $this->json($response, ['success' => false, 'error' => $labelError], 400);
         }
         if ($family === 'rpi' && $board !== '' && !RpiDeviceDirectory::isValidDevice($board)) {
             return $this->json($response, [
@@ -178,7 +180,7 @@ final class DeviceAdminController
             ]);
 
             // Raspberry : une seule entrée de menu (page /rpi avec sélecteur), jamais une par Pi.
-            if ($showInNav && !($family === 'rpi' && self::isRpiDevicePageKey($pageKey))) {
+            if ($showInNav && !($family === 'rpi' && DeviceRegistryService::isRpiDevicePageKey($pageKey))) {
                 $this->navPageRepository->setActive($pageKey, $label, $pageUrl, true, $user);
             }
 
@@ -267,17 +269,9 @@ final class DeviceAdminController
             ? trim((string) $params['notes'])
             : (string) ($existing['notes'] ?? '');
 
-        if ($label === '' || mb_strlen($label) > 128) {
-            return $this->json($response, [
-                'success' => false,
-                'error' => 'Libellé requis (max 128 caractères).',
-            ], 400);
-        }
-        if (mb_strlen($notes) > 255) {
-            return $this->json($response, [
-                'success' => false,
-                'error' => 'Lieu / notes : 255 caractères au plus.',
-            ], 400);
+        $textError = DeviceRegistryService::labelError($label) ?? DeviceRegistryService::notesError($notes);
+        if ($textError !== null) {
+            return $this->json($response, ['success' => false, 'error' => $textError], 400);
         }
         $family = (string) $existing['family'];
         if ($family === 'rpi' && $board !== '' && !RpiDeviceDirectory::isValidDevice($board)) {
@@ -304,7 +298,6 @@ final class DeviceAdminController
         $pageKey = isset($existing['page_key']) ? (string) $existing['page_key'] : null;
         $pageUrl = isset($existing['page_url']) ? (string) $existing['page_url'] : null;
         $liveUrl = isset($existing['live_health_url']) ? (string) $existing['live_health_url'] : null;
-        $oldPageKey = $pageKey;
         if ($family === 'rpi' && ($board !== (string) ($existing['board'] ?? '') || $env !== $currentEnv)) {
             // Pi renommé ou changé d'environnement : page, carte Live et entrée de menu suivent
             // la valeur `device` et le préfixe (/rpi ou /rpi-test).
@@ -315,24 +308,16 @@ final class DeviceAdminController
         }
 
         try {
-            $this->deviceRepository->upsert([
-                'device_id' => $deviceId,
-                'family' => $family,
+            $this->registry->save($existing, [
                 'board' => $board !== '' ? $board : null,
                 'label' => $label,
                 'env' => $env,
                 'page_key' => $pageKey,
                 'page_url' => $pageUrl,
-                'live_module_id' => $existing['live_module_id'] ?? null,
                 'live_health_url' => $liveUrl,
                 'active' => $active,
-                'sort_order' => (int) ($existing['sort_order'] ?? 1000),
                 'notes' => $notes !== '' ? $notes : null,
-                'updated_by' => $user,
-            ]);
-            if ($family === 'rpi') {
-                $this->syncRpiNavPage($oldPageKey, $pageKey, $label, (string) $pageUrl, $active, $user);
-            }
+            ], $user);
         } catch (\Throwable $e) {
             $this->logger->error('Échec mise à jour appareil IoT', ['error' => $e->getMessage()]);
 
@@ -404,7 +389,7 @@ final class DeviceAdminController
 
         $this->deviceRepository->delete($deviceId, $this->authService->getCurrentUser());
         $pageKey = isset($existing['page_key']) ? (string) $existing['page_key'] : null;
-        if ((string) $existing['family'] === 'rpi' && self::isRpiDevicePageKey($pageKey)) {
+        if ((string) $existing['family'] === 'rpi' && DeviceRegistryService::isRpiDevicePageKey($pageKey)) {
             // Entrée de menu propre à ce Pi : retirée avec la fiche (les mesures restent en base).
             $this->navPageRepository->setActive((string) $pageKey, (string) $existing['label'], (string) ($existing['page_url'] ?? ''), false, $this->authService->getCurrentUser());
         }
@@ -414,33 +399,6 @@ final class DeviceAdminController
         ]);
 
         return $this->json($response, ['success' => true]);
-    }
-
-    /**
-     * Entrée de menu d'un Raspberry après modification de sa fiche. Seules les clés PROPRES à un
-     * appareil (`rpi-<device>`, `rpi-test-<device>`) sont touchées : les entrées partagées `rpi` /
-     * `rpi-test` (pilotées par les interrupteurs de la supervision) ne changent jamais ici.
-     * Une entrée active suit le libellé, l'URL et la clé (Pi renommé) ; elle disparaît si la fiche
-     * est désactivée. Une entrée jamais activée n'est pas créée.
-     */
-    private function syncRpiNavPage(?string $oldKey, ?string $newKey, string $label, string $url, bool $active, ?string $user): void
-    {
-        $states = $this->navPageRepository->getAllStates();
-        $wasShown = self::isRpiDevicePageKey($oldKey) && ($states[(string) $oldKey] ?? false);
-        if (!$wasShown) {
-            return;
-        }
-        if ($oldKey !== $newKey) {
-            $this->navPageRepository->setActive((string) $oldKey, $label, $url, false, $user);
-        }
-        if (self::isRpiDevicePageKey($newKey)) {
-            $this->navPageRepository->setActive((string) $newKey, $label, $url, $active, $user);
-        }
-    }
-
-    private static function isRpiDevicePageKey(?string $key): bool
-    {
-        return $key !== null && $key !== '' && $key !== 'rpi' && $key !== 'rpi-test';
     }
 
     private function toBool(mixed $value): bool

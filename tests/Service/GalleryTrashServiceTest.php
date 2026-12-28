@@ -199,6 +199,18 @@ final class GalleryTrashServiceTest extends TestCase
         self::assertCount(0, $this->service->listTrashed(self::SLUG));
     }
 
+    public function testRestoreNeverOverwritesAnExistingPhoto(): void
+    {
+        $this->makeJpeg($this->galleryDir() . '/photo.jpg', 200);
+        $this->service->moveToTrash(self::SLUG, 'photo.jpg', 'manual');
+        file_put_contents($this->galleryDir() . '/photo.jpg', 'photo renvoyée par la caméra');
+
+        self::assertFalse($this->service->restore(self::SLUG, 'photo.jpg'));
+        self::assertSame('photo renvoyée par la caméra', file_get_contents($this->galleryDir() . '/photo.jpg'));
+        self::assertFileExists($this->trashDir() . '/photo.jpg');
+        self::assertCount(1, $this->service->listTrashed(self::SLUG), 'la photo reste en corbeille avec ses métadonnées');
+    }
+
     public function testRestoreReturnsFalseWhenNotInTrash(): void
     {
         self::assertFalse($this->service->restore(self::SLUG, 'photo.jpg'));

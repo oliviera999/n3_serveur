@@ -68,22 +68,40 @@ class OtaReleaseSyncService
     /**
      * Publications décrites par les manifestes présents sur le disque (sans écriture).
      *
+     * @param bool $withAuthor false = ne lance pas `git log` pour chaque manifeste (author = null)
+     *
      * @return list<array{target: string, channel: string, board: string, version: string, hash: ?string, size: ?int, bin_url: ?string, published_at: string, author: ?string}>
      */
-    public function discover(): array
+    public function discover(bool $withAuthor = true): array
     {
         $out = [];
         $root = rtrim($this->otaDir, '/\\');
 
         $rootManifest = $root . '/metadata.json';
         if (is_file($rootManifest)) {
-            $out = array_merge($out, $this->parseFfp5Manifest($rootManifest));
+            $out = array_merge($out, $this->parseFfp5Manifest($rootManifest, $withAuthor));
         }
         foreach (self::SUBDIR_TARGETS as $target) {
             $manifest = $root . '/' . $target . '/metadata.json';
             if (is_file($manifest)) {
-                $out = array_merge($out, $this->parseTargetManifest($target, $manifest));
+                $out = array_merge($out, $this->parseTargetManifest($target, $manifest, $withAuthor));
             }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Canaux qui ont réellement un manifeste sur le disque : `root` (ffp5cs) puis un par dossier.
+     *
+     * @return list<string>
+     */
+    public function manifestChannels(): array
+    {
+        $root = rtrim($this->otaDir, '/\\');
+        $out = is_file($root . '/metadata.json') ? [OtaChannelPolicy::ROOT_CHANNEL] : [];
+        foreach (glob($root . '/*/metadata.json') ?: [] as $manifest) {
+            $out[] = basename(dirname($manifest));
         }
 
         return $out;
@@ -92,13 +110,13 @@ class OtaReleaseSyncService
     /**
      * @return list<array{target: string, channel: string, board: string, version: string, hash: ?string, size: ?int, bin_url: ?string, published_at: string, author: ?string}>
      */
-    private function parseFfp5Manifest(string $file): array
+    private function parseFfp5Manifest(string $file, bool $withAuthor): array
     {
         $doc = $this->readJson($file);
         if ($doc === null) {
             return [];
         }
-        $meta = $this->fileMeta($file);
+        $meta = $this->fileMeta($file, $withAuthor);
         $out = [];
         $channels = isset($doc['channels']) && is_array($doc['channels']) ? $doc['channels'] : [];
         foreach ($channels as $channel => $boards) {
@@ -139,13 +157,13 @@ class OtaReleaseSyncService
     /**
      * @return list<array{target: string, channel: string, board: string, version: string, hash: ?string, size: ?int, bin_url: ?string, published_at: string, author: ?string}>
      */
-    private function parseTargetManifest(string $target, string $file): array
+    private function parseTargetManifest(string $target, string $file, bool $withAuthor): array
     {
         $doc = $this->readJson($file);
         if ($doc === null) {
             return [];
         }
-        $meta = $this->fileMeta($file);
+        $meta = $this->fileMeta($file, $withAuthor);
         if (isset($doc['version'])) {
             return [[
                 'target' => $target,
@@ -194,13 +212,13 @@ class OtaReleaseSyncService
     /**
      * @return array{published_at: string, author: ?string}
      */
-    private function fileMeta(string $file): array
+    private function fileMeta(string $file, bool $withAuthor): array
     {
         $mtime = @filemtime($file);
 
         return [
             'published_at' => date('Y-m-d H:i:s', $mtime === false ? time() : $mtime),
-            'author' => $this->gitAuthor($file),
+            'author' => $withAuthor ? $this->gitAuthor($file) : null,
         ];
     }
 

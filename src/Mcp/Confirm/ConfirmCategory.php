@@ -21,6 +21,8 @@ final class ConfirmCategory
     public const SQL_ACCOUNT_ADMIN = 'sql_account_admin';
     /** iot_migrate : application d'une migration du dépôt (DDL additive). */
     public const SQL_MIGRATION = 'sql_migration';
+    /** Réglage pouvant faire taire une alerte utile, ou rendre visible un appareil réservé. */
+    public const ALERT_SETTINGS = 'alert_settings';
     public const UNLOCK = 'unlock';
 
     /** @var list<string> */
@@ -35,6 +37,7 @@ final class ConfirmCategory
         self::SQL_PROD_OUTPUTS,
         self::SQL_ACCOUNT_ADMIN,
         self::SQL_MIGRATION,
+        self::ALERT_SETTINGS,
         self::UNLOCK,
     ];
 

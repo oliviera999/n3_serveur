@@ -64,6 +64,14 @@ final class TimeWindow
         return new self($start, $end);
     }
 
+    /**
+     * Un instant isolé, aux mêmes formats que les bornes d'une fenêtre (fuseau applicatif).
+     */
+    public static function instant(string $value, string $label, ?\DateTimeImmutable $now = null): \DateTimeImmutable
+    {
+        return self::parseBound($value, $now ?? new \DateTimeImmutable('now'), $label);
+    }
+
     public function spanSeconds(): int
     {
         return $this->to->getTimestamp() - $this->from->getTimestamp();

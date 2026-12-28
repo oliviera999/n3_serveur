@@ -431,6 +431,12 @@ return [
             \App\Mcp\Tools\ContractCheckTool::class,
             \App\Mcp\Tools\GalleryListTool::class,
             \App\Mcp\Tools\GalleryLatestTool::class,
+            // Caméras photo : état et diagnostic (lecture), réglages (MCP_CAMERA_CONTROL_ENABLED).
+            \App\Mcp\Tools\CameraStatusTool::class,
+            \App\Mcp\Tools\CameraSettingsTool::class,
+            // Analyse des photos (lecture) : couleurs, luminosité, planche-contact.
+            \App\Mcp\Tools\GalleryQualityTool::class,
+            \App\Mcp\Tools\GallerySheetTool::class,
             \App\Mcp\Tools\PlanOutputChangeTool::class,
             \App\Mcp\Tools\ApplyPlanTool::class,
             \App\Mcp\Tools\SetOutputTool::class,
@@ -446,6 +452,9 @@ return [
             \App\Mcp\Tools\RecallTool::class,
             \App\Mcp\Tools\RememberTool::class,
             \App\Mcp\Tools\ForgetTool::class,
+            // Journal des interventions : lecture et ajout pour tout compte (écrit dans site_journal seulement).
+            \App\Mcp\Tools\JournalTool::class,
+            \App\Mcp\Tools\JournalWriteTool::class,
             \App\Mcp\Tools\HealthReportTool::class,
             \App\Mcp\Tools\HealthHistoryTool::class,
             // Diagnostic des pertes de contact (6.59.0) : frise + classification de la cause.
@@ -454,6 +463,16 @@ return [
             \App\Mcp\Tools\ListFilesTool::class,
             \App\Mcp\Tools\ReadFileTool::class,
             \App\Mcp\Tools\GrepFilesTool::class,
+            // Mises à jour OTA : état (lecture), pause / reprise d'un canal (MCP_SITE_ADMIN_ENABLED).
+            \App\Mcp\Tools\OtaStatusTool::class,
+            \App\Mcp\Tools\OtaChannelTool::class,
+            // Configuration du site : lecture (admin), puis écritures (MCP_SITE_ADMIN_ENABLED).
+            \App\Mcp\Tools\SiteConfigTool::class,
+            \App\Mcp\Tools\SiteSettingTool::class,
+            \App\Mcp\Tools\NotificationPolicyTool::class,
+            \App\Mcp\Tools\DeviceRegistryTool::class,
+            \App\Mcp\Tools\NavPageTool::class,
+            \App\Mcp\Tools\GalleryRestoreTool::class,
         ]),
         $c->get(\App\Mcp\McpConfig::class)
     ),
@@ -559,6 +578,7 @@ return [
 
     // Vue d'ensemble : résumé « perte de contact » des modules hors ligne (paramètre optionnel).
     \App\Mcp\Tools\OverviewTool::class => \DI\autowire()
+        ->constructorParameter('cameras', \DI\get(\App\Mcp\Support\CameraStatusReader::class))
         ->constructorParameter('timeline', \DI\get(\App\Mcp\Timeline\ContactTimelineBuilder::class))
         ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
 
@@ -589,6 +609,24 @@ return [
             $c->get(\App\Mcp\Support\ActiveAlertsReader::class),
             $c->get(\App\Service\OfflineThresholdResolver::class),
         ),
+
+    // Interventions du journal dans la frise ; corbeille dans la liste des photos (paramètres optionnels).
+    \App\Mcp\Tools\ContactTimelineTool::class => \DI\autowire()
+        ->constructorParameter('journal', \DI\get(\App\Mcp\Journal\SiteJournal::class)),
+    \App\Mcp\Tools\GalleryListTool::class => \DI\autowire()
+        ->constructorParameter('trash', \DI\get(\App\Service\GalleryTrashService::class)),
+
+    // État des mises à jour OTA : lectures sur la connexion LECTURE SEULE du MCP.
+    \App\Mcp\Support\OtaFleet::class => static fn (ContainerInterface $c): \App\Mcp\Support\OtaFleet => new \App\Mcp\Support\OtaFleet(
+        $c->get(\App\Mcp\McpConfig::class),
+        $c->get(\App\Service\OtaReleaseSyncService::class),
+        $c->get(\App\Service\OtaChannelPolicy::class),
+        new \App\Repository\OtaEventRepository($c->get('mcp.read_pdo')),
+        new \App\Repository\OtaReleaseRepository($c->get('mcp.read_pdo')),
+        new \App\Repository\DeviceEventRepository($c->get('mcp.read_pdo')),
+        $c->get(\App\Repository\McpReadRepository::class),
+        new \App\Repository\GalleryControlRepository($c->get('mcp.read_pdo'), new \App\Repository\BoardRepository($c->get('mcp.read_pdo'))),
+    ),
 
     \App\Mcp\Files\FileRoots::class => static fn (ContainerInterface $c): \App\Mcp\Files\FileRoots => new \App\Mcp\Files\FileRoots(
         dirname(__DIR__),

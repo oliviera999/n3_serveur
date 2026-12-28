@@ -153,6 +153,18 @@ class IotDeviceRepository extends AbstractRepository
     }
 
     /**
+     * Exécute plusieurs écritures en une transaction. Le schéma est vérifié AVANT : un
+     * CREATE TABLE validerait implicitement la transaction en MySQL.
+     *
+     * @param callable(): void $callback
+     */
+    public function transactional(callable $callback): void
+    {
+        $this->ensureSchema();
+        $this->executeInTransaction($callback);
+    }
+
+    /**
      * Réserve (ou non) l'appareil aux administrateurs (colonne `admin_only`, migration
      * 2026_12_iot_devices_admin_only.sql).
      *
@@ -259,7 +271,9 @@ class IotDeviceRepository extends AbstractRepository
         try {
             return $params === [] ? $this->fetchAll($sql) : $this->fetchAll($sql, $params);
         } catch (\PDOException $e) {
-            if (!$this->isMissingTable($e)) {
+            // Dans une transaction (lectures du connecteur MCP, READ ONLY) : pas de création, MariaDB
+            // la refuse (1792) et tout DDL validerait la transaction en cours.
+            if (!$this->isMissingTable($e) || $this->pdo->inTransaction()) {
                 throw $e;
             }
             $this->ensureSchema();
