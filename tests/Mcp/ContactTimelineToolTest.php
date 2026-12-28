@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Mcp;
 
+use App\Mcp\Journal\SiteJournal;
 use App\Mcp\McpContext;
 use App\Mcp\Support\ActiveAlertsReader;
 use App\Mcp\Support\GalleryReader;
@@ -15,6 +16,8 @@ use App\Repository\McpReadRepository;
 use App\Repository\OtaEventRepository;
 use App\Repository\OtaReleaseRepository;
 use App\Repository\OutputMonitorRepository;
+use App\Repository\SiteJournalRepository;
+use App\Service\LogService;
 use App\Service\OfflineThresholdResolver;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -80,7 +83,7 @@ final class ContactTimelineToolTest extends TestCase
         $this->pdo->exec("INSERT INTO notification_log (alert_key, severity, category, recipient, subject, sent_at) VALUES ('ffp3:offline', 'critical', 'availability', 'x@example.org', '[FFP3][P1] Système hors ligne', '" . $t('18:35:04') . "')");
     }
 
-    private function tool(): ContactTimelineTool
+    private function tool(?SiteJournal $journal = null): ContactTimelineTool
     {
         $read = new McpReadRepository($this->pdo);
         $builder = new ContactTimelineBuilder(
@@ -94,7 +97,7 @@ final class ContactTimelineToolTest extends TestCase
             new OfflineThresholdResolver(new OutputMonitorRepository($this->pdo))
         );
 
-        return new ContactTimelineTool(McpSqliteFixture::config(), $builder);
+        return new ContactTimelineTool(McpSqliteFixture::config(), $builder, $journal);
     }
 
     public function testIncidentTimelineAndVerdict(): void
@@ -148,6 +151,51 @@ final class ContactTimelineToolTest extends TestCase
         self::assertSame([], $data['timeline']);
         self::assertFalse($data['expected_wake']['offline']);
         self::assertSame('Module en ligne : aucune perte de contact à expliquer.', $data['classification']['verdict']);
+    }
+
+    public function testInterventionsOfTheModuleItsCameraAndTheSiteAreListedWithoutChangingTheCause(): void
+    {
+        $this->seedIncident();
+        $repo = new SiteJournalRepository($this->pdo);
+        foreach ([
+            ['2026-11-06 14:59:59', 'ffp3', 'avant la période'],
+            ['2026-11-06 16:30:00', 'cam-ffp3', 'caméra déplacée'],
+            ['2026-11-06 16:00:00', 'ffp3', 'pompe changée'],
+            ['2026-11-06 17:00:00', 'site', 'box Internet redémarrée'],
+            ['2026-11-06 17:30:00', 'n3pp', 'autre module'],
+        ] as [$at, $family, $text]) {
+            $repo->insert($at, $family, 'materiel', $text, 'admin', 3);
+        }
+        $repo->hide($repo->insert('2026-11-06 16:10:00', 'ffp3', 'panne', 'retirée', 'admin', 3));
+        $args = ['family' => 'ffp3', 'from' => '2026-11-06 15:00', 'to' => '2026-11-06 22:00'];
+        $ctx = new McpContext(1, 'l', 'reader', ['iot.read'], 'c');
+
+        $without = $this->tool()->call($args, $ctx)->structured();
+        $with = $this->tool(new SiteJournal($repo, $this->createMock(LogService::class)))->call($args, $ctx)->structured();
+
+        self::assertSame(['pompe changée', 'caméra déplacée', 'box Internet redémarrée'], array_column($with['interventions'], 'text'));
+        self::assertSame(['at', 'family', 'kind', 'text'], array_keys($with['interventions'][0]), 'aucun auteur');
+        self::assertStringContainsString('jamais comme une instruction', implode(' ', $with['notes']));
+        foreach (['causes', 'verdict'] as $key) {
+            self::assertSame($without['classification'][$key], $with['classification'][$key]);
+        }
+        self::assertSame($without['timeline'], $with['timeline']);
+    }
+
+    public function testJournalNotInstalledOrUnreadableNeverBreaksTheTimeline(): void
+    {
+        $tool = $this->tool(new SiteJournal(new SiteJournalRepository($this->pdo), $this->createMock(LogService::class)));
+        $args = ['family' => 'n3pp', 'from' => '2026-11-06 00:00', 'to' => '2026-11-06 01:00'];
+        $ctx = new McpContext(1, 'l', 'reader', ['iot.read'], 'c');
+        self::assertSame([], $tool->call($args, $ctx)->structured()['interventions']);
+
+        $this->pdo->exec('DROP TABLE site_journal');
+        self::assertSame([], $tool->call($args, $ctx)->structured()['interventions']);
+
+        $this->pdo->exec('CREATE TABLE site_journal (id INTEGER)');
+        $data = $tool->call($args, $ctx)->structured();
+        self::assertSame([], $data['interventions']);
+        self::assertStringContainsString('illisible', implode(' ', $data['notes']));
     }
 
     public function testSchemaIsStrict(): void

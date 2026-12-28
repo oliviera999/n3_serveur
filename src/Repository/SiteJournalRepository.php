@@ -71,6 +71,17 @@ class SiteJournalRepository extends AbstractRepository
         return $this->fetchOne('SELECT ' . self::COLUMNS . ' FROM site_journal WHERE id = :id AND deleted_at IS NULL', [':id' => $id]);
     }
 
+    /**
+     * Entrées saisies par un compte depuis cette date, masquées comprises.
+     */
+    public function countCreatedSince(int $authorId, string $since): int
+    {
+        return (int) $this->fetchScalar(
+            'SELECT COUNT(*) FROM site_journal WHERE author_id = :author AND created_at >= :since',
+            [':author' => $authorId, ':since' => $since]
+        );
+    }
+
     public function hide(int $id): bool
     {
         return $this->executeWithRowCount(
