@@ -15,6 +15,11 @@ final class OperationalSettingsService
 {
     private const OFF_MARKER = '__OFF__';
 
+    private const OPTIONAL_TYPES = [
+        OperationalSettingsCatalog::TYPE_OPTIONAL_INT,
+        OperationalSettingsCatalog::TYPE_OPTIONAL_FLOAT,
+    ];
+
     public function __construct(
         private readonly ServerSettingsRepository $settings,
     ) {
@@ -142,6 +147,44 @@ final class OperationalSettingsService
     }
 
     /**
+     * État d'un réglage : valeur appliquée, son origine, et valeur de repli (celle qui s'appliquera
+     * après {@see reset()}). `null` = seuil optionnel désactivé.
+     *
+     * @return array{value: mixed, origin: 'database'|'env'|'default', fallback: mixed, fallback_origin: 'env'|'default'}
+     */
+    public function describe(string $envKey): array
+    {
+        $def = $this->definition($envKey);
+        $raw = $this->rawEnv($envKey);
+        $fallback = $raw === null ? $def['default'] : $this->castRaw($def, $raw);
+        $fallbackOrigin = $raw === null ? 'default' : 'env';
+        $overridden = $this->settings->hasKey(OperationalSettingsCatalog::dbKey($envKey));
+
+        return [
+            'value' => $overridden ? $this->effectiveValue($envKey, $def) : $fallback,
+            'origin' => $overridden ? 'database' : $fallbackOrigin,
+            'fallback' => $fallback,
+            'fallback_origin' => $fallbackOrigin,
+        ];
+    }
+
+    /**
+     * Valeur que {@see set()} enregistrerait (mêmes contrôles), sans rien écrire. `null` = seuil
+     * optionnel désactivé.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function preview(string $envKey, mixed $value): mixed
+    {
+        $def = $this->definition($envKey);
+        if ($value === '' && in_array($def['type'], self::OPTIONAL_TYPES, true)) {
+            return null;
+        }
+
+        return $this->castRaw($def, $this->normalizeForStorage($envKey, $value));
+    }
+
+    /**
      * @return array{
      *   groups: array<string, string>,
      *   settings: list<array<string, mixed>>
@@ -202,6 +245,32 @@ final class OperationalSettingsService
             OperationalSettingsCatalog::TYPE_OPTIONAL_INT => $this->optionalInt($envKey),
             OperationalSettingsCatalog::TYPE_OPTIONAL_FLOAT => $this->optionalFloat($envKey),
             default => null,
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function definition(string $envKey): array
+    {
+        return OperationalSettingsCatalog::get($envKey)
+            ?? throw new InvalidArgumentException('Réglage inconnu : ' . $envKey);
+    }
+
+    /**
+     * Valeur texte (`.env` ou base) convertie comme par bool(), int(), float(), optional*()…
+     *
+     * @param array<string, mixed> $def
+     */
+    private function castRaw(array $def, string $raw): mixed
+    {
+        return match ($def['type']) {
+            OperationalSettingsCatalog::TYPE_BOOL => filter_var($raw, FILTER_VALIDATE_BOOLEAN),
+            OperationalSettingsCatalog::TYPE_INT => (int) $raw,
+            OperationalSettingsCatalog::TYPE_FLOAT => (float) $raw,
+            OperationalSettingsCatalog::TYPE_OPTIONAL_INT => is_numeric($raw) ? (int) $raw : null,
+            OperationalSettingsCatalog::TYPE_OPTIONAL_FLOAT => is_numeric($raw) ? (float) $raw : null,
+            default => $raw,
         };
     }
 

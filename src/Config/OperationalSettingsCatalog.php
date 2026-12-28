@@ -63,7 +63,8 @@ final class OperationalSettingsCatalog
                 'group' => self::GROUP_NOTIFICATIONS,
                 'label' => 'Mode notifications global',
                 'hint' => 'none = aucun mail ; important = P1+P2 (recommandé) ; partial = +P3 ; full = tout.',
-                'default' => 'important',
+                // Sans base ni .env, le code applique « full » (NotificationPolicy::fromOperationalSettings).
+                'default' => 'full',
                 'options' => ['none', 'important', 'partial', 'full'],
             ],
             'NOTIF_DISABLED_CATEGORIES' => [
