@@ -176,13 +176,7 @@ final class OtaFleet
      */
     public function policyState(): array
     {
-        try {
-            return $this->policy->describe();
-        } catch (\PDOException) {
-            // Premier accès aux réglages sous transaction READ ONLY : le CREATE TABLE IF NOT EXISTS de
-            // ServerSettingsRepository est refusé, une seule fois par instance ; la relecture passe.
-            return $this->policy->describe();
-        }
+        return $this->policy->describe();
     }
 
     /**

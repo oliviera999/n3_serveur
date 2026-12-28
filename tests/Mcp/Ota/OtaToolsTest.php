@@ -60,6 +60,8 @@ final class OtaToolsTest extends TestCase
         unset($_ENV['OTA_PAUSED_CHANNELS'], $_ENV['OTA_CANARY_CHANNELS']);
 
         $this->pdo = McpSqliteFixture::pdo();
+        // La table des réglages n'est créée qu'à l'écriture : même DDL qu'en production.
+        (new ServerSettingsRepository($this->pdo))->deleteKey(self::KEY);
         foreach (['UploadPhoto1Outputs' => 5, 'UploadPhoto2Outputs' => 6, 'UploadPhoto3Outputs' => 7] as $table => $board) {
             $this->pdo->exec("CREATE TABLE {$table} (id INTEGER PRIMARY KEY, name TEXT, board TEXT, gpio INTEGER, state TEXT, requestTime TEXT)");
             $this->pdo->exec("INSERT INTO {$table} (board, gpio, state) VALUES ('{$board}', 100, '2.85'), ('{$board}', 102, 'secret@example.org'), ('{$board}', 103, 'true')");
@@ -464,11 +466,9 @@ final class OtaToolsTest extends TestCase
         $repo = new class ($this->pdo) extends ServerSettingsRepository {
             public function setRaw(string $key, string $value, ?string $updatedBy): void
             {
-                $this->hasKey($key);
                 $this->execute('REPLACE INTO serverSettings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)', [$key, $value, $updatedBy]);
             }
         };
-        $repo->hasKey(self::KEY);
 
         return new OperationalSettingsService($repo);
     }
