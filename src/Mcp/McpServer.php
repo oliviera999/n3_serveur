@@ -161,7 +161,7 @@ final class McpServer
             . 'Diagnostic d\'ensemble : iot_health_report (statut vert/orange/rouge et raisons), iot_health_history (évolution) ; '
             . 'capteur muet ou figé (dernière valeur non nulle, depuis quand) : iot_sensor_health — un champ vide n\'est pas une mesure à 0. '
             . 'Interventions sur place (entretien, matériel, réglages) : iot_journal, à consigner avec iot_journal_write. '
-            . 'Photos : iot_gallery_quality (couleurs, luminosité, avant / après) et iot_gallery_sheet (plusieurs photos en une image). '
+            . 'Caméras : iot_camera_status. Photos : iot_gallery_quality (couleurs, luminosité, avant / après) et iot_gallery_sheet (plusieurs photos en une image). '
             . 'Mises à jour des cartes : iot_ota_status. '
             . 'Administrateurs : configuration du site (iot_site_config), schéma et état des migrations (iot_db_schema), lecture SQL (iot_sql_select), '
             . 'iot_cron_status, les journaux et le code serveur (src/, templates/) en lecture seule '

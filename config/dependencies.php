@@ -431,6 +431,9 @@ return [
             \App\Mcp\Tools\ContractCheckTool::class,
             \App\Mcp\Tools\GalleryListTool::class,
             \App\Mcp\Tools\GalleryLatestTool::class,
+            // Caméras photo : état et diagnostic (lecture), réglages (MCP_CAMERA_CONTROL_ENABLED).
+            \App\Mcp\Tools\CameraStatusTool::class,
+            \App\Mcp\Tools\CameraSettingsTool::class,
             // Analyse des photos (lecture) : couleurs, luminosité, planche-contact.
             \App\Mcp\Tools\GalleryQualityTool::class,
             \App\Mcp\Tools\GallerySheetTool::class,
@@ -575,6 +578,7 @@ return [
 
     // Vue d'ensemble : résumé « perte de contact » des modules hors ligne (paramètre optionnel).
     \App\Mcp\Tools\OverviewTool::class => \DI\autowire()
+        ->constructorParameter('cameras', \DI\get(\App\Mcp\Support\CameraStatusReader::class))
         ->constructorParameter('timeline', \DI\get(\App\Mcp\Timeline\ContactTimelineBuilder::class))
         ->constructorParameter('rpiDevices', \DI\get(\App\Mcp\Support\RpiDevices::class)),
 

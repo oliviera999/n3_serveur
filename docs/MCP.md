@@ -84,7 +84,7 @@ et renvoient `env` + `is_production`. Sorties en JSON compact (`content` texte +
 
 | Outil | Rôle |
 |---|---|
-| `iot_overview` | Par module : en ligne / hors ligne (âge mesure + heartbeat vs seuil dérivé de la veille), firmware, dernière mesure résumée, alertes actives. **Point de départ.** |
+| `iot_overview` | Par module : en ligne / hors ligne (âge mesure + heartbeat vs seuil dérivé de la veille), firmware, dernière mesure résumée, alertes actives ; une ligne par caméra. **Point de départ.** |
 | `iot_server_health` | Version, BDD (latence), dernier passage du CRON horaire, galeries (nb photos, plus récente, à normaliser). |
 | `iot_describe` | Dictionnaire des champs (unité, sens, plage, type) et des GPIO, par famille. |
 | `iot_latest` | Dernière mesure complète d'une famille (unités converties). Un capteur physique vide est listé dans `missing_fields` (dernière valeur non nulle, depuis quand, nb de mesures ; recherche ≤ 30 j). |
@@ -99,6 +99,8 @@ et renvoient `env` + `is_production`. Sorties en JSON compact (`content` texte +
 | `iot_contract_check` | Alignement contrats firmware ↔ serveur (`Service/Contract`) + versions firmware vues vs publiées en OTA. |
 | `iot_gallery_list` | Photos d'une galerie, paginées, filtrables par date ; `trash: true` (administrateurs) liste la corbeille. |
 | `iot_gallery_latest` | Renvoie une photo en **image** JPEG ≤ 800 px, < 1 Mo (GD), éventuellement avec la précédente. |
+| `iot_camera_status` | Caméras photo (`slug` facultatif : ffp3, n3pp, msp1) : état, dernier contact, dernière photo, version installée et publiée, diagnostic (carte SD, photos perdues, échecs, WiFi, dernier démarrage), réglages demandés et appliqués (`pending`), photos sur 24 h, plus long trou en journée, dernière synchronisation de la carte SD. |
+| `iot_camera_settings` | **Admin** (`MCP_CAMERA_CONTROL_ENABLED`) — règle une caméra ou les trois (`slug: all`, tout ou rien) : `aeLevel`, `brightness`, `contrast`, `wbMode`, `photoStartHour` + `photoEndHour`, `sleepTime`. `auto` = défaut de la caméra (≠ `wbMode: 0`, balance automatique). Sans code ; s'applique au prochain réveil (firmware ≥ 2.83). § 14 |
 | `iot_gallery_quality` | Mesure 1 à 40 photos par période (défaut 24) : luminosité, blanc, noir, rapports rouge/vert et bleu/vert des zones sombres, `green_cast`, par photo et par heure ; comparaison facultative (`compare_from` / `compare_to`) sur les heures communes. Mesure l'original (`source: normalized` s'il a été purgé). Liste les interventions du journal. 20 s au plus, sinon `partial: true`. |
 | `iot_gallery_sheet` | Planche de 2 à 12 photos (noms, ou période échantillonnée) en une seule image JPEG ≤ 1200 px et ≤ 900 ko, numéro, date et heure sur chaque vignette. |
 | `iot_plan_output_change` | Pilotage étape 1 (désactivé par défaut) — voir `MCP_PILOTAGE.md`. |
@@ -144,7 +146,8 @@ moins il y a d'eau. `iot_describe` l'explique au modèle.
 ### Authentification
 
 - `POST /mcp` sans jeton valide → **401** +
-  `WWW-Authenticate: Bearer resource_metadata="<base>/.well-known/oauth-protected-resource/mcp", scope="iot.read"`.
+  `WWW-Authenticate: Bearer resource_metadata="<base>/.well-known/oauth-protected-resource/mcp", scope="iot.read iot.control"` (`iot.read` seul si
+  aucun drapeau n'ouvre `iot.control`).
 - Le jeton est lu **uniquement** dans l'en-tête `Authorization: Bearer` (jamais dans l'URL).
 - **Seuls les jetons MCP** sont acceptés : la session web, le cookie `admin_token` et
   `ADMIN_TOKEN` ne donnent aucun accès à `/mcp` ; inversement un jeton MCP ne vaut rien
@@ -185,7 +188,7 @@ moins il y a d'eau. `iot_describe` l'explique au modèle.
 | Consentement | page Twig autonome : nom d'hôte de redirection affiché, avertissement loopback, scopes, CSRF dédié, limitation 10 essais / 10 min / IP **et 5 échecs / 15 min / compte** (clé du compte résolu `id:<id>` + clé du nom normalisé NFKC, sans accents ni caractères invisibles, en minuscules : « ádmin », « ADMIN », « admin␠ » partagent le compteur d'`admin`, comme la collation `utf8mb4_unicode_ci`), anti-énumération (vérification `UserRepository::verifyPassword`), non encadrable (`X-Frame-Options: DENY` + `Content-Security-Policy: frame-ancestors 'none'`) |
 
 Scopes : `iot.read` (tout compte actif), `iot.control` (opérateur ou administrateur **et**
-`MCP_CONTROL_ENABLED=true`), `offline_access` (délivre un refresh token).
+un drapeau d'écriture actif : pilotage, SQL, actions, migrations, caméras ou site, `McpConfig::isControlScopeOffered()`), `offline_access` (délivre un refresh token).
 
 Le compte de secours `.env` (`ADMIN_USERNAME`) **n'est pas** accepté par la page OAuth (pas
 d'identifiant stable à lier au jeton) : il faut un compte `n3_users`.

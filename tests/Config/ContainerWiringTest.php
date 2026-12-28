@@ -232,7 +232,7 @@ final class ContainerWiringTest extends TestCase
         self::assertSame([
             'iot_overview', 'iot_server_health', 'iot_describe', 'iot_latest', 'iot_series', 'iot_stats',
             'iot_sensor_health', 'iot_tides', 'iot_energy', 'iot_pgl_stats', 'iot_outputs_state', 'iot_alerts', 'iot_contract_check',
-            'iot_gallery_list', 'iot_gallery_latest', 'iot_gallery_quality', 'iot_gallery_sheet', 'iot_plan_output_change', 'iot_apply_plan',
+            'iot_gallery_list', 'iot_gallery_latest', 'iot_camera_status', 'iot_camera_settings', 'iot_gallery_quality', 'iot_gallery_sheet', 'iot_plan_output_change', 'iot_apply_plan',
             'iot_set_output', 'iot_device_action', 'iot_gallery_delete', 'iot_sql', 'iot_sql_select', 'iot_db_schema', 'iot_migrate',
             'iot_accounts', 'iot_confirm_unlock',
             'iot_recall', 'iot_remember', 'iot_forget', 'iot_journal', 'iot_journal_write', 'iot_health_report', 'iot_health_history',
@@ -341,7 +341,8 @@ final class ContainerWiringTest extends TestCase
             [\App\Command\CronOrchestrator::class, 'mcpRestore'],
             // Rapport de santé : racine des galeries (UPLOADS_BASE_DIR, comme les pages galerie).
             [\App\Mcp\Health\HealthReportBuilder::class, 'projectRoot'],
-            // 6.77.0 : interventions dans la frise, corbeille dans iot_gallery_list.
+            // 6.77.0 : caméras dans l'aperçu, interventions dans la frise, corbeille dans iot_gallery_list.
+            [\App\Mcp\Tools\OverviewTool::class, 'cameras'],
             [\App\Mcp\Tools\ContactTimelineTool::class, 'journal'],
             [\App\Mcp\Tools\GalleryListTool::class, 'trash'],
             // Diagnostic des pertes de contact (6.59.0) : journal des contacts dans TOUS les contrôleurs
